@@ -71,8 +71,9 @@ func init() {
 
 // Server is the HTTP handler of one board.
 type Server struct {
-	DB    *store.DB
-	Token *string // nil: no auth
+	DB        *store.DB
+	Token     *string // nil: no auth
+	HookToken *string // nil: off; a second token that is accepted on POST /api/hook only (for sessions that may report but not decide)
 
 	board []byte // the filled pages, built once
 	login string // still holds {{ERR}}
@@ -201,6 +202,13 @@ func (q *req) authed() bool {
 		}
 	}
 	return false
+}
+
+// hookAuthed says whether the request carries the hook-only token (Authorization header only, no cookie); the caller allows it on POST /api/hook and nowhere else.
+func (q *req) hookAuthed() bool {
+	t := q.s.HookToken
+	h := q.r.Header.Get("Authorization")
+	return t != nil && *t != "" && len(h) >= 7 && strings.EqualFold(h[:7], "bearer ") && eq(strings.TrimSpace(h[7:]), *t)
 }
 
 func find(method, path string) (*route, map[string]string) {
@@ -449,7 +457,7 @@ func (q *req) post() {
 		q.login()
 		return
 	}
-	if !q.authed() {
+	if !q.authed() && !(rt != nil && rt.name == "hook" && q.hookAuthed()) {
 		q.json(401, map[string]string{"error": "unauthorized"})
 		return
 	}

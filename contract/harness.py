@@ -1,7 +1,7 @@
 """Shared by run.py and bench.py: start and stop a sheepdog server process, whichever implementation it is.
 
 The server command is the same for every implementation (Python today, Go next): `<--server words> --host 127.0.0.1 --port P --db FILE [--no-auth] [--allow DIR ...]`,
-with SHEEPDOG_TOKEN (and optionally SHEEPDOG_TOOL_EVENTS, TZ) in the environment, exactly as `sheepdog.py serve` takes them.
+with SHEEPDOG_TOKEN (and optionally SHEEPDOG_HOOK_TOKEN, SHEEPDOG_TOOL_EVENTS, TZ) in the environment, exactly as `sheepdog.py serve` takes them.
 """
 import os
 import shlex
@@ -31,7 +31,8 @@ class Server:
         self.port = port or free_port()
         self.url = "http://127.0.0.1:%d" % self.port
         self.db = db
-        e = dict(os.environ, TZ=TZNAME, **(env or {}))
+        e = dict(os.environ, SHEEPDOG_HOOK_TOKEN="")  # an ambient hook-only token is not the contract's: a stage asks for one through env=
+        e.update(TZ=TZNAME, **(env or {}))
         e.pop("SHEEPDOG_TOKEN", None)
         e.pop("BOARD_TOKEN", None)
         if token and not no_auth:

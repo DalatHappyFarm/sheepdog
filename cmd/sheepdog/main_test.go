@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"testing"
+	"time"
 )
 
 func TestVersionOfPrefersTheReleaseThenTheCommit(t *testing.T) {
@@ -56,5 +57,29 @@ func TestPurgeRefusesWithoutAnAllowlistOrMode(t *testing.T) {
 	}
 	if got := purge([]string{"--outside-allow", "--allow", "/x", "--db", db}); got != 1 { // the database does not exist: purge never creates one
 		t.Errorf("missing database: exit %d, want 1", got)
+	}
+}
+
+func TestServeRefusesEqualMainAndHookTokens(t *testing.T) {
+	t.Setenv("SHEEPDOG_TOKEN", "same-token")
+	for name, c := range map[string]struct {
+		env  string
+		args []string
+	}{"env": {"same-token", nil}, "flag": {"", []string{"--hook-token", "same-token"}}} {
+		t.Setenv("SHEEPDOG_HOOK_TOKEN", c.env)
+		db := filepath.Join(t.TempDir(), "x.db")
+		done := make(chan int, 1)
+		go func() { done <- serve(append([]string{"--port", "0", "--db", db}, c.args...)) }() // without the refusal it would start and block
+		select {
+		case got := <-done: // a hook-only token that is the main token would let a hook-only session decide
+			if got != 1 {
+				t.Errorf("%s: exit %d, want 1", name, got)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s: serve started instead of refusing", name)
+		}
+		if _, err := os.Stat(db); err == nil {
+			t.Errorf("%s: the refusal must come before the database is opened", name)
+		}
 	}
 }

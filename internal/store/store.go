@@ -899,7 +899,9 @@ func (d *DB) SetBrief(key string, in map[string]any) (Row, error) {
 			return bad("cwd must be an absolute path")
 		}
 		cwd = head(d.scrub.Cwd(cwd), 500) // stored in the same form a hook's folder is compared in
-		ts := now()
+		// The board tells "answered" from "new card" by decision.created_at >= brief_at at second precision, so a card posted in the same
+		// second as the answer to the previous one would look answered: a card is stamped after the task's last decision.
+		ts := max(now(), ri(d.q1("SELECT MAX(created_at) m FROM decisions WHERE task_key=?", key), "m")+1)
 		// a review card means the work is waiting for review: the column and the next step follow (a done task keeps both)
 		d.x("UPDATE tasks SET brief=?, brief_options=?, brief_at=?, brief_cwd=?, waiting='me', updated_at=?, rev=?,"+
 			" status=CASE WHEN status='done' THEN status ELSE 'review' END,"+
@@ -941,7 +943,7 @@ func (d *DB) Decide(key string, in map[string]any) (Row, error) {
 		if act != "reply" && rs(t, "brief") == "" {
 			return bad("brief required") // options and approve answer a review card; only a reply works without one
 		}
-		ts := now()
+		ts := max(now(), ri(t, "brief_at")) // never before its card, or the board would not see the answer as this card's (see SetBrief)
 		oid, label, note := "", "", ""
 		switch act {
 		case "option":

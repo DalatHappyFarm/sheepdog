@@ -2,6 +2,7 @@ import http.client
 import json
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -25,7 +26,7 @@ class BoardTest(unittest.TestCase):
         cls.port = cls.srv.server_address[1]
         cls.url = "http://127.0.0.1:%d" % cls.port
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
-        cls.env = dict(os.environ, SHEEPDOG_URL=cls.url, SHEEPDOG_TOKEN=TOKEN)
+        cls.env = dict(os.environ, SHEEPDOG_URL=cls.url, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="")  # an ambient hook-only token must not change what `hook` sends
 
     @classmethod
     def tearDownClass(cls):
@@ -373,6 +374,27 @@ class BoardTest(unittest.TestCase):
         for call in (("brief", {"brief": "x", "cwd": "/work/st2", "options": opts}), ("decision", {"action": "option", "option": "go"})):
             st, t = self.post("/api/task/ST2/" + call[0], call[1])
             self.assertEqual((st, t["status"], t["next"]), (200, "done", "merged"), call[0])  # a done task keeps its status and next step
+
+    def test_follow_up_card_posted_in_the_same_second_as_the_answer_shows_as_pending(self):
+        # the board calls a card answered when its task's latest decision has created_at >= brief_at in whole seconds (`decided` in web/board.html)
+        decided = lambda t: bool(t["decision"]) and t["decision"]["created_at"] >= t["brief_at"]
+        opts = [{"id": "go", "label": "Go"}]
+        for n in range(5):  # the race needs one wall-clock second: run again if the sequence straddled a boundary
+            key, cwd = "SS%d" % n, "/work/ss%d" % n
+            self.cli("task", key, "--title", "t", "--status", "review")
+            s0 = int(time.time())
+            self.post("/api/task/%s/brief" % key, {"brief": "## A", "cwd": cwd, "options": opts})
+            a = self.post("/api/task/%s/decision" % key, {"action": "option", "option": "go"})[1]
+            b = self.post("/api/task/%s/brief" % key, {"brief": "## B", "cwd": cwd, "options": opts})[1]
+            b2 = self.post("/api/task/%s/decision" % key, {"action": "option", "option": "go"})[1]  # and the farmer answers B at once
+            if int(time.time()) == s0:
+                break
+        self.assertTrue(decided(a))
+        self.assertFalse(decided(b), "card B shows as already answered: brief_at %s, the answer to card A is at %s" % (b["brief_at"], a["decision"]["created_at"]))
+        self.assertGreater(b["brief_at"], a["decision"]["created_at"])  # a card is stamped after the last answer of its task
+        self.assertTrue(decided(b2))
+        self.assertNotEqual(b2["decision"]["id"], a["decision"]["id"])
+        self.assertEqual(b2["decision"]["status"], "pending")  # the answer to B, given at once, is B's decision
 
     def brief(self, key, cwd, text="## Review\nAll good", options=None):
         self.cli("task", key, "--title", "t " + key, "--status", "review")
@@ -804,6 +826,108 @@ class AllowlistTest(unittest.TestCase):
             db.ingest({"session_id": "x", "cwd": "/work/out"})
 
 
+HOOK_TOKEN = "hook-only-token-456"
+
+
+class HookTokenTest(unittest.TestCase):
+    """SHEEPDOG_HOOK_TOKEN: the second token a daemon gives the Claude sessions it spawns. It works on POST /api/hook and on no other route."""
+
+    def serve(self, hook_token):
+        tmp = tempfile.TemporaryDirectory()
+        srv = sheepdog.make_server(os.path.join(tmp.name, "t.db"), "127.0.0.1", 0, TOKEN, hook_token=hook_token)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        for undo in (tmp.cleanup, srv.server_close, srv.shutdown):  # cleanups run last-in first-out: stop, close the database, then remove its folder
+            self.addCleanup(undo)
+        return srv, srv.server_address[1]
+
+    def req(self, port, method, path, token=None, body=None, headers=None):
+        h = dict(headers or {})
+        if token is not None:
+            h["Authorization"] = "Bearer " + token
+        if isinstance(body, dict):
+            body, h["Content-Type"] = json.dumps(body), "application/json"
+        c = http.client.HTTPConnection("127.0.0.1", port)
+        c.request(method, path, body, h)
+        r = c.getresponse()
+        return r.status, r.read(), r
+
+    def test_hook_token_is_accepted_on_post_hook_and_nowhere_else(self):
+        srv, port = self.serve(HOOK_TOKEN)
+        db = srv.db
+        db.task_upsert({"key": "HK1", "title": "t", "status": "review"})
+        db.set_brief("HK1", {"brief": "## r", "cwd": "/work/hk1", "options": [{"id": "go", "label": "Go"}]})
+        hook = {"hook_event_name": "Notification", "session_id": "hk", "cwd": "/work/hk1", "message": "from the hook-only session"}
+        self.assertEqual(self.req(port, "POST", "/api/hook", HOOK_TOKEN, hook)[:2], (200, b""))
+        self.assertTrue(any("from the hook-only session" in e["summary"] for e in db.state(0)["events"]))
+        rev, brief = db.state(0)["cursor"], db.get_task("HK1")["brief"]
+        body = {"key": "HK1", "action": "option", "option": "go", "brief": "overwritten", "id": "x"}
+        for method, path in (("GET", "/api/state"), ("GET", "/api/standup?off=0"), ("GET", "/api/task/HK1/events"), ("GET", "/api/decisions/wait?cwd=/work/hk1&timeout=0"),
+                             ("GET", "/"), ("GET", "/architecture"), ("GET", "/api/hook"),
+                             ("POST", "/api/task"), ("POST", "/api/task/HK1/brief"), ("POST", "/api/task/HK1/decision"), ("POST", "/api/decision/1/done"),
+                             ("POST", "/api/agent"), ("POST", "/api/archive")):
+            self.assertEqual(self.req(port, method, path, HOOK_TOKEN, body if method == "POST" else None)[0], 401, method + " " + path)
+        st, _, r = self.req(port, "GET", "/?token=" + HOOK_TOKEN)  # it does not sign in either
+        self.assertEqual((st, r.getheader("Set-Cookie")), (401, None))
+        st, _, r = self.req(port, "POST", "/login", None, b"token=" + HOOK_TOKEN.encode(), {"Content-Type": "application/x-www-form-urlencoded"})
+        self.assertEqual((st, r.getheader("Set-Cookie")), (401, None))
+        self.assertEqual(self.req(port, "POST", "/api/hook", None, {}, {"Cookie": "board_token=" + HOOK_TOKEN})[0], 401)  # a cookie never carries it
+        self.assertEqual((db.state(0)["cursor"], db.get_task("HK1")["brief"], db.q1("SELECT COUNT(*) n FROM decisions")["n"]), (rev, brief, 0))  # the refused calls changed nothing
+        self.assertEqual(self.req(port, "GET", "/api/state", TOKEN)[0], 200)  # the main token keeps working everywhere
+        self.assertEqual(self.req(port, "POST", "/api/hook", TOKEN, {"hook_event_name": "Stop", "session_id": "m"})[0], 200)
+        for tok in (None, "", "wrong", HOOK_TOKEN + "x", HOOK_TOKEN[:-1]):
+            self.assertEqual(self.req(port, "POST", "/api/hook", tok, {"hook_event_name": "Stop", "session_id": "m"})[0], 401, repr(tok))
+
+    def test_hook_token_is_off_when_unset(self):
+        for hook_token in (None, ""):
+            _, port = self.serve(hook_token)
+            for tok in (HOOK_TOKEN, "", None):
+                self.assertEqual(self.req(port, "POST", "/api/hook", tok, {"hook_event_name": "Stop", "session_id": "m"})[0], 401, repr((hook_token, tok)))
+            self.assertEqual(self.req(port, "POST", "/api/hook", "", {})[0], 401)  # a bare "Bearer " never equals an empty setting
+
+    def test_hook_command_sends_the_hook_token_when_set(self):
+        srv, port = self.serve(HOOK_TOKEN)
+        env = {k: v for k, v in os.environ.items() if k not in ("SHEEPDOG_TOKEN", "BOARD_TOKEN", "SHEEPDOG_HOOK_TOKEN", "SHEEPDOG_URL", "BOARD_URL")}
+        env["SHEEPDOG_URL"] = "http://127.0.0.1:%d" % port
+
+        def send(marker, **extra):
+            payload = {"hook_event_name": "PostToolUse", "session_id": "h", "cwd": "/hk", "tool_name": "Bash", "tool_input": {"command": "echo " + marker}}
+            r = subprocess.run([sys.executable, os.path.join(HERE, "sheepdog.py"), "hook"], input=json.dumps(payload), env=dict(env, **extra), capture_output=True, text=True, timeout=20)
+            self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+            return any(("echo " + marker) in e["summary"] for e in srv.db.state(0)["events"])
+        self.assertTrue(send("hook-only-alone", SHEEPDOG_HOOK_TOKEN=HOOK_TOKEN))  # a spawned session holds only the hook-only token
+        self.assertTrue(send("hook-only-wins", SHEEPDOG_HOOK_TOKEN=HOOK_TOKEN, SHEEPDOG_TOKEN="wrong-main"))  # both set: the hook-only one is sent
+        self.assertTrue(send("main-fallback", SHEEPDOG_TOKEN=TOKEN))  # only the main token: as before
+        self.assertFalse(send("no-token"))
+
+    def test_serve_takes_the_hook_token_from_flag_or_env_and_refuses_the_main_token(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("SHEEPDOG_TOKEN", "BOARD_TOKEN", "SHEEPDOG_HOOK_TOKEN")}
+        with tempfile.TemporaryDirectory() as tmp:
+            serve = lambda *a, **e: subprocess.Popen([sys.executable, os.path.join(HERE, "sheepdog.py"), "serve", "--host", "127.0.0.1", "--db", os.path.join(tmp, "x.db")] + list(a),
+                                                     env=dict(env, SHEEPDOG_TOKEN=TOKEN, **e), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            for how, args, extra in (("env", (), {"SHEEPDOG_HOOK_TOKEN": TOKEN}), ("flag", ("--hook-token", TOKEN), {})):
+                p = serve("--port", "0", *args, **extra)  # the same value as the main token: refused before anything starts
+                try:
+                    out, err = p.communicate(timeout=10)
+                except subprocess.TimeoutExpired:
+                    p.kill()
+                    p.communicate()
+                    self.fail(how + ": serve started instead of refusing")
+                self.assertEqual((p.returncode, "must differ" in err), (1, True), how)
+                self.assertFalse(os.path.exists(os.path.join(tmp, "x.db")), how)
+            for how, args, extra in (("env", (), {"SHEEPDOG_HOOK_TOKEN": HOOK_TOKEN}), ("flag", ("--hook-token", HOOK_TOKEN), {})):
+                with socket.socket() as s:
+                    s.bind(("127.0.0.1", 0))
+                    port = s.getsockname()[1]
+                p = serve("--port", str(port), *args, **extra)
+                try:
+                    self.assertIn("hook-only token", p.stdout.readline() + p.stdout.readline(), how)  # the banner says so
+                    self.assertEqual(self.req(port, "POST", "/api/hook", HOOK_TOKEN, {"hook_event_name": "Stop", "session_id": "m"})[0], 200, how)
+                    self.assertEqual(self.req(port, "GET", "/api/state", HOOK_TOKEN)[0], 401, how)
+                finally:
+                    p.terminate()
+                    p.communicate(timeout=10)
+
+
 CORPUS = json.load(open(os.path.join(HERE, "contract", "rewrite-cases.json")))
 
 
@@ -1030,10 +1154,16 @@ class PageSmokeTest(unittest.TestCase):
             cli("task", "S5", "--title", "open piece", "--status", "building", "--waiting", "me", "--parent", "S4")
             cli("task", "S6", "--title", "done piece", "--status", "done", "--parent", "S4")
             md = os.path.join(tmp, "brief.md")
-            with open(md, "w") as fh:  # hostile markdown: the page must escape it and link only http(s)
-                fh.write("## Check\nA <script>alert(1)</script> [bad](javascript:alert(1)) [ok](https://example.com/x)\n"
-                         "- [ ] item **bold**\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
+            with open(md, "w") as fh:  # hostile markdown: the page must escape it and link only http(s); images are served by this very server, nothing leaves the machine
+                fh.write("## Check\nA <script>alert(1)</script> [bad](javascript:alert(1)) [ok](https://example.com/x)\n\n"
+                         "![shot](%(u)s/brand/icon-64.png) ![](%(u)s/brand/favicon-32.png) ![x\" onerror=\"alert(1)](%(u)s/brand/icon-126.png)\n"
+                         "![bad](javascript:alert(1)) ![d](data:image/png;base64,AAAA) ![rel](/brand/icon-64.png)\n\n"
+                         "- [ ] item **bold**\n\n| a | b |\n|---|---|\n| 1 | 2 |\n" % {"u": url})
             cli("brief", "S1", "--file", md, "--option", "merge|Approve and merge|ships it", "--option", "hold|Hold", "--primary", "merge", "--cwd", "/x")
+            cli("task", "S7", "--title", "card that starts with a picture", "--status", "review", "--waiting", "me")
+            with open(md, "w") as fh:
+                fh.write("![Settings page](%s/brand/icon-64.png)\nThe rest of the card.\n" % url)
+            cli("brief", "S7", "--file", md, "--option", "ok|Looks good", "--cwd", "/x7")
             base = {"session_id": "s", "cwd": "/x", "tool_name": "Agent", "tool_use_id": "t1", "tool_input": {"description": "Doomed"}}
             for ev in ("PreToolUse", "PostToolUseFailure"):
                 urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps(dict(base, hook_event_name=ev, error="boom")).encode(),
@@ -1086,6 +1216,38 @@ class PageSmokeTest(unittest.TestCase):
             self.assertIn(marker, dom)
         self.assertNotIn("<script>alert(1)", dom)  # escaped, never raw
         self.assertNotIn('href="javascript', dom)  # only http(s) becomes a link
+        import re
+        img = r'<a href="http://127\.0\.0\.1:\d+/brand/%s" target="_blank" rel="noopener"%s><img src="http://127\.0\.0\.1:\d+/brand/%s" alt="%s" loading="lazy" referrerpolicy="no-referrer"></a>'
+        for name, alt in (("icon-64.png", "shot"), ("favicon-32.png", ""), ("icon-126.png", "x&quot; onerror=&quot;alert\\(1\\)")):
+            named = "" if alt else ' aria-label="Open image"'  # a link that holds only a picture with no alt text still needs a name
+            self.assertRegex(dom, img % (re.escape(name), named, re.escape(name), alt))  # an http(s) image: lazy, alt escaped, wrapped in a link to the same url
+        self.assertEqual(len(re.findall(r'<img src="http://127\.0\.0\.1:\d+/brand/', dom)), 3)  # and no other image: javascript:, data: and relative ones stay text
+        import html.parser
+        imgs = []
+
+        class Imgs(html.parser.HTMLParser):
+            def handle_starttag(self, tag, attrs):
+                if tag == "img" and "/brand/" in dict(attrs).get("src", "") and "alt" in dict(attrs):
+                    imgs.append(dict(attrs))
+        Imgs().feed(dom)
+        self.assertEqual([sorted(a) for a in imgs[-3:]], [["alt", "loading", "referrerpolicy", "src"]] * 3)  # the alt text can not open an attribute (no onerror)
+        self.assertEqual(imgs[-1]["alt"], 'x" onerror="alert(1)')  # it is only text
+        self.assertNotIn('src="javascript', dom)
+        self.assertNotIn('src="data:', dom)
+        self.assertIn("![bad](javascript:alert(1))", dom)  # still there, as text
+        self.assertRegex(dom, r'id="n-S7".*?<span class="sm">Settings page</span>')  # the summary line of a card that starts with a picture is its alt text
+
+    def test_answer_toast_says_the_answer_is_saved(self):
+        # a card with a folder: the decision is stored for the session to pick up, so the board says so (the clipboard copy is only a backup and may fail)
+        import re
+        answer = "setTimeout(()=>decide('S1',{action:'option',option:'merge'},'Approve and merge'),1500);loop();\n</script></body></html>"
+        dom = self.dom(hash="S1", mangle=lambda h: h.replace("loop();\n</script></body></html>", answer))
+        self.assertNotIn("data-err", dom)
+        box = dom[dom.index('<div id="ts"'):].split("<script>", 1)[0]  # the toast box in the page, not the script that draws it
+        toasts = re.findall(r'<div class="to[^"]*" role="status">.*?<span>(.*?)</span>', box, re.S)
+        self.assertEqual(len(toasts), 1, toasts)
+        self.assertRegex(toasts[0], r"^Saved - the agent gets it when it next checks in(\. Copied as a backup)?$")  # no "Copy failed" error for a saved answer
+        self.assertRegex(dom, r'id="rv-st" role="status">Decided: Approve and merge · \d\d:\d\d · saved, waiting for the agent</div>')
 
     def test_css_colors_live_only_in_root_tokens(self):
         import re

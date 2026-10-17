@@ -32,7 +32,10 @@ type env struct {
 
 type obj = map[string]any
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T) *env { return newEnvHook(t, nil) }
+
+// newEnvHook is newEnv for a server that also accepts a hook-only token (nil: the feature is off).
+func newEnvHook(t *testing.T, hook *string) *env {
 	t.Helper()
 	dir := t.TempDir()
 	db, err := store.Open(filepath.Join(dir, "t.db"))
@@ -41,10 +44,12 @@ func newEnv(t *testing.T) *env {
 	}
 	tok := token
 	srv := server.New(db, &tok)
+	srv.HookToken = hook
 	ts := httptest.NewServer(srv)
 	t.Cleanup(func() { ts.Close(); db.Close() })
 	t.Setenv("SHEEPDOG_URL", ts.URL)
 	t.Setenv("SHEEPDOG_TOKEN", token)
+	t.Setenv("SHEEPDOG_HOOK_TOKEN", "") // an ambient one must not change what the hook command sends
 	t.Setenv("BOARD_URL", "")
 	t.Setenv("BOARD_TOKEN", "")
 	return &env{t, db, srv, ts, dir}
@@ -237,6 +242,108 @@ func TestLoginPageAndThrottle(t *testing.T) {
 	eqv(t, codes, []int{401, 401, 401, 401, 401, 429}, "throttle")
 	if st, _, h := e2.do("POST", "/login", []byte("token="+token), html); st != 429 || h.Get("Retry-After") != "60" {
 		t.Errorf("right token while throttled: %d", st)
+	}
+}
+
+// hookOnly is the second token (SHEEPDOG_HOOK_TOKEN) a daemon gives to the Claude sessions it spawns: they may report through hooks, nothing else.
+const hookOnly = "hook-only-token-456"
+
+func (e *env) hasEvent(sub string) bool {
+	for _, ev := range e.events() {
+		if strings.Contains(ev["summary"].(string), sub) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestHookTokenWorksOnPostHookAndNowhereElse(t *testing.T) {
+	ht := hookOnly
+	e := newEnvHook(t, &ht)
+	e.brief("HK1", "/work/hk1") // a card waiting for the farmer, posted with the main token
+	if st, b := e.rawJSON("/api/hook", obj{"hook_event_name": "Notification", "session_id": "hk", "cwd": "/work/hk1", "message": "from the hook-only session"}, hookOnly); st != 200 || len(b) != 0 {
+		t.Fatalf("POST /api/hook with the hook-only token: %d %q", st, b)
+	}
+	if !e.hasEvent("from the hook-only session") {
+		t.Error("the hook was accepted but not stored")
+	}
+	rev := e.state(0)["cursor"] // the refused calls below must not move it
+	for _, tc := range []struct{ method, path string }{
+		{"GET", "/api/state"}, {"GET", "/api/standup?off=0"}, {"GET", "/api/task/HK1/events"}, {"GET", "/api/decisions/wait?cwd=/work/hk1&timeout=0"},
+		{"GET", "/"}, {"GET", "/architecture"}, {"GET", "/api/hook"},
+		{"POST", "/api/task"}, {"POST", "/api/task/HK1/brief"}, {"POST", "/api/task/HK1/decision"}, {"POST", "/api/decision/1/done"}, {"POST", "/api/agent"}, {"POST", "/api/archive"},
+	} {
+		var body []byte
+		if tc.method == "POST" {
+			body = []byte(`{"key":"HK1","action":"option","option":"merge","brief":"overwritten","id":"x"}`)
+		}
+		if st, b, _ := e.do(tc.method, tc.path, body, auth(hookOnly)); st != 401 {
+			t.Errorf("%s %s with the hook-only token: %d %s, want 401", tc.method, tc.path, st, b)
+		}
+	}
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if resp, err := noRedirect.Get(e.ts.URL + "/?token=" + hookOnly); err != nil || resp.StatusCode != 401 || resp.Header.Get("Set-Cookie") != "" {
+		t.Errorf("/?token= with the hook-only token must not sign in: %v %v", err, resp)
+	}
+	if st, _, h := e.do("POST", "/login", []byte("token="+hookOnly), map[string]string{"Content-Type": "application/x-www-form-urlencoded"}); st != 401 || h.Get("Set-Cookie") != "" {
+		t.Errorf("/login with the hook-only token must not sign in: %d", st)
+	}
+	if st, _, _ := e.do("POST", "/api/hook", []byte("{}"), map[string]string{"Cookie": "board_token=" + hookOnly}); st != 401 {
+		t.Errorf("a cookie never carries the hook-only token: %d", st)
+	}
+	eqv(t, e.state(0)["cursor"], rev, "the refused calls must change nothing")
+	if tk := e.task("HK1"); tk["brief"] != "## Review\nAll good" || tk["decision"] != nil || tk["needs_you"] != true {
+		t.Errorf("the card was touched: %v", tk)
+	}
+	// the main token keeps working everywhere, and a wrong or missing one is still refused on /api/hook
+	if st, _, _ := e.do("GET", "/api/state", nil, auth(token)); st != 200 {
+		t.Errorf("main token on /api/state: %d", st)
+	}
+	if st, _ := e.rawJSON("/api/hook", obj{"hook_event_name": "Stop", "session_id": "m"}, token); st != 200 {
+		t.Errorf("main token on /api/hook: %d", st)
+	}
+	for _, tok := range []string{"", "wrong", hookOnly + "x", hookOnly[:len(hookOnly)-1]} {
+		if st, _ := e.rawJSON("/api/hook", obj{"hook_event_name": "Stop", "session_id": "m"}, tok); st != 401 {
+			t.Errorf("token %q on /api/hook: %d", tok, st)
+		}
+	}
+}
+
+func TestHookTokenIsOffWhenUnset(t *testing.T) {
+	empty := ""
+	for name, hook := range map[string]*string{"nil": nil, "empty": &empty} {
+		e := newEnvHook(t, hook)
+		for _, tok := range []string{hookOnly, ""} {
+			if st, _ := e.rawJSON("/api/hook", obj{"hook_event_name": "Stop", "session_id": "m"}, tok); st != 401 {
+				t.Errorf("%s: token %q on /api/hook: %d, want 401", name, tok, st)
+			}
+		}
+		if st, _, _ := e.do("POST", "/api/hook", []byte("{}"), map[string]string{"Authorization": "Bearer "}); st != 401 { // a bare "Bearer" never matches an empty setting
+			t.Errorf("%s: empty bearer: %d, want 401", name, st)
+		}
+	}
+}
+
+func TestHookCommandSendsTheHookTokenWhenSet(t *testing.T) {
+	ht := hookOnly
+	e := newEnvHook(t, &ht)
+	send := func(mainTok, hookTok, marker string) bool {
+		t.Setenv("SHEEPDOG_TOKEN", mainTok)
+		t.Setenv("SHEEPDOG_HOOK_TOKEN", hookTok)
+		hookViaCLI(t, `{"hook_event_name":"PostToolUse","session_id":"h","cwd":"/hk","tool_name":"Bash","tool_input":{"command":"echo `+marker+`"}}`)
+		return e.hasEvent("echo " + marker)
+	}
+	if !send("", hookOnly, "hook-only-alone") { // a spawned session holds only the hook-only token
+		t.Error("SHEEPDOG_HOOK_TOKEN alone: the hook command must send it")
+	}
+	if !send("wrong-main", hookOnly, "hook-only-wins") { // when both are set the hook-only one is sent (the wrong main token would be refused)
+		t.Error("both set: the hook command must prefer SHEEPDOG_HOOK_TOKEN")
+	}
+	if !send(token, "", "main-fallback") {
+		t.Error("only SHEEPDOG_TOKEN: the hook command must keep sending it")
+	}
+	if send("", "", "no-token") {
+		t.Error("no token at all must be refused")
 	}
 }
 
@@ -671,6 +778,42 @@ func TestBriefMovesToReviewAndDecisionBackToBuilding(t *testing.T) {
 	}
 }
 
+// The board tells an answered card from a new one by decision.created_at >= brief_at in whole seconds (`decided` in web/board.html).
+// A follow-up card posted in the same second as the answer to the previous card used to look answered; and answering it at once must count.
+func TestFollowUpCardInTheSameSecondIsPending(t *testing.T) {
+	e := newEnv(t)
+	decided := func(tk obj) bool {
+		d := asObj(tk["decision"])
+		return d != nil && d["created_at"].(float64) >= tk["brief_at"].(float64)
+	}
+	opts := []obj{{"id": "go", "label": "Go"}}
+	var a, b, b2 obj
+	for try := 0; try < 5; try++ { // the race needs one wall-clock second: run again if the sequence straddled a boundary
+		key, cwd := fmt.Sprintf("SS%d", try), fmt.Sprintf("/work/ss%d", try)
+		e.cli("task", key, "--title", "t", "--status", "review")
+		s0 := time.Now().Unix()
+		e.post("/api/task/"+key+"/brief", obj{"brief": "## A", "cwd": cwd, "options": opts})
+		_, a = e.post("/api/task/"+key+"/decision", obj{"action": "option", "option": "go"})
+		_, b = e.post("/api/task/"+key+"/brief", obj{"brief": "## B", "cwd": cwd, "options": opts})
+		_, b2 = e.post("/api/task/"+key+"/decision", obj{"action": "option", "option": "go"})
+		if time.Now().Unix() == s0 {
+			break
+		}
+	}
+	if !decided(a) {
+		t.Error("card A was answered")
+	}
+	if decided(b) {
+		t.Errorf("card B shows as already answered: brief_at %.0f, the answer to card A is at %.0f", b["brief_at"], asObj(a["decision"])["created_at"])
+	}
+	if b["brief_at"].(float64) <= asObj(a["decision"])["created_at"].(float64) {
+		t.Error("a card is stamped after the last answer of its task")
+	}
+	if !decided(b2) || asObj(b2["decision"])["id"] == asObj(a["decision"])["id"] || asObj(b2["decision"])["status"] != "pending" {
+		t.Errorf("the answer to card B, given at once, must be card B's pending decision: %v", b2["decision"])
+	}
+}
+
 func (e *env) brief(key, cwd string) (int, obj) {
 	e.cli("task", key, "--title", "t "+key, "--status", "review")
 	return e.post("/api/task/"+key+"/brief", obj{"brief": "## Review\nAll good", "cwd": cwd,
@@ -1087,7 +1230,8 @@ func TestArchitecturePageCoversRoutesTablesAndEvents(t *testing.T) {
 			t.Errorf("event %s missing", ev)
 		}
 	}
-	if !strings.Contains(page, "board page 89.4 KB of the 90 KB budget") || !strings.Contains(page, "page polls /api/state every 3 s") {
+	_, board, _ := e.get("/")
+	if !strings.Contains(page, fmt.Sprintf("board page %.1f KB of the 90 KB budget", float64(len(board))/1000)) || !strings.Contains(page, "page polls /api/state every 3 s") {
 		t.Error("numbers")
 	}
 }

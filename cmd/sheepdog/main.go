@@ -53,7 +53,7 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
-		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0 (the old BOARD_* names still work)")
+		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook; hook: sent instead of SHEEPDOG_TOKEN), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0 (the old BOARD_* names still work)")
 		return
 	}
 	os.Exit(cli.Run(os.Args[1:]))
@@ -104,7 +104,7 @@ func dataDB() string {
 }
 
 func serve(args []string) int {
-	host, port, dbPath, noAuth := "127.0.0.1", 8787, "", false
+	host, port, dbPath, hookTok, noAuth := "127.0.0.1", 8787, "", "", false
 	var allow []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -134,6 +134,8 @@ func serve(args []string) int {
 			port = n
 		case "--allow":
 			allow = append(allow, next())
+		case "--hook-token":
+			hookTok = next()
 		case "--no-auth":
 			noAuth = true
 		default:
@@ -144,6 +146,13 @@ func serve(args []string) int {
 	tok := store.Env("SHEEPDOG_TOKEN", "BOARD_TOKEN", "")
 	if tok == "" && !noAuth {
 		fmt.Fprintln(os.Stderr, "SHEEPDOG_TOKEN is required (or pass --no-auth for local dev)")
+		return 1
+	}
+	if hookTok == "" {
+		hookTok = os.Getenv("SHEEPDOG_HOOK_TOKEN")
+	}
+	if hookTok != "" && hookTok == tok { // a hook-only token that equals the main token would let a hook-only session decide
+		fmt.Fprintln(os.Stderr, "SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
 		return 1
 	}
 	if dbPath == "" {
@@ -160,9 +169,12 @@ func serve(args []string) int {
 	al := store.ParseAllow(os.Getenv("SHEEPDOG_ALLOW"), allow)
 	db.SetAllow(al)
 	db.SetScrub(store.ScrubberFromEnv(al.Roots()))
-	var token *string
+	var token, hookToken *string
 	if !noAuth {
 		token = &tok
+		if hookTok != "" {
+			hookToken = &hookTok
+		}
 	}
 	if err := db.Prune(30, 200000); err != nil {
 		fmt.Fprintln(os.Stderr, "sheepdog: prune:", err)
@@ -178,7 +190,9 @@ func serve(args []string) int {
 			_ = db.Prune(30, 200000)
 		}
 	}()
-	srv := &http.Server{Handler: server.New(db, token), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
+	h := server.New(db, token)
+	h.HookToken = hookToken
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 	auth := "token"
 	if noAuth {
 		auth = "off"
@@ -186,6 +200,9 @@ func serve(args []string) int {
 	fmt.Printf("sheepdog on http://%s:%d (db %s, auth %s)\n", host, ln.Addr().(*net.TCPAddr).Port, dbPath, auth)
 	if al.Active() {
 		fmt.Printf("sheepdog: hooks accepted only from %s\n", strings.Join(al.Roots(), ", "))
+	}
+	if hookToken != nil {
+		fmt.Println("sheepdog: a hook-only token is accepted on POST /api/hook")
 	}
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)

@@ -9,9 +9,9 @@ A safety net for porting the server: one scripted scenario, run against any impl
 | `bench.py` | the load benchmark |
 | `harness.py` | starts and stops a server process, shared by the other scripts |
 | `pages.py` | writes the four HTML pages a server sends, to a folder |
-| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json` |
+| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json` |
 | `rewrite-cases.json` | inputs and answers of the path and name rewrite, checked by both the Go and the Python tests |
-| `baseline-pages/` | the four pages as the Python server sent them before `web/` existed |
+| `baseline-pages/` | the four pages as the Python server sends them (first recorded before `web/` existed; refresh with `python3 contract/pages.py contract/baseline-pages` when a page changes on purpose) |
 | `bench-python.txt` | benchmark numbers for the Python server |
 
 ## Running
@@ -26,7 +26,7 @@ python3 contract/bench.py --server "bin/sheepdog serve"                  # numbe
 The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them.
 Wait for readiness is a TCP connect.
 The CLI (`task`, `agent`, `hook`, `brief`, `wait`, `done`, `archive`) is always a client of the server under test; `--cli` picks it, default `python3 sheepdog.py`.
-The runner starts five servers, one after the other, each with its own database in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`) and one with a fake user, home and host (`privacy.json`).
+The runner runs six stages, one server after the other (the last one starts two), each with its own database in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`) and one with a hook-only token (`hook-token.json`).
 Nothing touches port 8787 or the live database.
 
 ## What is recorded
@@ -81,6 +81,9 @@ Every route of the `ROUTES` table (the `/architecture` page lists the same), plu
 - Alternate config (`alt-server.json`): no auth (state, board, `?token=`, `/login`, task, all open), `SHEEPDOG_TOOL_EVENTS=0` (ordinary PostToolUse skipped, ordinary failure and the Agent tool still logged), and the schema of a brand new database.
 - Allowlist (`allow.json`): a server started with `SHEEPDOG_ALLOW` and `--allow`; outside hooks are dropped with the normal empty reply and change nothing, inside hooks are stored, a prompt from outside never delivers, API and CLI calls are not filtered.
 - Privacy (`privacy.json`): a server started with a fake user (`jdoe`), home, host name, temp dir and allowed root; every write path (tasks, agents, briefs, decisions, every hook event type) gets raw paths and names, and the run fails if anything identifying shows up in an answer or in the database. Delivery by folder (a prompt from a sub-folder, the waiter) is checked in the same stage.
+- Hook-only token (`hook-token.json`): a server started with `SHEEPDOG_HOOK_TOKEN` and one started with `--hook-token`, with a card waiting for the farmer.
+  The hook-only token is accepted on `POST /api/hook` and gets 401 on every other route (state, standup, events, wait, board page, architecture, `GET /api/hook`, task, brief, decision, done, agent, archive), it does not sign in (`/?token=`, `/login`) and a cookie never carries it.
+  A wrong or missing token gets 401 on `/api/hook`, the main token keeps working, and the state delta shows that only the two accepted hooks changed anything.
 - Migration (`migrate.json`): an old `tasks` table gets its added columns, `done_at` is backfilled from `updated_at`, and the final schema and rows are compared.
 
 Not covered, and why:

@@ -38,6 +38,14 @@ func baseURL() string {
 
 func token() string { return store.Env("SHEEPDOG_TOKEN", "BOARD_TOKEN", "") }
 
+// hookToken is what `sheepdog hook` sends: the hook-only token when one is set (a farm-spawned session holds only that), else the main one.
+func hookToken() string {
+	if t := os.Getenv("SHEEPDOG_HOOK_TOKEN"); t != "" {
+		return t
+	}
+	return token()
+}
+
 // call posts JSON to the server and returns the reply body; an HTTP error or an unreachable server ends the command.
 func call(path string, payload any, timeout time.Duration) ([]byte, error) {
 	b, _ := json.Marshal(payload)
@@ -398,7 +406,7 @@ func Hook(stdin io.Reader) {
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if t := token(); t != "" {
+	if t := hookToken(); t != "" {
 		req.Header.Set("Authorization", "Bearer "+t)
 	}
 	resp, err := (&http.Client{Timeout: time.Second}).Do(req)

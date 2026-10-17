@@ -45,7 +45,7 @@ sheepdog serve --no-auth --db /tmp/board.db                # local dev only, no 
 
 Open `http://127.0.0.1:8787/?token=change-me` once; the token moves into an HttpOnly SameSite=Strict cookie.
 API clients send `Authorization: Bearer <token>`.
-Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable).
+Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access).
 Events older than 30 days and anything beyond 200k rows are pruned on start and hourly.
 The old `BOARD_TOKEN`, `BOARD_URL`, `BOARD_DB` and `BOARD_TOOL_EVENTS` names still work while the `SHEEPDOG_*` one is unset.
 
@@ -53,6 +53,7 @@ The old `BOARD_TOKEN`, `BOARD_URL`, `BOARD_DB` and `BOARD_TOOL_EVENTS` names sti
 
 Add this to `~/.claude/settings.json` (merge with existing `hooks`; use the full path to the binary if it is not on `PATH`).
 Set `SHEEPDOG_URL` and `SHEEPDOG_TOKEN` in the environment Claude runs in.
+A session that may report but never decide (spawned by a daemon, say) gets `SHEEPDOG_HOOK_TOKEN` instead of `SHEEPDOG_TOKEN`: `sheepdog hook` sends it when it is set, else `SHEEPDOG_TOKEN`.
 The hook command always exits 0 with no output (apart from decisions waiting for you), even if the server is down, and gives up after 1 s.
 
 ```json
@@ -218,6 +219,7 @@ sheepdog version                    # the release, or the commit a checkout was 
 Statuses: planned, analysing, building, review, testing, done, blocked.
 `task` creates the task if the key is new, otherwise updates only the given fields, and prints the task as JSON.
 `brief` posts a review card (markdown plus up to 5 option buttons); you answer on the board, and exactly one of `wait` or the next prompt in that folder delivers the answer.
+Card markdown can show pictures with `![alt](https://...)` (http and https only; your browser loads the picture while the card is open, and a tap opens it full size).
 
 ## systemd
 
@@ -243,6 +245,8 @@ The server binds to 127.0.0.1 and speaks plain HTTP; never expose it to the publ
 SSH tunnel: `ssh -N -L 8787:127.0.0.1:8787 user@server`, then open `http://127.0.0.1:8787/?token=...`.
 Tailscale: run with `--host <tailscale-ip>` (or `--host 0.0.0.0` behind a firewall) and open `http://<tailscale-name>:8787/?token=...`.
 Agents on the server use the default `SHEEPDOG_URL`; agents elsewhere point `SHEEPDOG_URL` at the tunnel or the Tailscale address.
+Optionally set `SHEEPDOG_HOOK_TOKEN` (or `serve --hook-token`) to a second token, different from `SHEEPDOG_TOKEN`, that the server accepts on `POST /api/hook` only.
+Every other route answers it with 401, so a session that holds just that token can report but cannot read the board, answer cards or change tasks; unset, the feature is off.
 
 ## Hook allowlist
 

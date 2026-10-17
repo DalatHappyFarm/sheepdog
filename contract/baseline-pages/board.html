@@ -175,6 +175,7 @@ code{display:block;padding:8px 12px;background:var(--neu);border-radius:4px;font
 .xp.c{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}.xp.o{white-space:pre;overflow:auto;max-height:50vh}
 .pv{max-width:760px;margin:0 auto}.rvm{margin:16px 0 4px;font-size:12px;color:var(--t2)}
 .md{overflow-wrap:anywhere}.md p{margin:0 0 8px}.md h2{margin:16px 0 8px;font-size:16px;line-height:20px}.md h4{margin:12px 0 8px;font-size:14px}.md h2:first-child,.md h4:first-child{margin-top:8px}
+.md img{max-width:100%;height:auto;border:1px solid var(--bd);border-radius:6px;vertical-align:middle}
 .md ul,.md ol{margin:0 0 8px;padding-left:24px}.md li{margin:4px 0}.md li.cb{list-style:none;margin-left:-24px}.md pre{margin:0 0 8px}
 .md code.ci{display:inline;padding:0 4px;border:0;border-radius:4px;background:var(--neu);font:12px var(--mono);overflow-wrap:anywhere}
 .md input{width:16px;height:16px;margin:0 8px 0 0;vertical-align:-3px;accent-color:var(--br)}.md label{cursor:pointer}.ckn{margin-left:10px;font-size:12px;font-weight:400;color:var(--t2)}
@@ -357,8 +358,8 @@ const nwb=()=>'<span class="bg hot">'+G('dot','c-w')+'Needs you</span>';
 const pch=t=>t.parent?'<button type="button" class="bg pc" data-k="'+esc(t.parent)+'" title="Sub-task of '+esc(t.parent)+'"><span>'+esc(t.parent)+'</span><span class="pct">'+esc(t.parent_title||'')+'</span></button>':'';
 const tm0=(p,s)=>'<span class="el" data-p="'+p+'" data-s="'+s+'" data-e="" data-x=""></span>';
 const dj=e=>{try{return JSON.parse(e.data||'{}')}catch(x){return{}}};
-// tiny safe markdown: every text is escaped first; links only from http(s); no raw HTML ever reaches innerHTML
-const mil=s=>s.split(/(`[^`\n]+`)/).map((p,n)=>n%2?'<code class="ci">'+esc(p.slice(1,-1))+'</code>':esc(p).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g,(m,t,u,b)=>'<a href="'+(u||b)+'" target="_blank" rel="noopener">'+(u?t:b)+'</a>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')).join('');
+// tiny safe markdown: every text is escaped first; links and images only from http(s); no raw HTML ever reaches innerHTML
+const mil=s=>s.split(/(`[^`\n]+`)/).map((p,n)=>n%2?'<code class="ci">'+esc(p.slice(1,-1))+'</code>':esc(p).replace(/(!)?\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g,(m,i,t,u,b)=>'<a href="'+(u||b)+'" target="_blank" rel="noopener"'+(i&&!t?' aria-label="Open image"':'')+'>'+(i?'<img src="'+u+'" alt="'+t+'" loading="lazy" referrerpolicy="no-referrer">':u?t||u:b)+'</a>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')).join('');
 function md(src,ck){const L=String(src||'').replace(/\r/g,'').split('\n'),o=[],LI=/^\s*(?:[-*]|\d+\.)\s+(.*)$/,TB=/^\s*\|.*\|\s*$/;let i=0,m,n=0,cn=0;
   while(i<L.length){const l=L[i];
     if(!l.trim()){i++;continue}
@@ -373,7 +374,7 @@ function md(src,ck){const L=String(src||'').replace(/\r/g,'').split('\n'),o=[],L
     const p=[];while(i<L.length&&L[i].trim()&&!/^\s*(```|#{1,3}\s)/.test(L[i])&&!LI.test(L[i])&&!TB.test(L[i]))p.push(L[i++]);
     if(!p.length)p.push(L[i++]);o.push('<p>'+mil(p.join(' '))+'</p>')}
   return o.join('')}
-const briefSum=b=>{const l=String(b||'').split('\n').map(x=>x.trim()).find(x=>x&&!/^(#{1,6}\s|```)/.test(x));return l?l.replace(/^(?:[-*]|\d+\.)\s+(?:\[[ xX]\]\s+)?/,'').replace(/\[([^\]]+)\]\(https?:[^)]*\)/g,'$1').replace(/[*`]/g,'').slice(0,160):''};
+const briefSum=b=>{const l=String(b||'').split('\n').map(x=>x.trim()).find(x=>x&&!/^(#{1,6}\s|```)/.test(x));return l?l.replace(/^(?:[-*]|\d+\.)\s+(?:\[[ xX]\]\s+)?/,'').replace(/!?\[([^\]]*)\]\(https?:[^)]*\)/g,'$1').replace(/[*`]/g,'').slice(0,160):''};
 const dpend=t=>!!(t.decision&&t.decision.created_at>=(t.brief_at||0)&&t.decision.status==='pending');
 const errLine=(d,n)=>{const l=(d.out||'').split('\n').find(x=>x.trim()&&!/^Exit code \d+$/.test(x.trim()));return l?l.trim():n.x};
 const nm=a=>(a.name||a.id.slice(0,12)).replace(/^Task\s+\d+\b[\s:.-]*/,'');
@@ -542,7 +543,7 @@ async function decide(k,body,label){
   dec.delete(k);if(body.action==='reply')pr={open:0};
   const ok=await cp;
   if(o.waiter)toast('Sent to Claude');
-  else if(o.brief_cwd&&ok)toast('Recorded. Claude picks it up with your next message; copied the line as a backup',0,6000);
+  else if(dpend(o))toast('Saved - the agent gets it when it next checks in'+(ok?'. Copied as a backup':''),0,6000);
   else if(ok)toast('Copied - paste it in the terminal');
   else toast('Copy failed. Select and copy: '+line,1,20000);
   render();if(sel===k){paint();if(queue.includes(k))setTimeout(()=>{if(sel!==k)return;const q=queue,n=q.slice(q.indexOf(k)+1).find(x=>tasks[x]&&tasks[x].brief&&!decided(tasks[x]));if(n)openPanel(n,q);else{closePanel();toast('All reviews done')}},1200)}loop()}
@@ -678,7 +679,7 @@ function paint(){const k=sel,t=tasks[k];if(!t)return;
     put('rv-opts',op.map((o,i)=>'<button type="button" class="bt ob'+(o.primary?' p':'')+'" data-opt="'+esc(o.id)+'" data-lb="'+esc(o.label)+'"'+(d?' disabled':'')+'><span class="kh">'+(i+1)+'</span><span class="ol"><span>'+esc(o.label)+'</span>'+(o.hint?'<small>'+esc(o.hint)+'</small>':'')+'</span></button>').join('')+
       '<button type="button" class="bt ob" id="rv-rb" aria-expanded="'+!!pr.open+'"'+(d?' disabled':'')+'><span class="kh">R</span>Reply</button>');
     put('rv-reply',pr.open&&!d?'<textarea id="rv-rt" rows="3" aria-label="Reply to Claude" placeholder="Reply. Ctrl+Enter sends, Esc cancels."></textarea><div class="ar"><button type="button" class="bt p" id="rv-rs">Send reply</button><button type="button" class="bt g0" id="rv-rx">Cancel</button><span class="sm" id="rv-cc" role="status"></span></div>':'');
-    put('rv-st',d?'Decided: '+esc(d.label+(d.text?' - '+d.text.slice(0,80):''))+' · '+hm(d.created_at)+' · '+({pending:'waiting for Claude',delivered:'Claude is on it',done:'Done'})[d.status]:'')}
+    put('rv-st',d?'Decided: '+esc(d.label+(d.text?' - '+d.text.slice(0,80):''))+' · '+hm(d.created_at)+' · '+({pending:'saved, waiting for the agent',delivered:'Claude is on it',done:'Done'})[d.status]:'')}
   ptabApply();
   const u=urls(t).filter(x=>x!==m),v=x=>x||'<span class="mu">-</span>';
   put('pm','<span>Next</span><div><span>'+(t.next?esc(t.next):'No next step set')+'</span>'+(u.length?'<div class="cc">'+u.map(lc).join('')+'</div>':'')+'</div>'+

@@ -108,7 +108,7 @@ class Rec:
 
     # -- CLI
     def cli_env(self):
-        return dict(os.environ, SHEEPDOG_URL=self.srv.url, SHEEPDOG_TOKEN=TOKEN, TZ="UTC", PWD="/work/cli")
+        return dict(os.environ, SHEEPDOG_URL=self.srv.url, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", TZ="UTC", PWD="/work/cli")
 
     def cli(self, name, args, stdin=None):
         p = subprocess.run(self.cli_cmd + args, env=self.cli_env(), input=stdin, capture_output=True, text=True, timeout=60)
@@ -467,6 +467,50 @@ def allow_stage(cmd, tmp, cli_cmd):
     return {"steps": r.http_steps + r.cli_steps, "db": dump_db(db)}, r.page_diffs
 
 
+HOOK_TOKEN = "contract-hook-token-9876543210"
+
+
+def hook_token_stage(cmd, tmp, cli_cmd):
+    """SHEEPDOG_HOOK_TOKEN (env) and --hook-token (flag): a second token that is accepted on POST /api/hook and on no other route, so a session that holds
+    only it can report but not read the board, answer a card or change a task. The main token keeps working everywhere. Run with a card waiting for the farmer."""
+    db = os.path.join(tmp, "hooktoken.db")
+    srv = Server(cmd, db, env={"SHEEPDOG_HOOK_TOKEN": HOOK_TOKEN})
+    r = Rec(srv, cli_cmd, tmp)
+    form = {"Content-Type": "application/x-www-form-urlencoded"}
+    try:
+        r.post("task-with-main-token", "/api/task", {"key": "K1", "title": "A card waits", "status": "review"})
+        r.post("brief-with-main-token", "/api/task/K1/brief", {"brief": "## K1\nship it?", "cwd": "/work/k1", "options": [{"id": "ship", "label": "Ship"}]})
+        _, st = r.get("state-before", "/api/state")
+        r.post("hook-with-hook-token", "/api/hook", hook(cwd="/work/k1", hook_event_name="Notification", message="from a spawned session"), token=HOOK_TOKEN)
+        for name, path in (("state", "/api/state"), ("standup", "/api/standup?off=0"), ("events", "/api/task/K1/events"), ("wait", "/api/decisions/wait?cwd=/work/k1&timeout=0"),
+                           ("architecture", "/architecture"), ("get-on-the-hook-route", "/api/hook")):
+            r.get(name + "-with-hook-token-401", path, token=HOOK_TOKEN)
+        r.get("board-page-with-hook-token-401", "/", token=HOOK_TOKEN)
+        for name, path, body in (("task", "/api/task", {"key": "K1", "next": "changed"}), ("brief", "/api/task/K1/brief", {"brief": "overwritten"}),
+                                 ("decision", "/api/task/K1/decision", {"action": "option", "option": "ship"}), ("done", "/api/decision/1/done", {}),
+                                 ("agent", "/api/agent", {"id": "a1"}), ("archive", "/api/archive", {"key": "K1"})):
+            r.post(name + "-with-hook-token-401", path, body, token=HOOK_TOKEN)
+        r.get("token-query-with-hook-token-does-not-sign-in", "/?token=" + HOOK_TOKEN, auth=False)
+        r.post("login-with-hook-token-does-not-sign-in", "/login", ("token=" + HOOK_TOKEN).encode(), auth=False, hdr=dict(form, Accept="text/html"), page="login-error.html")
+        r.post("cookie-never-carries-the-hook-token", "/api/hook", hook(hook_event_name="Stop"), auth=False, hdr={"Cookie": "board_token=" + HOOK_TOKEN})
+        r.post("hook-with-wrong-token-401", "/api/hook", hook(hook_event_name="Stop"), token="wrong")
+        r.post("hook-with-no-token-401", "/api/hook", hook(hook_event_name="Stop"), auth=False)
+        r.post("hook-with-main-token", "/api/hook", hook(cwd="/work/k1", hook_event_name="Stop"))
+        r.get("state-delta-only-the-hooks-changed-anything", "/api/state?since=%d" % st["cursor"])
+        r.get("state-with-main-token", "/api/state")
+    finally:
+        srv.stop()
+    db2 = os.path.join(tmp, "hooktoken-flag.db")
+    r.srv = srv = Server(cmd, db2, args=["--hook-token", HOOK_TOKEN])  # the flag, with no SHEEPDOG_HOOK_TOKEN in the environment
+    try:
+        r.post("flag-hook-with-hook-token", "/api/hook", hook(hook_event_name="Stop"), token=HOOK_TOKEN)
+        r.get("flag-state-with-hook-token-401", "/api/state", token=HOOK_TOKEN)
+        r.get("flag-state-with-main-token", "/api/state")
+    finally:
+        srv.stop()
+    return {"steps": r.http_steps, "db": dump_db(db)}, r.page_diffs
+
+
 PRIVACY_ENV = {"HOME": "/Users/jdoe", "USER": "jdoe", "LOGNAME": "jdoe", "SHEEPDOG_HOSTNAME": "jdoes-mbp.local", "TMPDIR": "/private/var/folders/xy/abc123/T/",
                "SHEEPDOG_ALLOW": "/Users/jdoe/dev/alpha"}
 LEAKS = ("jdoe", "jdoes-mbp", "/Users/", "/home/", "/private/var/folders", "var/folders", "/tmp/", "abc123")
@@ -559,9 +603,10 @@ def run_all(cmd, cli_cmd, tmp):
     mig, d3 = migrate_stage(cmd, tmp, cli_cmd)
     alw, d4 = allow_stage(cmd, tmp, cli_cmd)
     prv, d5 = privacy_stage(cmd, tmp, cli_cmd)
+    hkt, d6 = hook_token_stage(cmd, tmp, cli_cmd)
     if (int(time.time()) + LOCAL_OFF) // 86400 != day0:
         sys.exit("the local date changed during the run (standup depends on it); run again")
-    return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv}, diffs + d2 + d3 + d4 + d5
+    return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv, "hook-token.json": hkt}, diffs + d2 + d3 + d4 + d5 + d6
 
 
 # ---------------------------------------------------------------- compare
@@ -608,7 +653,7 @@ def main():
             with open(os.path.join(a.golden, fn), "w") as f:
                 json.dump(doc, f, indent=1, sort_keys=True, ensure_ascii=False)
                 f.write("\n")
-        steps = sum(len(v) for k, v in results.items() if k in ("http.json", "cli.json")) + len(results["alt-server.json"]["steps"]) + len(results["migrate.json"]["steps"]) + len(results["allow.json"]["steps"]) + len(results["privacy.json"]["steps"])
+        steps = sum(len(v) for k, v in results.items() if k in ("http.json", "cli.json")) + len(results["alt-server.json"]["steps"]) + len(results["migrate.json"]["steps"]) + len(results["allow.json"]["steps"]) + len(results["privacy.json"]["steps"]) + len(results["hook-token.json"]["steps"])
         print("recorded %d files in %s (%d steps)" % (len(results), a.golden, steps))
         print("\n".join(page_diffs))
         return 1 if page_diffs else 0

@@ -735,8 +735,10 @@ class DB:
         if cwd and not cwd.startswith("/"):
             raise ValueError("cwd must be an absolute path")
         cwd = self.scrub.cwd(cwd)[:500]  # stored in the same form a hook's folder is compared in
-        now = int(time.time())
         with self.tx():
+            # The board tells "answered" from "new card" by decision.created_at >= brief_at at second precision, so a card posted in the same
+            # second as the answer to the previous one would look answered: a card is stamped after the task's last decision.
+            now = max(int(time.time()), (self.q1("SELECT MAX(created_at) m FROM decisions WHERE task_key=?", (key,))["m"] or 0) + 1)
             # a review card means the work is waiting for review: the column and the next step follow (a done task keeps both)
             self.c.execute("UPDATE tasks SET brief=?, brief_options=?, brief_at=?, brief_cwd=?, waiting='me', updated_at=?, rev=?,"
                            " status=CASE WHEN status='done' THEN status ELSE 'review' END,"
@@ -758,6 +760,7 @@ class DB:
         now = int(time.time())
         with self.tx():
             t = self.get_task(key)
+            now = max(now, t["brief_at"] or 0)  # never before its card, or the board would not see the answer as this card's (see set_brief)
             oid = label = ""
             if act == "option":
                 o = next((o for o in t["brief_options"] if o["id"] == d.get("option")), None)
@@ -1065,6 +1068,11 @@ class Handler(BaseHTTPRequestHandler):
                 return True
         return False
 
+    def hook_authed(self):
+        """the hook-only token (Authorization header only, no cookie); allowed on POST /api/hook and nowhere else."""
+        tok, h = self.server.hook_token, self.headers.get("Authorization", "")
+        return bool(tok) and h[:7].lower() == "bearer " and _eq(h[7:].strip(), tok)
+
     def send(self, code, body, ctype="application/json", extra=()):
         if not isinstance(body, bytes):
             body = json.dumps(body).encode()
@@ -1173,7 +1181,7 @@ class Handler(BaseHTTPRequestHandler):
         fn, g = self.find("POST", path)
         if fn == self.r_login if fn else False:
             return self.login()
-        if not self.authed():
+        if not self.authed() and not (fn == self.r_hook and self.hook_authed()):
             return self.send(401, {"error": "unauthorized"})
         if fn is None:
             return self.send(404, {"error": "not found"})
@@ -1239,12 +1247,13 @@ class Server(ThreadingHTTPServer):
             self.db.close()
 
 
-def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None):
+def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None):
     srv = Server((host, port), Handler)
     srv.db = DB(db_path)
     srv.db.allow = list(allow or [])
     srv.db.scrub = Scrubber.from_env(srv.db.allow)
     srv.token = token
+    srv.hook_token = hook_token  # a second token, accepted on POST /api/hook only (None: off)
     srv.fails = {}
     return srv
 
@@ -1253,9 +1262,12 @@ def cmd_serve(a):
     token = env("SHEEPDOG_TOKEN", "BOARD_TOKEN")
     if token is None and not a.no_auth:
         sys.exit("SHEEPDOG_TOKEN is required (or pass --no-auth for local dev)")
+    hook_token = a.hook_token or os.environ.get("SHEEPDOG_HOOK_TOKEN") or None
+    if hook_token and hook_token == token:  # a hook-only token that equals the main token would let a hook-only session decide
+        sys.exit("SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
     dbp = a.db or env("SHEEPDOG_DB", "BOARD_DB") or data_db()
     allow = parse_allow(os.environ.get("SHEEPDOG_ALLOW"), a.allow)
-    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow)
+    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token)
     srv.db.prune()
     stop = threading.Event()
 
@@ -1268,6 +1280,8 @@ def cmd_serve(a):
 
     threading.Thread(target=hourly, daemon=True).start()
     print("sheepdog on http://%s:%d (db %s, auth %s)" % (a.host, srv.server_address[1], dbp, "off" if a.no_auth else "token"), flush=True)
+    if srv.hook_token:
+        print("sheepdog: a hook-only token is accepted on POST /api/hook", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -1324,8 +1338,9 @@ def cmd_hook():
         p = reduce_hook(json.loads(sys.stdin.read(4_000_000)), cut=False)  # the server skips what it ignores (ordinary PreToolUse, SHEEPDOG_TOOL_EVENTS=0)
         url = env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/") + "/api/hook"
         h = {"Content-Type": "application/json"}
-        if env("SHEEPDOG_TOKEN", "BOARD_TOKEN"):
-            h["Authorization"] = "Bearer " + env("SHEEPDOG_TOKEN", "BOARD_TOKEN")
+        tok = os.environ.get("SHEEPDOG_HOOK_TOKEN") or env("SHEEPDOG_TOKEN", "BOARD_TOKEN")  # the hook-only token when set: a spawned session holds only that
+        if tok:
+            h["Authorization"] = "Bearer " + tok
         resp = urllib.request.urlopen(urllib.request.Request(url, json.dumps(p).encode(), h), timeout=1).read()
         if resp:  # the server's reply is empty, or exactly the hook JSON
             sys.stdout.write(resp.decode("utf-8", "replace"))
@@ -1365,13 +1380,14 @@ def main():
         cmd_hook()
         sys.exit(0)
     ap = argparse.ArgumentParser(description="sheepdog: tiny task board for AI agent workflows",
-                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped; the old BOARD_* names still work)" % os.pathsep)
+                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook; hook: sent instead of SHEEPDOG_TOKEN), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped; the old BOARD_* names still work)" % os.pathsep)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the server")
     s.add_argument("--db", help="database file (default: $SHEEPDOG_DB, else ~/.local/share/sheepdog/board.db)")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8787)
     s.add_argument("--no-auth", action="store_true", help="no token (local dev only)")
+    s.add_argument("--hook-token", metavar="TOKEN", help="a second token accepted only on POST /api/hook (default: $SHEEPDOG_HOOK_TOKEN; must differ from the main token)")
     s.add_argument("--allow", action="append", default=[], metavar="DIR", help="accept hooks only from DIR and below (repeatable; adds to $SHEEPDOG_ALLOW; none = every folder)")
     t = sub.add_parser("task", help="create or update a task")
     t.add_argument("key")
