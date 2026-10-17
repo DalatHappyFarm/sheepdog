@@ -85,7 +85,7 @@ button.bg,a.bg{cursor:pointer}a.bg:hover,button.bg:not(:disabled):hover{text-dec
 .srch input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:14px;color:var(--tx)}
 #res{position:absolute;top:42px;right:0;width:340px;max-width:calc(100vw - 32px);z-index:30;background:var(--ovl);box-shadow:var(--sh2);border-radius:8px;padding:4px;max-height:360px;overflow:auto}
 .ro{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:14px}.ro[aria-selected=true]{background:var(--sel)}
-.ro .k{width:34px;flex:none}.ro .rt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ro .mu{font-size:12px;flex:none}
+.ro .k{min-width:34px;max-width:45%;flex:none}.ro .rt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ro .mu{font-size:12px;flex:none}
 .ne{padding:10px;font-size:13px;color:var(--mu)}
 .hb{display:flex;align-items:center;gap:6px}
 .hb .bt[aria-pressed=true]{background:var(--sel);border-color:var(--br);color:var(--br)}
@@ -94,7 +94,7 @@ button.bg,a.bg{cursor:pointer}a.bg:hover,button.bg:not(:disabled):hover{text-dec
 #bn.bad{background:var(--dnbg);border-top-color:var(--dnbd)}
 #bn span{flex:1;min-width:200px}#bn button{height:28px;padding:0 12px;border:1px solid var(--bdb);border-radius:6px;background:transparent;color:inherit;font-size:12px;font-weight:500}
 .page{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--sw);gap:16px;padding:20px var(--pg);align-items:start;max-width:1680px;margin:0 auto;width:100%}
-#sbt{position:absolute;z-index:5;top:20px;right:calc(var(--pg) + var(--sw) - 8px);padding:0;background:var(--bg)}
+#sbt{position:absolute;z-index:5;top:24px;right:calc(var(--pg) + var(--sw) - 32px);padding:0;background:var(--bg)}
 body.sbc #sbt svg{transform:rotate(180deg)}
 .rtl,.ptb{display:flex;gap:4px;border-bottom:1px solid var(--bd)}.rtl{margin-left:32px}.ptb{padding:0 24px}
 .rtl button,.ptb button{height:40px;padding:0 8px;border:0;border-bottom:2px solid transparent;background:none;color:var(--t2);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
@@ -103,15 +103,15 @@ body.sbc #sbt svg{transform:rotate(180deg)}
 body.sbc aside.rail{display:none}body.sbc .page{grid-template-columns:minmax(0,1fr);padding-right:calc(var(--pg) + 32px)}body.sbc #sbt{right:var(--pg)}}
 main,aside.rail,.grp{display:flex;flex-direction:column;gap:16px;min-width:0}
 .sc{background:var(--bg);border:1px solid var(--bd);border-radius:8px;min-width:0}
-.sh{display:flex;align-items:center;gap:8px;padding:0 16px;height:48px;border-bottom:1px solid var(--bd)}.sh.e{border-color:transparent}
+.sh{display:flex;align-items:center;gap:8px;padding:0 16px;height:48px;border-bottom:1px solid var(--bd)}
 .sh h2,.bh h2,.fh h2{font-size:14px;line-height:20px;font-weight:600}.n{font-size:13px;color:var(--t2);font-variant-numeric:tabular-nums}
 .mt0{padding:12px 16px;font-size:14px;color:var(--t2)}
 .rw{display:grid;align-items:center;gap:6px 12px;padding:8px 16px;cursor:pointer}.rw+.rw{border-top:1px solid var(--bd)}.rw:hover{background:var(--hov)}
 .rw.nd{grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 16px;padding:12px 16px}
 .nd .tt{font-weight:500;font-size:14px}.nd .tt,.nd .sm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nd .sm .pc{margin-right:8px;vertical-align:middle}
-#s-needs{border-color:var(--br)}#s-needs .sh{border-color:var(--bd)}#s-needs .el{color:var(--br)}
+#s-needs{border-color:var(--br)}#s-needs .sh{border-color:var(--bd)}#s-needs .el{color:var(--br)}#s-needs.e{border-color:var(--bd)}#s-needs.e .g{display:none}
 .e0{display:flex;align-items:center;gap:8px;padding:16px;font-size:14px}.e0 span{display:grid;color:var(--okic)}
-.rw.ag,.rw.dn{grid-template-columns:12px 52px minmax(0,1fr) auto}.rw.fx{grid-template-columns:38px 38px minmax(0,1fr);align-items:start}
+.rw.ag,.rw.dn{grid-template-columns:12px 52px minmax(0,1fr) auto}.rw.ag:not([data-k]){grid-template-columns:12px minmax(0,1fr) auto}.rw.fx{grid-template-columns:38px 38px minmax(0,1fr);align-items:start}
 .rw.ag .bg{justify-self:start;max-width:52px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:22px;padding:0 6px}
 .rw.fx .cm{font:12px/16px var(--mono);color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dg .rw{border-top:1px solid var(--bd)}
@@ -131,12 +131,12 @@ code{display:block;padding:8px 12px;background:var(--neu);border-radius:4px;font
 .rl{display:flex;flex-direction:column;align-items:center;gap:8px;width:48px;padding:12px 0;border:0;background:var(--sunk);border-radius:12px;min-height:120px}.rl:hover{background:var(--hov)}
 .emp{padding:12px;border:1px dashed var(--bdb);border-radius:8px;font-size:14px;color:var(--t2)}
 .chd{display:flex;align-items:center;gap:6px;height:32px;padding:0 4px}.chd h3{font-size:14px;font-weight:600;color:var(--t2)}
-.cl{display:flex;flex-direction:column;gap:8px;max-height:600px;overflow-y:auto;overscroll-behavior:contain;padding:2px;margin:-2px}
+.cl{display:flex;flex-direction:column;gap:8px;max-height:600px;overflow-y:auto;overscroll-behavior:contain;padding:4px;margin:-4px}
 .cl.mk{padding-bottom:30px;-webkit-mask-image:linear-gradient(to bottom,black calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,black calc(100% - 28px),transparent)}
 .cmp .cl{gap:6px}
 .cd{display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--raised);border:1px solid transparent;box-shadow:var(--sh1);border-radius:8px;cursor:pointer;min-width:0;transition:opacity .15s ease-out,background-color .1s}
 .cd:hover{background:var(--rhov)}.cd.nd{border-color:var(--br)}.cd.sel{background:var(--sel);border-color:var(--br)}.cd.dim{opacity:.55}
-.cd .top{display:flex;align-items:center;gap:6px;min-width:0}.cd .top .k{flex:none}
+.cd .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}.cd .top .k{flex:none}
 .ttl{font-size:14px;line-height:19px;font-weight:500;overflow-wrap:anywhere}
 .mt{font:11px/16px var(--mono);color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nx{font-size:12px;line-height:17px;color:var(--t2);overflow-wrap:anywhere}
@@ -261,7 +261,7 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 <div class="page">
 <button type="button" id="sbt" class="ib" aria-expanded="true" aria-controls="rail" aria-label="Collapse sidebar" title="Collapse sidebar (])"><i data-i="chr" data-z="14"></i></button>
 <main>
-<section class="sc" id="s-needs" data-t="now" aria-labelledby="h-needs"><div class="sh" id="nh"><i class="g c-warn g-dot"></i><h2 id="h-needs">Needs you</h2><span class="bg cnt" id="nc">0</span><span class="sp"></span><span class="sm hint">Press <kbd>n</kbd> to jump here</span></div><div id="b-need"></div></section>
+<section class="sc" id="s-needs" data-t="now" aria-labelledby="h-needs"><div class="sh"><i class="g c-warn g-dot"></i><h2 id="h-needs">Needs you</h2><span class="bg cnt" id="nc">0</span><span class="sp"></span><span class="sm hint">Press <kbd>n</kbd> to jump here</span></div><div id="b-need"></div></section>
 <section id="s-board" data-t="board" aria-labelledby="h-board">
 <div class="bh"><h2 id="h-board">Board</h2><span class="bg cnt" id="bc">0</span><span id="bf"></span><span class="sp"></span><div class="sg" role="group" aria-label="Density"><button type="button" data-d="comfortable">Comfortable</button><button type="button" data-d="compact">Compact</button></div></div>
 <div class="fr0" id="fr0" hidden><h3 style="font-size:16px">No tasks yet</h3><p>Tasks appear when the orchestrator reports them. To add one by hand:</p><code>sheepdog task T1 --title "First task" --status planned</code></div>
@@ -426,7 +426,7 @@ function arow(a,w){const s=ast(a),k=a.task_key||'',e=a.ended_at||a.last_event_at
   else if(s==='failed'){mark=G('x','c-bad');el='<span class="el">failed · '+dur(e-a.started_at,1)+'</span>';cl+=' fa'}
   else{mark=G('check','c-ok');el=tm('',a.started_at,e,1)}
   sub+=(a.tool_uses?' · '+a.tool_uses+' tools':'')+(a.tokens?' · '+kTok(a.tokens)+' tok':'');
-  return w?'<div class="rw ag'+cl.slice(2)+'" id="a-'+esc(a.id)+'"'+(k?' role="button" tabindex="0" data-k="'+esc(k)+'"':'')+' title="'+(s==='stale'?'Silent since '+hm(a.last_event_at||a.started_at)+'.':esc(a.name||'')+' · started '+hm(a.started_at))+'">'+mark+''+(k?'<span class="bg kc" title="'+esc(k)+'">'+esc(k)+'</span>':'<span></span>')+'<span class="col2"><span class="t1">'+esc(nm(a))+'</span><span class="sm">'+esc(sub)+'</span></span>'+el+'</div>'
+  return w?'<div class="rw ag'+cl.slice(2)+'" id="a-'+esc(a.id)+'"'+(k?' role="button" tabindex="0" data-k="'+esc(k)+'"':'')+' title="'+(s==='stale'?'Silent since '+hm(a.last_event_at||a.started_at)+'.':esc(a.name||'')+' · started '+hm(a.started_at))+'">'+mark+''+(k?'<span class="bg kc" title="'+esc(k)+'">'+esc(k)+'</span>':'')+'<span class="col2"><span class="t1">'+esc(nm(a))+'</span><span class="sm">'+esc(sub)+'</span></span>'+el+'</div>'
     :'<div class="pa1'+cl.slice(2)+'">'+mark+'<span class="col2"><span class="t1">'+esc(nm(a))+'</span><span class="sm">'+esc(sub)+'</span></span>'+el+'</div>'}
 function render(){
   const sc={};document.querySelectorAll('.cl').forEach(e=>sc[e.id]=e.scrollTop);
@@ -446,7 +446,7 @@ function render(){
     ac('failing',nf,nf+' failed today','bad','Failed commands (24 h) and failed agents',G('x','c-bad'))+
     ac('stale',stl.length,stl.length+' stale','warn','Agents silent for 2 h or more',G('ring','c-warn'))+
     ac('running',run.length,run.length+' running','info','Agents running now',G('dot','c-info p')));
-  $('nc').textContent=need.length;$('nh').classList.toggle('e',!need.length);
+  $('nc').textContent=need.length;$('s-needs').classList.toggle('e',!need.length);
   put('b-need',need.sort((a,b)=>act(b)-act(a)).map(t=>{const k=esc(t.key),sm=(t.brief?briefSum(t.brief):t.next)||(t.brief?'Review ready':'No next step set');
     return'<div class="rw nd" id="n-'+k+'" data-k="'+k+'"><span class="bg kc">'+k+'</span><div class="col2"><span class="tt">'+esc(t.title)+'</span><span class="sm">'+pch(t)+esc(sm)+'</span></div>'+tm0('waiting ',wt(t))+
       '<button type="button" class="bt p" id="rv-'+k+'" data-needs data-k="'+k+'">'+(t.brief?'Open review':'Open task')+'</button></div>'}).join('')||

@@ -1478,6 +1478,30 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(r["D1"][0].split(" · ")[0], "Decided: Reply - " + long_reply[:80 - len("Reply - ")] + "…")  # a long reply is cut with an ellipsis ...
         self.assertEqual(r["D1"][1], "Reply - " + long_reply)  # ... and whole in the tooltip
 
+    def test_desktop_layout_nits(self):
+        def seed(url, cli):
+            cli("task", "planning-107", "--title", "Backlog grooming for the next sprint", "--status", "review", "--waiting", "me")  # a long key, and it needs the farmer
+            cli("agent", "daemon-1", "--name", "Nightly dependency audit", "--status", "running")  # an agent with no task has no key chip
+        r = self.probe("""const q=s=>d.querySelector(s),box=e=>(typeof e=='string'?q(e):e).getBoundingClientRect(),cs=e=>w.getComputedStyle(typeof e=='string'?q(e):e),row=q('#a-daemon-1'),cl=q('.cl'),card=q('.cd'),inp=q('#q');
+            card.focus();const ring=card.matches(':focus-visible')?parseFloat(cs(card).outlineWidth)+parseFloat(cs(card).outlineOffset):-1;
+            inp.focus();inp.value='pla';inp.dispatchEvent(new w.Event('input'));
+            const cut=[...d.querySelectorAll('#res .k')].filter(k=>k.scrollWidth>k.clientWidth).length,keys=d.querySelectorAll('#res .k').length;
+            const clipped=[...d.querySelectorAll('.cd .top .bg')].filter(c=>box(c).right>box(c.closest('.cd')).right+0.5).length;
+            const o={kids:row.children.length,titleAt:Math.round(box(row.querySelector('.col2')).left-box(row).left),titleW:Math.round(box(row.querySelector('.col2')).width),gap:box('#sbt').left-box('#s-needs').right,ring,pad:parseFloat(cs(cl).paddingLeft),cut,keys,clipped,
+                     busy:[cs('#s-needs').borderTopColor===cs('#s-run').borderTopColor,cs('#s-needs .g').display]};
+            w.eval("for(const k in tasks)tasks[k].needs_you=false;render()");  // nothing waits on the farmer any more (this redraws the panels)
+            o.calm=[cs('#s-needs').borderTopColor===cs('#s-run').borderTopColor,cs('#s-needs .g').display];return o""", seed=seed, w=1280, h=900)
+        self.assertEqual(r["kids"], 3)  # no empty placeholder cell ...
+        self.assertLessEqual(r["titleAt"], 48)  # ... so the title starts next to the dot (it started 88 px in)
+        self.assertGreater(r["titleW"], 120)  # and gets the width the key chip would have had
+        self.assertGreaterEqual(r["gap"], 0)  # the sidebar toggle does not sit on the Needs you panel
+        self.assertGreaterEqual(r["pad"], r["ring"])  # the card's focus ring fits inside the scrolling column that clips it
+        self.assertGreater(r["ring"], 0)
+        self.assertEqual((r["cut"], r["keys"] > 0), (0, True))  # search results show whole task keys
+        self.assertEqual(r["clipped"], 0)  # a card's "Needs you" badge wraps under a long key instead of being cut
+        self.assertEqual(r["busy"], [False, "block"])  # with tasks waiting, Needs you keeps its accent border and its dot ...
+        self.assertEqual(r["calm"], [True, "none"])  # ... and with none it looks like any other panel
+
     def test_board_page_names_no_vendor(self):
         self.assertNotIn("Claude", sheepdog.PAGE)  # "Sent to Claude", "Reply to Claude": the board serves any agent
 
