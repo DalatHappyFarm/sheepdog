@@ -1273,6 +1273,8 @@ class PageSmokeTest(unittest.TestCase):
         self.assertRegex(dom, r'id="rv-S1"[^>]*>Open review<')  # the dock row has ONE button
         import re
         card = lambda k: re.search(r'id="t-%s".*?(?=id="t-|\Z)' % k, dom, re.S).group(0)
+        self.assertIn('data-p="waiting "', card("S1"))  # a card waiting on the farmer counts how long it has waited ...
+        self.assertIn('data-p="running "', card("S2"))  # ... one that is only working says running
         self.assertIn("1 failed</span>", card("S2"))  # an active task keeps its failed-commands chip
         self.assertNotIn("failed</span>", card("S3"))  # a done task shows none (the header counter is unchanged)
         self.assertNotIn('data-opt="merge"', dom)  # no option buttons in the dock
@@ -1355,7 +1357,7 @@ class PageSmokeTest(unittest.TestCase):
         toasts = re.findall(r'<div class="to[^"]*" role="status">.*?<span>(.*?)</span>', box, re.S)
         self.assertEqual(len(toasts), 1, toasts)
         self.assertRegex(toasts[0], r"^Saved - the agent gets it when it next checks in(\. Copied as a backup)?$")  # no "Copy failed" error for a saved answer
-        self.assertRegex(dom, r'id="rv-st" role="status">Decided: Approve and merge · \d\d:\d\d · saved, waiting for the agent</div>')
+        self.assertRegex(dom, r'id="rv-st" role="status"><span title="Approve and merge">Decided: Approve and merge</span> · \d\d:\d\d · sent, waiting for the agent</div>')
         self.assertIn('<div id="rv-opts"></div>', dom)  # once answered the buttons are gone, not greyed out, so the answer bar shrinks to its status line
         self.assertIn('data-focus="pc"', dom)  # and the focus they had moves to Close, still inside the dialog
 
@@ -1456,6 +1458,28 @@ class PageSmokeTest(unittest.TestCase):
         self.assertLess(r["head"], 0.13 * r["vh"])  # the header (a two-line title, branch and worktree) was 17% of the phone
         self.assertLess(r["actions"], 0.2 * r["vh"])  # the stack of three answers and Reply was 30%
         self.assertEqual(r["kh"], "none")  # no keyboard hints on a phone
+
+    def test_decision_line_says_sent_until_the_agent_acknowledges(self):
+        long_reply = "".join(chr(97 + i % 26) for i in range(100))
+
+        def decisions(url, cli):
+            call = lambda method, path, body=None: json.loads(urllib.request.urlopen(urllib.request.Request(
+                url + path, json.dumps(body).encode() if body else None, {"Content-Type": "application/json"}, method=method)).read())
+            for k, answer in (("D1", {"action": "reply", "text": long_reply}), ("D2", {"action": "option", "option": "go"}), ("D3", {"action": "option", "option": "go"})):
+                cli("task", k, "--title", "card " + k, "--status", "review", "--waiting", "me")
+                call("POST", "/api/task/%s/brief" % k, {"brief": "## Go?", "cwd": "/" + k, "options": [{"id": "go", "label": "Go"}]})
+                got = call("POST", "/api/task/%s/decision" % k, answer)["decision"]
+            call("GET", "/api/decisions/wait?cwd=/D2&timeout=0")  # D2 was handed to an agent ...
+            call("GET", "/api/decisions/wait?cwd=/D3&timeout=0")
+            call("POST", "/api/decision/%d/done" % got["id"], {})  # ... and D3's agent said so (the last decision made is D3's)
+        r = self.probe("""const o={};for(const k of['D1','D2','D3']){w.openPanel(k);const e=d.getElementById('rv-st');o[k]=[e.textContent,e.firstChild.title]}return o""", seed=decisions)
+        tail = lambda k: r[k][0].split(" · ", 2)[2]
+        self.assertEqual((tail("D1"), tail("D2"), tail("D3")), ("sent, waiting for the agent", "sent, the agent has it", "Done"))  # "Done" only once acknowledged
+        self.assertEqual(r["D1"][0].split(" · ")[0], "Decided: Reply - " + long_reply[:80 - len("Reply - ")] + "…")  # a long reply is cut with an ellipsis ...
+        self.assertEqual(r["D1"][1], "Reply - " + long_reply)  # ... and whole in the tooltip
+
+    def test_board_page_names_no_vendor(self):
+        self.assertNotIn("Claude", sheepdog.PAGE)  # "Sent to Claude", "Reply to Claude": the board serves any agent
 
     def test_catches_const_reassign(self):  # proves the smoke test has teeth
         with self.assertRaises(AssertionError):

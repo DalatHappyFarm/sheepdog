@@ -313,7 +313,7 @@ function dur(s,x){s=Math.max(0,Math.floor(s));const d=Math.floor(s/86400),h=Math
 const kTok=n=>n>=1e6?(n/1e6).toFixed(1)+'M':Math.round(n/1e3)+'k';
 const tm=(p,s,e,x)=>'<span class="el" data-p="'+p+'" data-s="'+s+'" data-e="'+(e||'')+'" data-x="'+(x?1:'')+'">'+p+dur((e||now())-s,x)+'</span>';
 const safeUrl=u=>/^https?:\/\//.test(u||'')?u:'';
-const act=t=>t.last_event_at||t.updated_at||0;
+const act=t=>t.last_event_at||t.updated_at||0,wt=t=>t.brief_at||t.updated_at||t.created_at||0;
 const urls=t=>{const u=safeUrl(t.mr_url)?[t.mr_url]:[];for(const x of((t.next||'').match(/https?:\/\/[^\s<>"')\]]+/g)||[]).map(x=>x.replace(/[,.;:]+$/,'')))if(!u.includes(x))u.push(x);return u};
 const lab=u=>{const m=u.match(/merge_requests\/(\d+)/);if(m)return'!'+m[1];const s=u.replace(/^https?:\/\//,'');if(s.length<=30)return s;const p=s.split('/');return p[0]+'/…/'+p[p.length-1]};
 const lc=u=>'<a class="bg" href="'+esc(u)+'" target="_blank" rel="noopener" title="'+esc(u)+'">'+esc(lab(u))+ic('ext',12)+'</a>';
@@ -415,7 +415,7 @@ function render(){
     ac('running',run.length,run.length+' running','info','Agents running now',G('dot','c-info p')));
   $('nc').textContent=need.length;$('nh').classList.toggle('e',!need.length);
   put('b-need',need.sort((a,b)=>act(b)-act(a)).map(t=>{const k=esc(t.key),sm=(t.brief?briefSum(t.brief):t.next)||(t.brief?'Review ready':'No next step set');
-    return'<div class="rw nd" id="n-'+k+'" data-k="'+k+'"><span class="bg kc">'+k+'</span><div class="col2"><span class="tt">'+esc(t.title)+'</span><span class="sm">'+pch(t)+esc(sm)+'</span></div>'+tm0('waiting ',t.brief_at||t.updated_at||t.created_at||0)+
+    return'<div class="rw nd" id="n-'+k+'" data-k="'+k+'"><span class="bg kc">'+k+'</span><div class="col2"><span class="tt">'+esc(t.title)+'</span><span class="sm">'+pch(t)+esc(sm)+'</span></div>'+tm0('waiting ',wt(t))+
       '<button type="button" class="bt p" id="rv-'+k+'" data-needs data-k="'+k+'">'+(t.brief?'Open review':'Open task')+'</button></div>'}).join('')||
     (all.length?'<div class="mt0 e0"><span>'+ic('check')+'</span>Nothing needs you. Agents will flag the next decision here.</div>':''));
   $('rc').textContent=run.length+(stl.length?' + '+stl.length+' stale':'');
@@ -449,7 +449,7 @@ function render(){
     '<span class="ttl">'+esc(t.title)+'</span>'+((t.project||t.branch)?'<span class="mt">'+esc([t.project,t.branch].filter(Boolean).join(' · '))+'</span>':'')+
     (m||ch.length?'<div class="cc" style="gap:4px">'+(m?mrc(m):'')+ch.join('')+'</div>':'')+
     (t.next&&t.status!=='done'?'<span class="nx"><span class="mu">Next: </span>'+esc(t.next)+'</span>':'')+
-    (t.created_at?'<span class="tl">'+(t.end_at?'Done '+when(t.end_at)+' · took '+dur(t.end_at-t.created_at):'Started '+when(t.created_at)+' · '+tm('running ',t.created_at))+'</span>':'')+'</div>'};
+    (t.created_at?'<span class="tl">'+(t.end_at?'Done '+when(t.end_at)+' · took '+dur(t.end_at-t.created_at):'Started '+when(t.created_at)+' · '+(n?tm('waiting ',wt(t)):tm('running ',t.created_at)))+'</span>':'')+'</div>'};
   let ci=0;const cols=S.map(s=>{let l=vis.filter(t=>t.status===s),er=[];
     if(s==='done'){l.sort((a,b)=>b.end_at-a.end_at);er=l.filter(t=>dayIdx(t.end_at)<-1);l=l.filter(t=>dayIdx(t.end_at)>=-1)}
     else l.sort((a,b)=>(b.needs_you-a.needs_you)||((a.created_at||0)-(b.created_at||0)));
@@ -511,7 +511,7 @@ async function decide(k,body,label){
   catch(e){dec.delete(k);toast('Could not record the decision: '+e.message,1);return}
   dec.delete(k);if(body.action==='reply')pr={open:0};
   const ok=await cp;
-  if(o.waiter)toast('Sent to Claude');
+  if(o.waiter)toast('Sent to the agent');
   else if(dpend(o))toast('Saved - the agent gets it when it next checks in'+(ok?'. Copied as a backup':''),0,6000);
   else if(ok)toast('Copied - paste it in the terminal');
   else toast('Copy failed. Select and copy: '+line,1,20000);
@@ -632,7 +632,7 @@ function paint(){const k=sel,t=tasks[k];if(!t)return;
   if(!dirty()){dr={status:t.status,waiting:t.waiting,next:t.next};setEdit()}else edit();
   const m=safeUrl(t.mr_url),w=t.waiting&&t.waiting!=='none'&&t.status!=='done'?t.waiting==='qc'?'QC':t.waiting==='po'?'PO':t.waiting:'';
   $('pk').textContent=t.key;$('p-title').textContent=t.title;
-  put('pp',pill(t.status)+(t.needs_you?nwb()+tm0('for ',t.brief_at||t.updated_at||t.created_at||0):w?'<span class="bg">waiting: '+esc(w)+'</span>':''));
+  put('pp',pill(t.status)+(t.needs_you?nwb()+tm0('for ',wt(t)):w?'<span class="bg">waiting: '+esc(w)+'</span>':''));
   if(kidsOf(t)){const kids=t.children.map(x=>tasks[x]).filter(Boolean);
     put('stl','<div class="ar stf"><span class="sm">'+t.progress.done+' of '+t.progress.total+' done</span><span class="sp"></span><button type="button" class="bt" data-pf="'+esc(k)+'">'+(pf===k?'Show all tasks':'Show only these')+'</button></div>'+
       kids.map(x=>{const xm=safeUrl(x.mr_url),xw=x.waiting&&x.waiting!=='none'&&x.status!=='done'?x.waiting==='qc'?'QC':x.waiting==='po'?'PO':x.waiting:'';
@@ -647,8 +647,9 @@ function paint(){const k=sel,t=tasks[k];if(!t)return;
     ckCount();
     put('rv-opts',d?'':op.map((o,i)=>'<button type="button" class="bt ob'+(o.primary?' p':'')+'" data-opt="'+esc(o.id)+'" data-lb="'+esc(o.label)+'"><span class="kh">'+(i+1)+'</span><span class="ol"><span>'+esc(o.label)+'</span>'+(o.hint?'<small>'+esc(o.hint)+'</small>':'')+'</span></button>').join('')+
       '<button type="button" class="bt ob" id="rv-rb" aria-expanded="'+!!pr.open+'"><span class="kh">R</span>Reply</button>');
-    put('rv-reply',pr.open&&!d?'<textarea id="rv-rt" rows="3" aria-label="Reply to Claude" placeholder="Reply. Ctrl+Enter sends, Esc cancels."></textarea><div class="ar"><button type="button" class="bt p" id="rv-rs">Send reply</button><button type="button" class="bt g0" id="rv-rx">Cancel</button><span class="sm" id="rv-cc" role="status"></span></div>':'');
-    put('rv-st',d?'Decided: '+esc(d.label+(d.text?' - '+d.text.slice(0,80):''))+' · '+hm(d.created_at)+' · '+({pending:'saved, waiting for the agent',delivered:'Claude is on it',done:'Done'})[d.status]:'')}
+    put('rv-reply',pr.open&&!d?'<textarea id="rv-rt" rows="3" aria-label="Reply to the agent" placeholder="Reply. Ctrl+Enter sends, Esc cancels."></textarea><div class="ar"><button type="button" class="bt p" id="rv-rs">Send reply</button><button type="button" class="bt g0" id="rv-rx">Cancel</button><span class="sm" id="rv-cc" role="status"></span></div>':'');
+    const dl=d&&d.label+(d.text?' - '+d.text:'');
+    put('rv-st',d?'<span title="'+esc(dl)+'">Decided: '+esc(dl.length>80?dl.slice(0,80)+'…':dl)+'</span> · '+hm(d.created_at)+' · '+({pending:'sent, waiting for the agent',delivered:'sent, the agent has it',done:'Done'})[d.status]:'')}
   ptabApply();
   const u=urls(t).filter(x=>x!==m),v=x=>x||'<span class="mu">-</span>';
   put('pm','<span>Next</span><div><span>'+(t.next?esc(t.next):'No next step set')+'</span>'+(u.length?'<div class="cc">'+u.map(lc).join('')+'</div>':'')+'</div>'+
