@@ -2,7 +2,22 @@
  "db": {
   "rows": {
    "agents": [],
-   "decisions": [],
+   "decisions": [
+    {
+     "created_at": "<ts>",
+     "cwd": "/work/k1",
+     "delivered_at": "<ts>",
+     "delivered_to": "waiter",
+     "done_at": null,
+     "id": 1,
+     "label": "Ship",
+     "option_id": "ship",
+     "rev": "<rev>",
+     "status": "delivered",
+     "task_key": "K1",
+     "text": ""
+    }
+   ],
    "events": [
     {
      "agent_id": null,
@@ -59,12 +74,45 @@
      "summary": "turn finished",
      "task_key": null,
      "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {
+      "action": "option",
+      "option": "ship"
+     },
+     "id": 5,
+     "kind": "decision",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "Decision: Ship",
+     "task_key": "K1",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "/work/k1",
+     "data": {},
+     "id": 6,
+     "kind": "UserPromptSubmit",
+     "project": "k1",
+     "rev": "<rev>",
+     "session_id": "forged",
+     "summary": "prompt: forged",
+     "task_key": null,
+     "ts": "<ts>"
     }
    ],
    "sqlite_sequence": [
     {
      "name": "events",
-     "seq": 4
+     "seq": 6
+    },
+    {
+     "name": "decisions",
+     "seq": 1
     }
    ],
    "tasks": [
@@ -87,15 +135,20 @@
      "key": "K1",
      "last_event_at": "<ts>",
      "mr_url": "",
-     "next": "Review card ready",
-     "notes": [],
+     "next": "Acting on: Ship",
+     "notes": [
+      {
+       "text": "Decision: Ship",
+       "ts": "<ts>"
+      }
+     ],
      "parent": null,
      "project": "",
      "rev": "<rev>",
-     "status": "review",
+     "status": "building",
      "title": "A card waits",
      "updated_at": "<ts>",
-     "waiting": "me",
+     "waiting": "agent",
      "worktree": ""
     }
    ]
@@ -696,6 +749,67 @@
    "step": "025-state-with-main-token"
   },
   {
+   "body": {
+    "archived": 0,
+    "branch": "",
+    "brief": "## K1\nship it?",
+    "brief_at": "<ts>",
+    "brief_cwd": "/work/k1",
+    "brief_options": [
+     {
+      "hint": "",
+      "id": "ship",
+      "label": "Ship",
+      "primary": false
+     }
+    ],
+    "children": [],
+    "created_at": "<ts>",
+    "decision": {
+     "created_at": "<ts>",
+     "delivered_at": null,
+     "done_at": null,
+     "id": 1,
+     "label": "Ship",
+     "option_id": "ship",
+     "status": "pending",
+     "text": ""
+    },
+    "done_at": null,
+    "end_at": null,
+    "key": "K1",
+    "last_event_at": "<ts>",
+    "mr_url": "",
+    "needs_you": false,
+    "next": "Acting on: Ship",
+    "notes": [
+     {
+      "text": "Decision: Ship",
+      "ts": "<ts>"
+     }
+    ],
+    "parent": null,
+    "parent_title": null,
+    "progress": null,
+    "project": "",
+    "rev": "<rev>",
+    "status": "building",
+    "title": "A card waits",
+    "updated_at": "<ts>",
+    "waiter": false,
+    "waiting": "agent",
+    "worktree": ""
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task/K1/decision",
+   "status": 200,
+   "step": "026-decision-with-main-token"
+  },
+  {
    "body": "",
    "content_type": "application/json; charset=utf-8",
    "headers": {
@@ -704,7 +818,211 @@
    },
    "request": "POST /api/hook",
    "status": 200,
-   "step": "026-flag-hook-with-hook-token"
+   "step": "027-prompt-hook-with-hook-token-delivers-nothing"
+  },
+  {
+   "body": {
+    "agents": [],
+    "cursor": "<rev>",
+    "events": [
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 6,
+      "kind": "UserPromptSubmit",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "forged",
+      "summary": "prompt: forged",
+      "task_key": null,
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {
+       "action": "option",
+       "option": "ship"
+      },
+      "id": 5,
+      "kind": "decision",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "Decision: Ship",
+      "task_key": "K1",
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 4,
+      "kind": "Stop",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "sess-e2e",
+      "summary": "turn finished",
+      "task_key": null,
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 3,
+      "kind": "Notification",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "sess-e2e",
+      "summary": "notification: from a spawned session",
+      "task_key": null,
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {
+       "options": [
+        "ship"
+       ]
+      },
+      "id": 2,
+      "kind": "brief",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "review ready: K1",
+      "task_key": "K1",
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {},
+      "id": 1,
+      "kind": "status",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "K1 created (review): A card waits",
+      "task_key": "K1",
+      "ts": "<ts>"
+     }
+    ],
+    "failed": {},
+    "tasks": [
+     {
+      "archived": 0,
+      "branch": "",
+      "brief": "## K1\nship it?",
+      "brief_at": "<ts>",
+      "brief_cwd": "/work/k1",
+      "brief_options": [
+       {
+        "hint": "",
+        "id": "ship",
+        "label": "Ship",
+        "primary": false
+       }
+      ],
+      "children": [],
+      "created_at": "<ts>",
+      "decision": {
+       "created_at": "<ts>",
+       "delivered_at": null,
+       "done_at": null,
+       "id": 1,
+       "label": "Ship",
+       "option_id": "ship",
+       "status": "pending",
+       "text": ""
+      },
+      "done_at": null,
+      "end_at": null,
+      "key": "K1",
+      "last_event_at": "<ts>",
+      "mr_url": "",
+      "needs_you": false,
+      "next": "Acting on: Ship",
+      "notes": [
+       {
+        "text": "Decision: Ship",
+        "ts": "<ts>"
+       }
+      ],
+      "parent": null,
+      "parent_title": null,
+      "progress": null,
+      "project": "",
+      "rev": "<rev>",
+      "status": "building",
+      "title": "A card waits",
+      "updated_at": "<ts>",
+      "waiting": "agent",
+      "worktree": ""
+     }
+    ]
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 200,
+   "step": "028-state-decision-still-pending"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
+   "status": 401,
+   "step": "029-wait-with-cookie-only-401"
+  },
+  {
+   "body": [
+    {
+     "created_at": "<ts>",
+     "cwd": "/work/k1",
+     "delivered_at": "<ts>",
+     "delivered_to": "waiter",
+     "done_at": null,
+     "id": 1,
+     "label": "Ship",
+     "option_id": "ship",
+     "rev": "<rev>",
+     "status": "delivered",
+     "task_key": "K1",
+     "text": ""
+    }
+   ],
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
+   "status": 200,
+   "step": "030-wait-with-main-token-still-gets-the-decision"
+  },
+  {
+   "body": "",
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 200,
+   "step": "031-flag-hook-with-hook-token"
   },
   {
    "body": {
@@ -717,7 +1035,7 @@
    },
    "request": "GET /api/state",
    "status": 401,
-   "step": "027-flag-state-with-hook-token-401"
+   "step": "032-flag-state-with-hook-token-401"
   },
   {
    "body": {
@@ -748,7 +1066,7 @@
    },
    "request": "GET /api/state",
    "status": 200,
-   "step": "028-flag-state-with-main-token"
+   "step": "033-flag-state-with-main-token"
   }
  ]
 }

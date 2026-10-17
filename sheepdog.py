@@ -434,7 +434,7 @@ ROUTES = [
     ("GET", r"/api/state", "state", "tasks, agents and events changed since ?since=rev; the page polls it every 3 s"),
     ("GET", r"/api/standup", "standup", "plain-text standup (Copy standup)"),
     ("GET", r"/api/task/(?P<key>[^/]+)/events", "events", "one task's timeline events"),
-    ("GET", r"/api/decisions/wait", "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once"),
+    ("GET", r"/api/decisions/wait", "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once; the token must be sent as a header, the cookie is refused"),
     ("POST", r"/api/hook", "hook", "the raw Claude Code hook payload; empty reply, or the hook JSON when decisions wait"),
     ("POST", r"/api/task", "task", "create or update a task"),
     ("POST", r"/api/task/(?P<key>[^/]+)/brief", "brief", "post a review card (markdown + option buttons)"),
@@ -447,7 +447,7 @@ ROUTES = [
 ]
 HOOK_EVENTS = {  # the hook events DB.ingest handles; a test keeps this in step with the code
     "SessionStart": "logged", "SessionEnd": "logged", "Stop": "turn finished, logged", "Notification": "logged",
-    "UserPromptSubmit": "logged; also hands over waiting decisions for the prompt's folder",
+    "UserPromptSubmit": "logged; also hands over waiting decisions for the prompt's folder (not to the hook-only token)",
     "SubagentStart": "agent starts, or is resumed (status running)", "SubagentStop": "agent done",
     "PreToolUse": "Agent spawns an agent row; SendMessage re-links a resumed agent; other tools ignored",
     "PostToolUse": "agent finished, or an ordinary tool counted and logged (SHEEPDOG_TOOL_EVENTS=0 skips it)",
@@ -857,7 +857,8 @@ class DB:
             self.c.execute("INSERT INTO agents(%s) VALUES(%s)" % (",".join(f), ",".join("?" * len(f))), list(f.values()))
 
     # -- hook ingest
-    def ingest(self, p):
+    def ingest(self, p, deliver=True):
+        """store one hook payload; deliver=False (the hook-only token) never claims or returns a decision, whatever the event."""
         ev = str(p.get("hook_event_name") or "")
         if not ev:
             raise ValueError("hook_event_name missing")
@@ -924,7 +925,7 @@ class DB:
             self.event(ev, summary, task=task, sid=sid, cwd=cwd, project=self.project_of(task, cwd), agent=aid,
                        data={k: v for k, v in data.items() if v is not None}, ts=now)
         # fallback delivery: a prompt typed in the owning folder picks up decisions no waiter took (only from the project folder or a subfolder/worktree of it, never a parent or sibling)
-        return self.claim(cwd, "hook:" + sid, hook=True) if ev == "UserPromptSubmit" and raw_cwd.startswith("/") else []
+        return self.claim(cwd, "hook:" + sid, hook=True) if deliver and ev == "UserPromptSubmit" and raw_cwd.startswith("/") else []
 
     def subagent_start(self, aid, atype, sid, task, now):
         if not aid:
@@ -1055,13 +1056,17 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def bearer(self):
+        """the main token in the Authorization header. The cookie does not count: a browser sends it with anything a page makes it load
+        (a picture in a card, say), so a GET that changes state must not accept it."""
+        tok, h = self.server.token, self.headers.get("Authorization", "")
+        return tok is None or h[:7].lower() == "bearer " and _eq(h[7:].strip(), tok)
+
     def authed(self):
+        """the main token, in the header or in the sign-in cookie."""
+        if self.bearer():
+            return True
         tok = self.server.token
-        if tok is None:
-            return True
-        h = self.headers.get("Authorization", "")
-        if h[:7].lower() == "bearer " and _eq(h[7:].strip(), tok):
-            return True
         for part in self.headers.get("Cookie", "").split(";"):
             k, _, v = part.strip().partition("=")
             if k == "board_token" and _eq(urllib.parse.unquote(v), tok):
@@ -1145,6 +1150,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, self.server.db.task_events(key))
 
     def r_wait(self, qs):  # long-poll; this is a thread per request, so other requests are not blocked
+        if not self.bearer():  # it claims decisions, and the board itself never calls it: only a client that holds the token and sends it as a header may
+            return self.send(401, {"error": "unauthorized"})
         db, cwd = self.server.db, qs.get("cwd", [""])[0]
         if not cwd.startswith("/"):
             return self.send(400, {"error": "cwd must be an absolute path"})
@@ -1210,7 +1217,7 @@ class Handler(BaseHTTPRequestHandler):
     # -- POST handlers: (self, JSON body dict, **path groups); return the JSON reply, or None after sending it themselves
     def r_hook(self, d):
         """the raw Claude Code hook payload (curl posts it as is). Reply: empty body, unless decisions are waiting for this prompt."""
-        got = self.server.db.ingest(d)
+        got = self.server.db.ingest(d, deliver=self.authed())  # only the hook-only token got in: it reports, it never receives (or claims) a decision
         self.send(200, hook_json(got).encode() if got else b"")
 
     def r_task(self, d):
@@ -1338,7 +1345,7 @@ def cmd_hook():
         p = reduce_hook(json.loads(sys.stdin.read(4_000_000)), cut=False)  # the server skips what it ignores (ordinary PreToolUse, SHEEPDOG_TOOL_EVENTS=0)
         url = env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/") + "/api/hook"
         h = {"Content-Type": "application/json"}
-        tok = os.environ.get("SHEEPDOG_HOOK_TOKEN") or env("SHEEPDOG_TOKEN", "BOARD_TOKEN")  # the hook-only token when set: a spawned session holds only that
+        tok = env("SHEEPDOG_TOKEN", "BOARD_TOKEN") or os.environ.get("SHEEPDOG_HOOK_TOKEN")  # the main token when set (a normal session keeps getting decisions on its prompts), else the hook-only one: a spawned session holds only that
         if tok:
             h["Authorization"] = "Bearer " + tok
         resp = urllib.request.urlopen(urllib.request.Request(url, json.dumps(p).encode(), h), timeout=1).read()
@@ -1380,7 +1387,7 @@ def main():
         cmd_hook()
         sys.exit(0)
     ap = argparse.ArgumentParser(description="sheepdog: tiny task board for AI agent workflows",
-                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook; hook: sent instead of SHEEPDOG_TOKEN), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped; the old BOARD_* names still work)" % os.pathsep)
+                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped; the old BOARD_* names still work)" % os.pathsep)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the server")
     s.add_argument("--db", help="database file (default: $SHEEPDOG_DB, else ~/.local/share/sheepdog/board.db)")

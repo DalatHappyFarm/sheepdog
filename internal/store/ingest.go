@@ -93,7 +93,16 @@ func failData(ti, p map[string]any) []KV {
 
 // Ingest handles one hook payload (the raw Claude Code hook, or the client-reduced one) and returns the decisions that wait for
 // the folder of a UserPromptSubmit.
-func (d *DB) Ingest(p map[string]any) ([]Row, error) {
+func (d *DB) Ingest(p map[string]any) ([]Row, error) { return d.ingest(p, true) }
+
+// IngestReport stores a hook payload exactly like Ingest but never claims or returns a decision, whatever the event. It is for a
+// caller that may report but must not decide (the hook-only token): a decision it claimed would never reach `sheepdog wait`.
+func (d *DB) IngestReport(p map[string]any) error {
+	_, err := d.ingest(p, false)
+	return err
+}
+
+func (d *DB) ingest(p map[string]any, deliver bool) ([]Row, error) {
 	ev := str(p["hook_event_name"])
 	if ev == "" {
 		return nil, bad("hook_event_name missing")
@@ -225,7 +234,7 @@ func (d *DB) Ingest(p map[string]any) ([]Row, error) {
 	}
 	// fallback delivery: a prompt typed in the owning folder picks up decisions no waiter took (only from the project folder or a
 	// subfolder/worktree of it, never a parent or sibling)
-	if ev == "UserPromptSubmit" && absCwd {
+	if deliver && ev == "UserPromptSubmit" && absCwd {
 		return d.Claim(cwd, "hook:"+sid, true), nil
 	}
 	return nil, nil

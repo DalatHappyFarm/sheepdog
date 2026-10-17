@@ -324,7 +324,7 @@ func TestHookTokenIsOffWhenUnset(t *testing.T) {
 	}
 }
 
-func TestHookCommandSendsTheHookTokenWhenSet(t *testing.T) {
+func TestHookCommandSendsTheMainTokenWhenSet(t *testing.T) {
 	ht := hookOnly
 	e := newEnvHook(t, &ht)
 	send := func(mainTok, hookTok, marker string) bool {
@@ -336,14 +336,91 @@ func TestHookCommandSendsTheHookTokenWhenSet(t *testing.T) {
 	if !send("", hookOnly, "hook-only-alone") { // a spawned session holds only the hook-only token
 		t.Error("SHEEPDOG_HOOK_TOKEN alone: the hook command must send it")
 	}
-	if !send("wrong-main", hookOnly, "hook-only-wins") { // when both are set the hook-only one is sent (the wrong main token would be refused)
-		t.Error("both set: the hook command must prefer SHEEPDOG_HOOK_TOKEN")
+	if !send(token, "wrong-hook", "main-wins") { // when both are set the main one is sent (the wrong hook-only token would be refused)
+		t.Error("both set: the hook command must prefer SHEEPDOG_TOKEN")
 	}
-	if !send(token, "", "main-fallback") {
+	if !send(token, "", "main-alone") {
 		t.Error("only SHEEPDOG_TOKEN: the hook command must keep sending it")
 	}
 	if send("", "", "no-token") {
 		t.Error("no token at all must be refused")
+	}
+}
+
+// A holder of the hook-only token reports like any hook, but a prompt it sends never claims the farmer's decision: that one is
+// the waiter's, and a claim by a forged prompt from inside the card's folder would leave the waiter with nothing.
+func TestHookTokenReportsButNeverClaimsADecision(t *testing.T) {
+	ht := hookOnly
+	e := newEnvHook(t, &ht)
+	e.brief("HK2", "/work/cards/hk2")
+	e.post("/api/task/HK2/decision", obj{"action": "option", "option": "merge"}) // the farmer answered; no waiter is parked yet
+	status := func() string { return e.db.Q("SELECT status FROM decisions")[0]["status"].(string) }
+	forged := obj{"hook_event_name": "UserPromptSubmit", "session_id": "forged", "cwd": "/work/cards/hk2/sub", "prompt": "forged prompt"}
+	if st, b := e.rawJSON("/api/hook", forged, hookOnly); st != 200 || len(b) != 0 {
+		t.Fatalf("a forged prompt with the hook-only token: %d %q, want 200 and the empty reply", st, b)
+	}
+	if !e.hasEvent("prompt: forged prompt") {
+		t.Error("the prompt is still reported")
+	}
+	eqv(t, status(), "pending", "after the forged prompt")
+	t.Setenv("SHEEPDOG_TOKEN", "") // the same through the hook command of a session that holds only the hook-only token
+	t.Setenv("SHEEPDOG_HOOK_TOKEN", hookOnly)
+	if out := e.runHook(forged); out != "" {
+		t.Errorf("the hook command with only the hook-only token printed %q", out)
+	}
+	eqv(t, status(), "pending", "after the forged prompt through the hook command")
+	_, got := e.apiGet("/api/decisions/wait?cwd=/work/cards&timeout=0") // the waiter still gets it
+	g := asList(got)
+	if len(g) != 1 {
+		t.Fatalf("the waiter got %v, want the decision", got)
+	}
+	eqv(t, []any{asObj(g[0])["task_key"], asObj(g[0])["delivered_to"]}, []any{"HK2", "waiter"}, "claimed by")
+	t.Setenv("SHEEPDOG_TOKEN", token) // a normal session holds the main token (and may hold the hook-only one too): its prompt is handed the decision
+	e.brief("HK3", "/work/cards/hk3")
+	e.post("/api/task/HK3/decision", obj{"action": "option", "option": "hold"})
+	if out := e.runHook(obj{"hook_event_name": "UserPromptSubmit", "session_id": "normal", "cwd": "/work/cards/hk3", "prompt": "next"}); !strings.Contains(out, "BOARD DECISION") {
+		t.Errorf("a prompt with the main token must still deliver: %q", out)
+	}
+}
+
+// The wait route claims decisions, so it needs the token in the Authorization header: the cookie is not enough. A card can hold a picture
+// whose address is this very route, and the browser sends the cookie with it when the farmer merely opens the card.
+func TestWaitNeedsTheTokenAsHeaderNotCookie(t *testing.T) {
+	e := newEnv(t)
+	e.brief("WC", "/work/wc")
+	e.post("/api/task/WC/decision", obj{"action": "option", "option": "merge"})
+	const wait = "/api/decisions/wait?cwd=/work&timeout=0"
+	for name, h := range map[string]map[string]string{"cookie only": {"Cookie": "board_token=" + token}, "cookie and a wrong header": {"Cookie": "board_token=" + token, "Authorization": "Bearer wrong"},
+		"no token": nil, "wrong cookie": {"Cookie": "board_token=wrong"}} {
+		if st, b, _ := e.do("GET", wait, nil, h); st != 401 || string(b) != `{"error":"unauthorized"}` {
+			t.Errorf("%s: %d %s, want 401", name, st, b)
+		}
+	}
+	eqv(t, e.db.Q("SELECT status FROM decisions")[0]["status"], "pending", "nothing was claimed")
+	if st, _, _ := e.do("GET", "/api/state", nil, map[string]string{"Cookie": "board_token=" + token}); st != 200 { // the board itself keeps working on the cookie
+		t.Errorf("the cookie still signs the board in: %d", st)
+	}
+	st, b, _ := e.do("GET", wait, nil, map[string]string{"Authorization": "bearer " + token}) // any case of "bearer"
+	var got []obj
+	if err := json.Unmarshal(b, &got); st != 200 || err != nil || len(got) != 1 || got[0]["delivered_to"] != "waiter" {
+		t.Errorf("the header claims it: %d %s", st, b)
+	}
+}
+
+func TestWaitWithoutAuthNeedsNoHeader(t *testing.T) { // --no-auth: there is no token to send
+	db, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(server.New(db, nil))
+	t.Cleanup(func() { ts.Close(); db.Close() })
+	resp, err := http.Get(ts.URL + "/api/decisions/wait?cwd=/work&timeout=0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if b, _ := io.ReadAll(resp.Body); resp.StatusCode != 200 || string(b) != "[]" {
+		t.Errorf("wait on a server without auth: %d %s", resp.StatusCode, b)
 	}
 }
 

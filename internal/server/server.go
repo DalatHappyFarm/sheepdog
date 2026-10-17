@@ -40,7 +40,7 @@ var routes = []route{
 	{"GET", `/api/state`, "state", "tasks, agents and events changed since ?since=rev; the page polls it every 3 s", nil},
 	{"GET", `/api/standup`, "standup", "plain-text standup (Copy standup)", nil},
 	{"GET", `/api/task/(?P<key>[^/]+)/events`, "events", "one task's timeline events", nil},
-	{"GET", `/api/decisions/wait`, "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once", nil},
+	{"GET", `/api/decisions/wait`, "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once; the token must be sent as a header, the cookie is refused", nil},
 	{"POST", `/api/hook`, "hook", "the raw Claude Code hook payload; empty reply, or the hook JSON when decisions wait", nil},
 	{"POST", `/api/task`, "task", "create or update a task", nil},
 	{"POST", `/api/task/(?P<key>[^/]+)/brief`, "brief", "post a review card (markdown + option buttons)", nil},
@@ -56,7 +56,7 @@ type hookEvent struct{ name, doc string }
 
 var hookEvents = []hookEvent{ // the hook events Ingest handles
 	{"SessionStart", "logged"}, {"SessionEnd", "logged"}, {"Stop", "turn finished, logged"}, {"Notification", "logged"},
-	{"UserPromptSubmit", "logged; also hands over waiting decisions for the prompt's folder"},
+	{"UserPromptSubmit", "logged; also hands over waiting decisions for the prompt's folder (not to the hook-only token)"},
 	{"SubagentStart", "agent starts, or is resumed (status running)"}, {"SubagentStop", "agent done"},
 	{"PreToolUse", "Agent spawns an agent row; SendMessage re-links a resumed agent; other tools ignored"},
 	{"PostToolUse", "agent finished, or an ordinary tool counted and logged (SHEEPDOG_TOOL_EVENTS=0 skips it)"},
@@ -186,18 +186,24 @@ func (q *req) send(code int, body any, ctype string, extra ...[2]string) {
 
 func (q *req) json(code int, body any) { q.send(code, body, "application/json") }
 
-func (q *req) authed() bool {
+// bearer says whether the request carries the main token in the Authorization header. The cookie does not count: a browser sends it with
+// anything a page makes it load (a picture in a card, say), so a GET that changes state must not accept it.
+func (q *req) bearer() bool {
 	if q.s.Token == nil {
 		return true
 	}
-	tok := *q.s.Token
 	h := q.r.Header.Get("Authorization")
-	if len(h) >= 7 && strings.EqualFold(h[:7], "bearer ") && eq(strings.TrimSpace(h[7:]), tok) {
+	return len(h) >= 7 && strings.EqualFold(h[:7], "bearer ") && eq(strings.TrimSpace(h[7:]), *q.s.Token)
+}
+
+// authed says whether the request carries the main token, in the header or in the sign-in cookie.
+func (q *req) authed() bool {
+	if q.bearer() {
 		return true
 	}
 	for _, part := range strings.Split(q.r.Header.Get("Cookie"), ";") {
 		k, v, _ := strings.Cut(strings.TrimSpace(part), "=")
-		if k == "board_token" && eq(pyUnquote(v), tok) {
+		if k == "board_token" && eq(pyUnquote(v), *q.s.Token) {
 			return true
 		}
 	}
@@ -369,6 +375,10 @@ func (q *req) brand(name string) {
 
 // wait is the long-poll: it claims decisions under ?cwd= and sleeps on the store's change signal instead of polling the database.
 func (q *req) wait() {
+	if !q.bearer() { // it claims decisions, and the board itself never calls it: only a client that holds the token and sends it as a header may
+		q.json(401, map[string]string{"error": "unauthorized"})
+		return
+	}
 	db, cwd := q.s.DB, first(q.qs, "cwd", "")
 	if !strings.HasPrefix(cwd, "/") {
 		q.json(400, map[string]string{"error": "cwd must be an absolute path"})
@@ -512,7 +522,11 @@ func (q *req) handle(name string, d map[string]any, g map[string]string) {
 	switch name {
 	case "hook":
 		var got []store.Row
-		got, err = db.Ingest(d)
+		if q.authed() {
+			got, err = db.Ingest(d)
+		} else { // only the hook-only token got in: it reports, it never receives (or claims) a decision
+			err = db.IngestReport(d)
+		}
 		if err == nil {
 			if len(got) > 0 {
 				q.send(200, store.HookJSON(got), "application/json")

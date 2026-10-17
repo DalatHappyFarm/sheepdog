@@ -432,6 +432,7 @@ def alt_stage(cmd, tmp, cli_cmd):
         r.post("hook-ordinary-failure-still-logged", "/api/hook", hook(hook_event_name="PostToolUseFailure", tool_name="Bash", tool_input={"command": "ls"}, error="Exit code 1"), auth=False)
         r.post("hook-agent-tool-still-logged", "/api/hook", hook(hook_event_name="PostToolUse", tool_name="Agent", tool_use_id="tu-a", tool_input={"description": "Task 5 alt"}, tool_response={"status": "completed"}), auth=False)
         r.get("state-end", "/api/state", auth=False)
+        r.get("wait-without-token", "/api/decisions/wait?cwd=/work/x&timeout=0", auth=False)  # no token to send, so none is asked for
     finally:
         srv.stop()
     return {"steps": r.http_steps, "db": dump_db(db)}, r.page_diffs
@@ -472,7 +473,8 @@ HOOK_TOKEN = "contract-hook-token-9876543210"
 
 def hook_token_stage(cmd, tmp, cli_cmd):
     """SHEEPDOG_HOOK_TOKEN (env) and --hook-token (flag): a second token that is accepted on POST /api/hook and on no other route, so a session that holds
-    only it can report but not read the board, answer a card or change a task. The main token keeps working everywhere. Run with a card waiting for the farmer."""
+    only it can report but not read the board, answer a card or change a task, and a prompt it sends never claims a decision. The main token keeps working
+    everywhere. Run with a card waiting for the farmer; the same server holds the wait route to the Authorization header (a cookie alone is refused)."""
     db = os.path.join(tmp, "hooktoken.db")
     srv = Server(cmd, db, env={"SHEEPDOG_HOOK_TOKEN": HOOK_TOKEN})
     r = Rec(srv, cli_cmd, tmp)
@@ -498,6 +500,12 @@ def hook_token_stage(cmd, tmp, cli_cmd):
         r.post("hook-with-main-token", "/api/hook", hook(cwd="/work/k1", hook_event_name="Stop"))
         r.get("state-delta-only-the-hooks-changed-anything", "/api/state?since=%d" % st["cursor"])
         r.get("state-with-main-token", "/api/state")
+        # the farmer answers the card while nobody waits: the decision is pending, and only the waiter or a prompt that comes with the main token may take it
+        r.post("decision-with-main-token", "/api/task/K1/decision", {"action": "option", "option": "ship"})
+        r.post("prompt-hook-with-hook-token-delivers-nothing", "/api/hook", hook(sid="forged", cwd="/work/k1", hook_event_name="UserPromptSubmit", prompt="forged"), token=HOOK_TOKEN)
+        r.get("state-decision-still-pending", "/api/state")
+        r.get("wait-with-cookie-only-401", "/api/decisions/wait?cwd=/work/k1&timeout=0", auth=False, hdr={"Cookie": "board_token=" + urllib.parse.quote(TOKEN)})
+        r.get("wait-with-main-token-still-gets-the-decision", "/api/decisions/wait?cwd=/work/k1&timeout=0")
     finally:
         srv.stop()
     db2 = os.path.join(tmp, "hooktoken-flag.db")

@@ -552,6 +552,37 @@ class BoardTest(unittest.TestCase):
         did = self.srv.db.q1("SELECT id FROM decisions WHERE task_key='W3'")["id"]
         self.assertEqual((r.returncode, r.stdout), (0, "BOARD DECISION #%d W3: Reply\nline one\n(ack: sheepdog.py done %d)\n" % (did, did)))
 
+    def test_wait_needs_the_token_as_header_not_cookie(self):
+        # the route claims decisions; a card can hold a picture whose address is this very route, and the browser sends the cookie with it
+        self.brief("WC", "/work/wc")
+        self.post("/api/task/WC/decision", {"action": "option", "option": "merge"})
+
+        def get(path, headers):
+            c = http.client.HTTPConnection("127.0.0.1", self.port)
+            c.request("GET", path, headers=headers)
+            r = c.getresponse()
+            return r.status, json.loads(r.read())
+        wait = "/api/decisions/wait?cwd=/work/wc&timeout=0"
+        for headers in ({"Cookie": "board_token=" + TOKEN}, {"Cookie": "board_token=" + TOKEN, "Authorization": "Bearer wrong"}, {}, {"Cookie": "board_token=wrong"}):
+            self.assertEqual(get(wait, headers), (401, {"error": "unauthorized"}), headers)
+        self.assertEqual(self.srv.db.q1("SELECT status FROM decisions WHERE task_key='WC'")["status"], "pending")  # nothing was claimed
+        self.assertEqual(get("/api/state", {"Cookie": "board_token=" + TOKEN})[0], 200)  # the board itself keeps working on the cookie
+        st, got = get(wait, {"Authorization": "bearer " + TOKEN})  # any case of "bearer"
+        self.assertEqual((st, [(d["task_key"], d["delivered_to"]) for d in got]), (200, [("WC", "waiter")]))
+
+    def test_wait_without_auth_needs_no_header(self):  # --no-auth: there is no token to send
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = sheepdog.make_server(os.path.join(tmp, "n.db"), "127.0.0.1", 0, None)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1])
+                c.request("GET", "/api/decisions/wait?cwd=/work&timeout=0")
+                r = c.getresponse()
+                self.assertEqual((r.status, r.read()), (200, b"[]"))
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
     def test_resumed_agent_runs_again_and_relinks(self):
         sid, cwd = "sr", "/work/resume"
         base = {"session_id": sid, "cwd": cwd}
@@ -884,20 +915,48 @@ class HookTokenTest(unittest.TestCase):
                 self.assertEqual(self.req(port, "POST", "/api/hook", tok, {"hook_event_name": "Stop", "session_id": "m"})[0], 401, repr((hook_token, tok)))
             self.assertEqual(self.req(port, "POST", "/api/hook", "", {})[0], 401)  # a bare "Bearer " never equals an empty setting
 
-    def test_hook_command_sends_the_hook_token_when_set(self):
-        srv, port = self.serve(HOOK_TOKEN)
+    def hook_cli(self, port, payload, **tokens):
+        """the `sheepdog.py hook` command of a session whose environment holds exactly these tokens."""
         env = {k: v for k, v in os.environ.items() if k not in ("SHEEPDOG_TOKEN", "BOARD_TOKEN", "SHEEPDOG_HOOK_TOKEN", "SHEEPDOG_URL", "BOARD_URL")}
         env["SHEEPDOG_URL"] = "http://127.0.0.1:%d" % port
+        r = subprocess.run([sys.executable, os.path.join(HERE, "sheepdog.py"), "hook"], input=json.dumps(payload), env=dict(env, **tokens), capture_output=True, text=True, timeout=20)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        return r.stdout
 
-        def send(marker, **extra):
+    def test_hook_command_sends_the_main_token_when_set(self):
+        srv, port = self.serve(HOOK_TOKEN)
+
+        def send(marker, **tokens):
             payload = {"hook_event_name": "PostToolUse", "session_id": "h", "cwd": "/hk", "tool_name": "Bash", "tool_input": {"command": "echo " + marker}}
-            r = subprocess.run([sys.executable, os.path.join(HERE, "sheepdog.py"), "hook"], input=json.dumps(payload), env=dict(env, **extra), capture_output=True, text=True, timeout=20)
-            self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+            self.assertEqual(self.hook_cli(port, payload, **tokens), "")
             return any(("echo " + marker) in e["summary"] for e in srv.db.state(0)["events"])
         self.assertTrue(send("hook-only-alone", SHEEPDOG_HOOK_TOKEN=HOOK_TOKEN))  # a spawned session holds only the hook-only token
-        self.assertTrue(send("hook-only-wins", SHEEPDOG_HOOK_TOKEN=HOOK_TOKEN, SHEEPDOG_TOKEN="wrong-main"))  # both set: the hook-only one is sent
-        self.assertTrue(send("main-fallback", SHEEPDOG_TOKEN=TOKEN))  # only the main token: as before
+        self.assertTrue(send("main-wins", SHEEPDOG_HOOK_TOKEN="wrong-hook", SHEEPDOG_TOKEN=TOKEN))  # both set: the main one is sent (the wrong hook-only token would be refused)
+        self.assertTrue(send("main-alone", SHEEPDOG_TOKEN=TOKEN))
         self.assertFalse(send("no-token"))
+
+    def test_hook_token_reports_but_never_claims_a_decision(self):
+        """a prompt sent with the hook-only token is stored like any other, but the farmer's decision is the waiter's: a forged prompt from
+        inside the card's folder must not claim it."""
+        srv, port = self.serve(HOOK_TOKEN)
+        db = srv.db
+        for key, folder in (("HK2", "/work/cards/hk2"), ("HK3", "/work/cards/hk3")):
+            db.task_upsert({"key": key, "title": "t", "status": "review"})
+            db.set_brief(key, {"brief": "## r", "cwd": folder, "options": [{"id": "go", "label": "Go"}]})
+        db.decide("HK2", {"action": "option", "option": "go"})  # the farmer answered; no waiter is parked yet
+        status = lambda key: db.q1("SELECT status FROM decisions WHERE task_key=?", (key,))["status"]
+        forged = {"hook_event_name": "UserPromptSubmit", "session_id": "forged", "cwd": "/work/cards/hk2/sub", "prompt": "forged prompt"}
+        self.assertEqual(self.req(port, "POST", "/api/hook", HOOK_TOKEN, forged)[:2], (200, b""))
+        self.assertTrue(any("prompt: forged prompt" in e["summary"] for e in db.state(0)["events"]))  # it is still reported
+        self.assertEqual(status("HK2"), "pending")
+        self.assertEqual(self.hook_cli(port, forged, SHEEPDOG_HOOK_TOKEN=HOOK_TOKEN), "")  # the same through the hook command of a hook-token-only session
+        self.assertEqual(status("HK2"), "pending")
+        st, body, _ = self.req(port, "GET", "/api/decisions/wait?cwd=/work/cards&timeout=0", TOKEN)  # the waiter still gets it
+        self.assertEqual((st, [(d["task_key"], d["delivered_to"]) for d in json.loads(body)]), (200, [("HK2", "waiter")]))
+        db.decide("HK3", {"action": "option", "option": "go"})  # a normal session holds the main token (and may hold the hook-only one too)
+        out = self.hook_cli(port, dict(forged, session_id="normal", cwd="/work/cards/hk3"), SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN=HOOK_TOKEN)
+        self.assertIn("BOARD DECISION", out)  # its prompt is handed the decision
+        self.assertEqual(status("HK3"), "delivered")
 
     def test_serve_takes_the_hook_token_from_flag_or_env_and_refuses_the_main_token(self):
         env = {k: v for k, v in os.environ.items() if k not in ("SHEEPDOG_TOKEN", "BOARD_TOKEN", "SHEEPDOG_HOOK_TOKEN")}
@@ -1158,6 +1217,8 @@ class PageSmokeTest(unittest.TestCase):
                 fh.write("## Check\nA <script>alert(1)</script> [bad](javascript:alert(1)) [ok](https://example.com/x)\n\n"
                          "![shot](%(u)s/brand/icon-64.png) ![](%(u)s/brand/favicon-32.png) ![x\" onerror=\"alert(1)](%(u)s/brand/icon-126.png)\n"
                          "![bad](javascript:alert(1)) ![d](data:image/png;base64,AAAA) ![rel](/brand/icon-64.png)\n\n"
+                         "![far](https://example.com/far.png) ![](https://example.net/blank.png) ![near](http://localhost:9/near.png)\n"
+                         "![a](https://x.example/y**.png) and **b**, [c](https://x.example/y**z) and **d**, **[e](https://x.example/e)**\n\n"
                          "- [ ] item **bold**\n\n| a | b |\n|---|---|\n| 1 | 2 |\n" % {"u": url})
             cli("brief", "S1", "--file", md, "--option", "merge|Approve and merge|ships it", "--option", "hold|Hold", "--primary", "merge", "--cwd", "/x")
             cli("task", "S7", "--title", "card that starts with a picture", "--status", "review", "--waiting", "me")
@@ -1236,6 +1297,37 @@ class PageSmokeTest(unittest.TestCase):
         self.assertNotIn('src="data:', dom)
         self.assertIn("![bad](javascript:alert(1))", dom)  # still there, as text
         self.assertRegex(dom, r'id="n-S7".*?<span class="sm">Settings page</span>')  # the summary line of a card that starts with a picture is its alt text
+        # a picture loads only from this board or a loopback host: any other host stays a plain link and nothing is requested
+        self.assertIn('<a href="https://example.com/far.png" target="_blank" rel="noopener">far</a>', dom)
+        self.assertIn('<a href="https://example.net/blank.png" target="_blank" rel="noopener">https://example.net/blank.png</a>', dom)  # no alt text: the address is the label
+        self.assertNotIn('<img src="https://', dom)
+        self.assertIn('<img src="http://localhost:9/near.png" alt="near"', dom)
+        # ** never reaches into an address (or an alt text), and bold still works around the links
+        self.assertIn('<a href="https://x.example/y**.png" target="_blank" rel="noopener">a</a> and <b>b</b>, <a href="https://x.example/y**z" target="_blank" rel="noopener">c</a> and <b>d</b>, '
+                      '<b><a href="https://x.example/e" target="_blank" rel="noopener">e</a></b>', dom)
+
+    def test_card_picture_cannot_claim_a_decision_with_the_farmers_cookie(self):
+        # a card whose picture is this board's own long-poll URL: opening the card makes the browser request it, cookie included
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = sheepdog.make_server(os.path.join(tmp, "t.db"), "127.0.0.1", 0, TOKEN)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            url = "http://127.0.0.1:%d" % srv.server_address[1]
+            db = srv.db
+            go = [{"id": "go", "label": "Go"}]
+            db.task_upsert({"key": "J1", "title": "gate one", "status": "review"})
+            db.set_brief("J1", {"brief": "## Harvest?", "cwd": "/work/cards/j1", "options": go})
+            db.decide("J1", {"action": "option", "option": "go"})  # answered while no waiter is parked: pending
+            db.task_upsert({"key": "J2", "title": "gate two", "status": "review"})
+            db.set_brief("J2", {"brief": "## Letter\n\n![evidence](%s/api/decisions/wait?cwd=%%2Fwork%%2Fcards&timeout=0)" % url, "cwd": "/work/cards/j2", "options": go})
+            try:
+                dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--user-data-dir=" + tmp + "/c",
+                                      "--dump-dom", url + "/?token=" + TOKEN + "#J2"], capture_output=True, text=True, timeout=60).stdout  # signs in, then opens card J2
+                self.assertRegex(dom, r'id="upd">Live')  # the board works on the cookie
+                self.assertIn('<img src="%s/api/decisions/wait?cwd=%%2Fwork%%2Fcards&amp;timeout=0"' % url, dom)  # same origin: the picture is requested
+                self.assertEqual(db.q1("SELECT status FROM decisions WHERE task_key='J1'")["status"], "pending")  # and claims nothing
+            finally:
+                srv.shutdown()
+                srv.server_close()
 
     def test_answer_toast_says_the_answer_is_saved(self):
         # a card with a folder: the decision is stored for the session to pick up, so the board says so (the clipboard copy is only a backup and may fail)

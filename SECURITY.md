@@ -24,8 +24,12 @@ We aim to acknowledge a report within 7 days.
 ## Security model in short
 
 - One bearer token (`SHEEPDOG_TOKEN`) guards every route except the public brand images and the sign-in page; the server binds to 127.0.0.1 by default.
-- An optional second token (`SHEEPDOG_HOOK_TOKEN`, or `serve --hook-token`) is accepted on `POST /api/hook` only, for sessions that may report but must not read the board, answer cards or change tasks; it must differ from the main token.
+- An optional second token (`SHEEPDOG_HOOK_TOKEN`, or `serve --hook-token`) is accepted on `POST /api/hook` only, for sessions that may report but must not decide; it must differ from the main token.
+  Its holder can write events and agent rows, and create a minimal task row, from hook payloads.
+  It cannot answer, claim or acknowledge a decision (a prompt hook sent with it never gets one, and never takes one from `sheepdog wait`), and it cannot call any other API: every other route answers it with 401.
+- `GET /api/decisions/wait` claims decisions, so it accepts the main token in the `Authorization` header only; the sign-in cookie, which a browser sends with anything a page makes it load, is not enough.
 - Hooks are accepted only from the folders in `SHEEPDOG_ALLOW` when it is set; anything else is dropped before it is stored.
 - Secrets (tokens, passwords, keys, bearer headers) are redacted, and home, temp and root paths, the user name and the host name are rewritten, before anything is written to the database.
-- Card markdown is escaped before it is shown; links and pictures (`![alt](url)`) are made only from http and https addresses, and your browser loads a picture from its own address (no referrer is sent) while the card is open.
+- Card markdown is escaped before it is shown; links and pictures (`![alt](url)`) are made only from http and https addresses.
+  Your browser loads a picture (no referrer is sent) while the card is open only when its address is on the board's own origin or a loopback host (`127.0.0.1`, `::1`, `localhost`); a picture from any other host is shown as a plain link and nothing is requested.
 - The server does not run anything: it only stores events and shows them.

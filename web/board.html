@@ -325,8 +325,10 @@ const nwb=()=>'<span class="bg hot">'+G('dot','c-w')+'Needs you</span>';
 const pch=t=>t.parent?'<button type="button" class="bg pc" data-k="'+esc(t.parent)+'" title="Sub-task of '+esc(t.parent)+'"><span>'+esc(t.parent)+'</span><span class="pct">'+esc(t.parent_title||'')+'</span></button>':'';
 const tm0=(p,s)=>'<span class="el" data-p="'+p+'" data-s="'+s+'" data-e="" data-x=""></span>';
 const dj=e=>{try{return JSON.parse(e.data||'{}')}catch(x){return{}}};
-// tiny safe markdown: every text is escaped first; links and images only from http(s); no raw HTML ever reaches innerHTML
-const mil=s=>s.split(/(`[^`\n]+`)/).map((p,n)=>n%2?'<code class="ci">'+esc(p.slice(1,-1))+'</code>':esc(p).replace(/(!)?\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g,(m,i,t,u,b)=>'<a href="'+(u||b)+'" target="_blank" rel="noopener"'+(i&&!t?' aria-label="Open image"':'')+'>'+(i?'<img src="'+u+'" alt="'+t+'" loading="lazy" referrerpolicy="no-referrer">':u?t||u:b)+'</a>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')).join('');
+// tiny safe markdown: all text is escaped; links and images only from http(s), and a picture only from this board or loopback (else it stays a link); no raw HTML ever reaches innerHTML
+const lo=u=>{try{const x=new URL(u);return x.origin===location.origin||/^(127\.0\.0\.1|\[::1\]|localhost)$/.test(x.hostname)}catch(e){}};
+const il=(s,f)=>s.replace(/([^]*?)(?:\*\*([^*]+)\*\*|(!)?\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])|$)/g,(m,g,w,i,t,u,b)=>{if(w)return esc(g)+'<b>'+il(w,f)+'</b>';if(f||!(u=u||b))return esc(m);const x=esc(u),k=i&&lo(u);return esc(g)+'<a href="'+x+'" target="_blank" rel="noopener"'+(k&&!t?' aria-label="Open image"':'')+'>'+(k?'<img src="'+x+'" alt="'+esc(t)+'" loading="lazy" referrerpolicy="no-referrer">':t?il(t,1):x)+'</a>'});
+const mil=s=>s.split(/(`[^`\n]+`)/).map((p,n)=>n%2?'<code class="ci">'+esc(p.slice(1,-1))+'</code>':il(p)).join('');
 function md(src,ck){const L=String(src||'').replace(/\r/g,'').split('\n'),o=[],LI=/^\s*(?:[-*]|\d+\.)\s+(.*)$/,TB=/^\s*\|.*\|\s*$/;let i=0,m,n=0,cn=0;
   while(i<L.length){const l=L[i];
     if(!l.trim()){i++;continue}

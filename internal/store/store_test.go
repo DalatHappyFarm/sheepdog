@@ -354,6 +354,35 @@ func TestOutsideUserPromptNeverDelivers(t *testing.T) {
 	}
 }
 
+func TestIngestReportStoresButNeverDelivers(t *testing.T) {
+	db := open(t)
+	up(t, db, map[string]any{"key": "D1", "title": "t"})
+	if _, err := db.SetBrief("D1", map[string]any{"brief": "x", "cwd": "/work/in", "options": []any{map[string]any{"id": "go", "label": "Go"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Decide("D1", map[string]any{"action": "option", "option": "go"}); err != nil {
+		t.Fatal(err)
+	}
+	prompt := map[string]any{"hook_event_name": "UserPromptSubmit", "session_id": "p", "cwd": "/work/in/x", "prompt": "hi"}
+	n := func(q string) int64 { return ri(db.Q(q)[0], "n") }
+	events := n("SELECT COUNT(*) n FROM events")
+	if err := db.IngestReport(prompt); err != nil {
+		t.Fatal(err)
+	}
+	if n("SELECT COUNT(*) n FROM events") != events+1 {
+		t.Error("the report path must store the prompt like any other hook")
+	}
+	if n("SELECT COUNT(*) n FROM decisions WHERE status='pending'") != 1 {
+		t.Error("the report path claimed a decision")
+	}
+	if err := db.IngestReport(map[string]any{"session_id": "x"}); err == nil {
+		t.Error("a missing event name is still an error on the report path")
+	}
+	if got, err := db.Ingest(prompt); err != nil || len(got) != 1 {
+		t.Errorf("the same prompt through Ingest must deliver: %v %v", got, err)
+	}
+}
+
 func TestPurge(t *testing.T) {
 	db := open(t)
 	up(t, db, map[string]any{"key": "T1", "title": "keep me", "worktree": "/work/in/wt"})

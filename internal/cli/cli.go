@@ -38,12 +38,13 @@ func baseURL() string {
 
 func token() string { return store.Env("SHEEPDOG_TOKEN", "BOARD_TOKEN", "") }
 
-// hookToken is what `sheepdog hook` sends: the hook-only token when one is set (a farm-spawned session holds only that), else the main one.
+// hookToken is what `sheepdog hook` sends: the main token when one is set (a normal session keeps getting decisions on its prompts),
+// else the hook-only one (a spawned session holds only that, and the server never hands it a decision).
 func hookToken() string {
-	if t := os.Getenv("SHEEPDOG_HOOK_TOKEN"); t != "" {
+	if t := token(); t != "" {
 		return t
 	}
-	return token()
+	return os.Getenv("SHEEPDOG_HOOK_TOKEN")
 }
 
 // call posts JSON to the server and returns the reply body; an HTTP error or an unreachable server ends the command.
