@@ -326,7 +326,7 @@ archive:'<rect x="3.5" y="4" width="17" height="4.5" rx="1"/><path d="M5 8.5V19a
 const ic=(n,z)=>'<svg class="ic" width="'+(z||16)+'" height="'+(z||16)+'" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>';
 let F={};
 let cur=0,tasks={},agents={},events=[],sel=null,pev=[],timer=null,lastOk=0,ok=true,auth=false,filter=null,feedMode='all',feedTask='',allK=false,hist='today',earlier=false,
-  dens=null,tlAll=false,prevNeed=null,prevFail=null,first=true,opener='',dr=null,fresh={},maxId=0,qv='',qf=false,qi=0,qres=[],saving=false,toasts=[],tid=0,fj='',dopen=false,dback='',cache={},
+  dens=null,tlAll=false,prevNeed=null,prevFail=null,first=true,opener='',dr=null,fresh={},maxId=0,qv='',qf=false,qi=0,qres=[],saving=false,toasts=[],tid=0,dopen=false,dback='',cache={},
   dec=new Set(),xid=null,fback='',ex={},rt='ov',sbc=false,pr={open:0},queue=[],ptab='rv',pushed=false,ck0=[],curCk='',pf='',
   deep=(()=>{try{return decodeURIComponent(location.hash.slice(1))}catch(e){return''}})();
 const $=id=>document.getElementById(id);
@@ -404,9 +404,8 @@ async function poll(){
     const d=await api('/api/state?since='+cur);
     for(const t of d.tasks){if(t.archived){delete tasks[t.key];if(sel===t.key)closePanel()}else tasks[t.key]=t}
     for(const a of d.agents)agents[a.id]=a;
-    F=d.failed||{};const j=JSON.stringify(F),fch=j!==fj;fj=j;
     if(d.events.length){const m={},pm=maxId;for(const e of events.concat(d.events)){m[e.id]=e;if(!first&&e.id>pm)fresh[e.id]=Date.now();maxId=Math.max(maxId,e.id)}events=Object.values(m).sort((a,b)=>b.id-a.id).slice(0,100)}
-    const changed=d.cursor!==cur||fch;cur=d.cursor;lastOk=now();ok=true;auth=false;live();
+    const changed=d.cursor!==cur;cur=d.cursor;lastOk=now();ok=true;auth=false;live();
     if(changed||first){const f0=first;first=false;render();if(f0&&deep&&tasks[deep])openPanel(deep,[],'',1);if(sel)await loadPanel()}
     tick();
   }catch(e){ok=false;auth=e.status===401;live()}
@@ -435,7 +434,7 @@ function render(){
   if(pf&&!tasks[pf]){pf='';ls('pf','')}
   const vis=pf?all.filter(t=>t.key===pf||t.parent===pf):all;
   const need=all.filter(t=>t.needs_you&&!kidsOf(t)),run=A.filter(a=>ast(a)==='running').sort((a,b)=>b.started_at-a.started_at),stl=A.filter(a=>ast(a)==='stale').sort((a,b)=>b.started_at-a.started_at);
-  const nf=Object.values(F).reduce((a,b)=>a+b,0),ags={};
+  const fl=events.filter(e=>cmdFail(e)&&e.ts>now()-86400),nf=fl.length,ags={};F={};for(const e of fl)F[e.task_key||'']=(F[e.task_key||'']||0)+1;
   for(const a of A)if(a.task_key)(ags[a.task_key]||(ags[a.task_key]=[])).push(a);
   for(const k in ags)ags[k].sort((a,b)=>b.started_at-a.started_at);
   document.title=(need.length?'('+need.length+') ':'')+'sheepdog';
@@ -453,7 +452,6 @@ function render(){
     (all.length?'<div class="mt0 e0"><span>'+ic('check')+'</span>Nothing needs you. Agents will flag the next decision here.</div>':''));
   $('rc').textContent=run.length+(stl.length?' + '+stl.length+' stale':'');
   put('b-run',run.concat(stl.slice(0,5)).map(a=>arow(a,1)).join('')+(stl.length>5?'<div class="mt0">+'+(stl.length-5)+' more stale</div>':'')||'<div class="mt0">No agents running.</div>');
-  const fl=events.filter(e=>cmdFail(e)&&e.ts>now()-86400);
   $('fc').textContent=nf;
   $('rtn').textContent=nf;$('rtn').hidden=!nf;
   put('b-fail',fl.slice(0,12).map(e=>{const n=norm(e),d=dj(e),cm=d.cmd||n.s.replace(/^\S+ failed: /,''),er=errLine(d,n);

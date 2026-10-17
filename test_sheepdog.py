@@ -1502,6 +1502,19 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(r["busy"], [False, "block"])  # with tasks waiting, Needs you keeps its accent border and its dot ...
         self.assertEqual(r["calm"], [True, "none"])  # ... and with none it looks like any other panel
 
+    def test_failed_today_counts_what_the_panel_lists(self):
+        read = """const t=s=>d.querySelector(s);return{chip:t('#at-failing').textContent,off:t('#at-failing').disabled,badge:t('#fc').textContent,rows:d.querySelectorAll('#b-fail .rw').length,
+            panel:t('#b-fail').textContent.slice(0,19),cards:[...d.querySelectorAll('.cd .bg.bad')].map(x=>x.textContent).join()}"""
+
+        def scrolled_out(url, cli):  # more events than the page keeps (100) arrive after the failures
+            for i in range(110):
+                urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps({
+                    "hook_event_name": "PostToolUse", "session_id": "s", "cwd": "/x", "tool_name": "Bash", "tool_input": {"command": "ls %d" % i}}).encode(), {"Content-Type": "application/json"})).read()
+        r = self.probe(read, seed=scrolled_out)
+        self.assertEqual(r, {"chip": "0 failed today", "off": True, "badge": "0", "rows": 0, "panel": "No failures today.", "cards": ""})  # the page does not claim failures it cannot list
+        r = self.probe(read)  # the two failed commands of the seed (one on an active task, one on a done task) are in the list
+        self.assertEqual((r["chip"], r["badge"], r["rows"], r["cards"]), ("2 failed today", "2", 2, "1 failed"))
+
     def test_board_page_names_no_vendor(self):
         self.assertNotIn("Claude", sheepdog.PAGE)  # "Sent to Claude", "Reply to Claude": the board serves any agent
 
