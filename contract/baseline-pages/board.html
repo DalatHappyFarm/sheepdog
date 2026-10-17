@@ -676,8 +676,8 @@ function paint(){const k=sel,t=tasks[k];if(!t)return;
     put('rv-opts',d?'':op.map((o,i)=>'<button type="button" class="bt ob'+(o.primary?' p':'')+'" data-opt="'+esc(o.id)+'" data-lb="'+esc(o.label)+'"><span class="kh">'+(i+1)+'</span><span class="ol"><span>'+esc(o.label)+'</span>'+(o.hint?'<small>'+esc(o.hint)+'</small>':'')+'</span></button>').join('')+
       '<button type="button" class="bt ob" id="rv-rb" aria-expanded="'+!!pr.open+'"><span class="kh">R</span>Reply</button>');
     put('rv-reply',pr.open&&!d?'<textarea id="rv-rt" rows="3" aria-label="Reply to the agent" placeholder="Reply. Ctrl+Enter sends, Esc cancels."></textarea><div class="ar"><button type="button" class="bt p" id="rv-rs">Send reply</button><button type="button" class="bt g0" id="rv-rx">Cancel</button><span class="sm" id="rv-cc" role="status"></span></div>':'');
-    const dl=d&&d.label+(d.text?' - '+d.text:'');
-    put('rv-st',d?'<span title="'+esc(dl)+'">Decided: '+esc(dl.length>80?dl.slice(0,80)+'…':dl)+'</span> · '+hm(d.created_at)+' · '+({pending:'sent, waiting for the agent',delivered:'sent, the agent has it',done:'Done'})[d.status]:'')}
+    const dtx=d&&d.label+(d.text?' - '+d.text:'');
+    put('rv-st',d?'<span title="'+esc(dtx)+'">Decided: '+esc(dtx.length>80?dtx.slice(0,80)+'…':dtx)+'</span> · '+hm(d.created_at)+' · '+({pending:'sent, waiting for the agent',delivered:'sent, the agent has it',done:'Done'})[d.status]:'')}
   ptabApply();
   const u=urls(t).filter(x=>x!==m),v=x=>x||'<span class="mu">-</span>';
   put('pm','<span>Next</span><div><span>'+(t.next?esc(t.next):'No next step set')+'</span>'+(u.length?'<div class="cc">'+u.map(lc).join('')+'</div>':'')+'</div>'+

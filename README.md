@@ -202,6 +202,9 @@ Best guess:
 - Per-agent tool counts are the number of recorded PostToolUse events inside that agent.
   With `SHEEPDOG_TOOL_EVENTS=0` they stay 0 until the final Agent response reports the total.
 
+On the board, the Failed today chip, the panel, the tab badges and each card's "N failed" all count one list: the failed commands of the last 24 hours that are among the last 100 events the page holds.
+A command that exits non-zero without being a real failure (a search with no match) still counts; the numbers always agree with what the panel lists.
+
 ## CLI
 
 All commands talk to the server over HTTP (`SHEEPDOG_URL`, default `http://127.0.0.1:8787`; `SHEEPDOG_TOKEN`), so they work against a remote server.
