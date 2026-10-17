@@ -1347,7 +1347,8 @@ class PageSmokeTest(unittest.TestCase):
     def test_answer_toast_says_the_answer_is_saved(self):
         # a card with a folder: the decision is stored for the session to pick up, so the board says so (the clipboard copy is only a backup and may fail)
         import re
-        answer = "setTimeout(()=>decide('S1',{action:'option',option:'merge'},'Approve and merge'),1500);loop();\n</script></body></html>"
+        answer = ("setTimeout(()=>decide('S1',{action:'option',option:'merge'},'Approve and merge'),1500);setTimeout(()=>document.body.dataset.focus=document.activeElement.id,2300);"
+                  "loop();\n</script></body></html>")
         dom = self.dom(hash="S1", mangle=lambda h: h.replace("loop();\n</script></body></html>", answer))
         self.assertNotIn("data-err", dom)
         box = dom[dom.index('<div id="ts"'):].split("<script>", 1)[0]  # the toast box in the page, not the script that draws it
@@ -1355,6 +1356,8 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(len(toasts), 1, toasts)
         self.assertRegex(toasts[0], r"^Saved - the agent gets it when it next checks in(\. Copied as a backup)?$")  # no "Copy failed" error for a saved answer
         self.assertRegex(dom, r'id="rv-st" role="status">Decided: Approve and merge · \d\d:\d\d · saved, waiting for the agent</div>')
+        self.assertIn('<div id="rv-opts"></div>', dom)  # once answered the buttons are gone, not greyed out, so the answer bar shrinks to its status line
+        self.assertIn('data-focus="pc"', dom)  # and the focus they had moves to Close, still inside the dialog
 
     def test_css_colors_live_only_in_root_tokens(self):
         import re
@@ -1407,6 +1410,52 @@ class PageSmokeTest(unittest.TestCase):
         self.assertTrue(r["fit"])  # the chips wrap; none is cut off with no cue
         self.assertNotEqual(r["chip"], r["clear"])  # "N need you" is a filled chip, the loudest on the row
         self.assertNotEqual(r["dot"], r["behind"])  # and its dot can be seen on it (it was white on white)
+
+    def phone_card(self):
+        """seed for a card the way the farm posts them: a tall phone screenshot (400 x 800, served from loopback like the farm's), a checks table, the decision text last"""
+        import http.server
+        import struct
+        import zlib
+        chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 400, 800, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress((b"\0" + b"\x80\x80\x80" * 400) * 800)) + chunk(b"IEND", b"")
+
+        class Pic(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.end_headers()
+                self.wfile.write(png)
+            log_message = lambda *a: None
+        pics = http.server.HTTPServer(("127.0.0.1", 0), Pic)
+        threading.Thread(target=pics.serve_forever, daemon=True).start()
+        self.addCleanup(pics.server_close)
+        self.addCleanup(pics.shutdown)
+
+        def seed(url, cli):
+            md = ("## Phone\n\n![Phone, 400 x 800](http://127.0.0.1:%d/phone.png)\n\n| Check | Result | Command | Notes |\n|---|---|---|---|\n"
+                  "| Unit tests | pass | `npm test -- --run` | 212 tests |\n| Desktop layout | warn | `shot --width 1280 /recipes?q=basil` | 2 px overflow on the filter bar |\n\n"
+                  "| Dependency | Installed | Required | Registry | Licence | Maintainer | Advisory | Published |\n|---|---|---|---|---|---|---|---|\n"
+                  "| internationalisation | 19.2.1-beta.4 | 19.2.0-rc.1 | registry.npmjs.example | Apache-2.0 | maintainers@example.org | GHSA-0000-0000-0000 | 2026-10-17 |\n\n"
+                  "Decision text, last.\n") % pics.server_address[1]
+            cli("task", "P1", "--title", "Sheepdog board polish: attention chips and the review dialog", "--status", "review", "--waiting", "me", "--branch", "board-polish", "--worktree", "/p1")
+            urllib.request.urlopen(urllib.request.Request(url + "/api/task/P1/brief", json.dumps({
+                "brief": md, "cwd": "/p1", "options": [{"id": "a", "label": "Approve and merge", "hint": "Ships it", "primary": True}, {"id": "b", "label": "Ask for changes", "hint": "Fix it first"},
+                                                       {"id": "c", "label": "Hold", "hint": "Wait for the design review"}]}).encode(), {"Content-Type": "application/json"})).read()
+        return seed
+
+    def test_review_dialog_fits_a_phone(self):
+        r = self.probe("""const q=s=>d.querySelector(s),box=s=>q(s).getBoundingClientRect(),img=q('.md img'),[t1,t2]=d.querySelectorAll('.tw'),bad=[...d.querySelectorAll('.md img')].filter(i=>!i.complete||!i.naturalHeight).length;
+            return{vh:w.innerHeight,img:[img.naturalHeight,img.clientHeight],imgLink:img.closest('a').href.slice(-9),bad,tw:[t1.clientWidth,t1.scrollWidth],wide:[t2.clientWidth,t2.scrollWidth],cue:w.getComputedStyle(t2).backgroundImage,
+                   head:box('.ph').height,actions:box('#pdb').height,kh:w.getComputedStyle(q('.kh')).display}""", hash="P1", seed=self.phone_card())
+        self.assertEqual((r["bad"], r["img"][0]), (0, 800))  # the picture loaded at its real size
+        self.assertLessEqual(r["img"][1], 320)  # but takes at most a screen third, so the decision text is not buried
+        self.assertEqual(r["imgLink"], "phone.png")  # and still opens at full size
+        self.assertLessEqual(r["tw"][1], r["tw"][0])  # a four-column checks table fits the box (it used to be forced to 480 px)
+        self.assertGreater(r["wide"][1], r["wide"][0])  # one that cannot fit scrolls sideways ...
+        self.assertEqual(r["cue"].count("linear-gradient"), 2)  # ... with a scroll shadow that says so
+        self.assertLess(r["head"], 0.13 * r["vh"])  # the header (a two-line title, branch and worktree) was 17% of the phone
+        self.assertLess(r["actions"], 0.2 * r["vh"])  # the stack of three answers and Reply was 30%
+        self.assertEqual(r["kh"], "none")  # no keyboard hints on a phone
 
     def test_catches_const_reassign(self):  # proves the smoke test has teeth
         with self.assertRaises(AssertionError):
