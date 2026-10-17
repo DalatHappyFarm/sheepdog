@@ -1191,7 +1191,7 @@ CHROME = next(filter(os.path.exists, ["/Applications/Google Chrome.app/Contents/
 class PageSmokeTest(unittest.TestCase):
     """runs the real page JS headless: catches errors no Python test sees (e.g. const reassignment)"""
 
-    def dom(self, mangle=None, hash=""):
+    def dom(self, mangle=None, hash="", seed=None):
         with tempfile.TemporaryDirectory() as tmp:
             srv = sheepdog.make_server(os.path.join(tmp, "t.db"), "127.0.0.1", 0, None)
             if mangle:
@@ -1229,6 +1229,8 @@ class PageSmokeTest(unittest.TestCase):
             for ev in ("PreToolUse", "PostToolUseFailure"):
                 urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps(dict(base, hook_event_name=ev, error="boom")).encode(),
                                                               {"Content-Type": "application/json"})).read()
+            if seed:
+                seed(url, cli)
             try:
                 return subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--user-data-dir=" + tmp + "/c",
                                        "--dump-dom", url + ("#" + hash if hash else "")], capture_output=True, text=True, timeout=60).stdout
@@ -1237,6 +1239,19 @@ class PageSmokeTest(unittest.TestCase):
                     sheepdog.PAGE = orig
                 srv.shutdown()
                 srv.server_close()
+
+    def probe(self, js, hash="", seed=None, w=400, h=844):
+        """run js (a function body that returns JSON) inside a w x h frame of the page once it has rendered, and return its answer.
+        A frame, because headless Chrome will not make a window narrower than 500 px. The body sees w (the frame's window) and d (its document)."""
+        import html
+        import re
+        hook = ("const f=document.createElement('iframe');f.style.cssText='position:fixed;left:0;top:0;border:0;width:%dpx;height:%dpx';f.src=location.href;"
+                "f.onload=()=>setTimeout(()=>{let r;try{const w=f.contentWindow,d=f.contentDocument;r=(()=>{%s})()}catch(e){r='ERR '+e}document.body.dataset.probe=JSON.stringify(r)},1500);"
+                "document.body.append(f);loop();\n</script></body></html>") % (w, h, js)
+        dom = self.dom(mangle=lambda page: page.replace("loop();\n</script></body></html>", hook), hash=hash, seed=seed)
+        found = re.search(r'data-probe="([^"]*)"', dom)
+        self.assertTrue(found, "the probe never answered")
+        return json.loads(html.unescape(found.group(1)))
 
     def check(self, dom):
         self.assertRegex(dom, r'id="upd">Live')
@@ -1378,6 +1393,20 @@ class PageSmokeTest(unittest.TestCase):
         for n in names:
             self.assertIsNone(re.search(r"(?:^|[}{,;\s])\.%s\s*[{,]" % re.escape(n), sheepdog.PAGE, re.M), n)
         self.assertNotIn("classList.add('mo')", sheepdog.PAGE)
+
+    def test_attention_chips_fit_a_phone_and_needs_you_shows_a_dot(self):
+        def many_failures(url, cli):  # three-digit counts make the chip row as wide as it gets
+            for i in range(120):
+                urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps({
+                    "hook_event_name": "PostToolUseFailure", "session_id": "s", "cwd": "/x", "tool_name": "Bash",
+                    "tool_input": {"command": "rg nothing %d" % i}, "error": "Exit code 1"}).encode(), {"Content-Type": "application/json"})).read()
+        r = self.probe("""const a=d.getElementById('attn'),c=d.getElementById('at-needs'),g=c.querySelector('.g'),cs=w.getComputedStyle,clear='rgba(0, 0, 0, 0)';
+            let b=g.parentElement;while(cs(b).backgroundColor===clear&&b.parentElement)b=b.parentElement;
+            return{w:w.innerWidth,fit:a.scrollWidth<=a.clientWidth,chip:cs(c).backgroundColor,dot:cs(g).backgroundColor,behind:cs(b).backgroundColor,clear}""", seed=many_failures)
+        self.assertEqual(r["w"], 400)  # a true phone width
+        self.assertTrue(r["fit"])  # the chips wrap; none is cut off with no cue
+        self.assertNotEqual(r["chip"], r["clear"])  # "N need you" is a filled chip, the loudest on the row
+        self.assertNotEqual(r["dot"], r["behind"])  # and its dot can be seen on it (it was white on white)
 
     def test_catches_const_reassign(self):  # proves the smoke test has teeth
         with self.assertRaises(AssertionError):

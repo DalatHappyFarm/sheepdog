@@ -68,7 +68,7 @@ a.bt,a.bt:hover{text-decoration:none;color:var(--t2)}a.bt.p,a.bt.p:hover{color:v
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--bd)}
 .hr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px var(--pg);min-height:56px}
 .brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;color:var(--tx);white-space:nowrap}.brand img{width:28px;height:28px;border-radius:7px;box-shadow:0 0 0 1px var(--bd)}
-#attn{display:flex;gap:6px;overflow-x:auto;min-width:0}
+#attn{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .bg{--bt:var(--neu);--bi:var(--tx);--bb:var(--bdb);display:inline-flex;align-items:center;justify-content:center;gap:4px;height:20px;padding:0 4px;border:1px solid var(--bb);border-radius:4px;background:var(--bt);color:var(--bi);font-size:12px;line-height:1;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;max-width:100%;text-decoration:none}
 .bg.warn{--bt:var(--wnbg);--bi:var(--wntx);--bb:var(--wnbd)}.bg.hot{--bt:var(--br);--bi:var(--inv);--bb:var(--br)}.bg.bad{--bt:var(--dnbg);--bi:var(--dntx);--bb:var(--dnbd)}.bg.info{--bt:var(--inbg);--bi:var(--intx);--bb:var(--inbd)}.bg.ok{--bt:var(--okbg);--bi:var(--oktx);--bb:var(--okbd)}.bg.st{--bt:var(--sb);--bi:var(--sx);--bb:var(--sd)}
 :not(#attn)>.bg:is(.st,.ok,.bad,.warn,.info) .g{--c:var(--bi)}
@@ -77,7 +77,7 @@ button.bg,a.bg{cursor:pointer}a.bg:hover,button.bg:not(:disabled):hover{text-dec
 .bg:disabled{--bt:transparent;--bi:var(--mu);--bb:var(--bd);cursor:default}
 .bg[aria-pressed=true]{--bt:var(--sel);--bi:var(--br);--bb:var(--br)}
 .bg[aria-pressed=true] .g.g{--c:var(--br)}
-#attn .bg{flex:none;height:24px;padding:0 8px;--bt:transparent;--bi:var(--t2);--bb:var(--bdb)}#attn .bg:disabled{--bi:var(--mu);--bb:var(--bd)}#attn .bg[aria-pressed=true]{--bt:var(--sel);--bi:var(--br);--bb:var(--br)}
+#attn .bg{flex:none;height:24px;padding:0 8px}#attn .bg:not(.hot){--bt:transparent;--bi:var(--t2);--bb:var(--bdb)}#attn .bg:disabled{--bi:var(--mu);--bb:var(--bd)}#attn .bg[aria-pressed=true]{--bt:var(--sel);--bi:var(--br);--bb:var(--br)}
 .lv{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}
 .srch{position:relative}
 .srch label{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--bdi);border-radius:6px;background:var(--raised);width:260px;color:var(--mu)}
@@ -234,7 +234,7 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 .cols{display:flex;flex-direction:column;align-items:stretch;gap:16px}.rl,.hint,#rt,#hp,#al span{display:none}#al,.hb .ib{width:32px;height:32px;padding:0;justify-content:center}
 .cl{max-height:none;overflow:visible}.cl.mk{-webkit-mask-image:none;mask-image:none;padding-bottom:2px}
 .srch{order:6;flex-basis:100%;display:none}body.so .srch{display:block}.srch label{width:100%}#res{left:0;right:0;width:auto;max-width:none}
-#sbtn{display:grid}.hr{gap:8px 12px}
+#sbtn{display:grid}.hr{gap:8px 12px}#attn{gap:4px}#attn .bg{padding:0 6px}
 #fd{max-height:none}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--bg);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{height:56px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--t2);font-size:12px;font-weight:500;position:relative}
@@ -442,7 +442,7 @@ function render(){
   document.body.classList.toggle('cmp',dens==='compact');
   document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dens));
   const ac=(k,n,text,tone,tip,m)=>'<button type="button" class="bg'+(n?' '+tone:'')+'" id="at-'+k+'" data-at="'+k+'" aria-pressed="'+(filter===k)+'"'+(n?'':' disabled')+' title="'+tip+'">'+(n?m:'')+'<span>'+text+'</span></button>';
-  put('attn',ac('needs',need.length,need.length?need.length+(need.length===1?' needs you':' need you'):'Nothing needs you','warn','Tasks waiting on you. Click to highlight.',G('dot','c-w'))+
+  put('attn',ac('needs',need.length,need.length?need.length+(need.length===1?' needs you':' need you'):'Nothing needs you','hot','Tasks waiting on you. Click to highlight.',G('dot','c-w'))+
     ac('failing',nf,nf+' failed today','bad','Failed commands (24 h) and failed agents',G('x','c-bad'))+
     ac('stale',stl.length,stl.length+' stale','warn','Agents silent for 2 h or more',G('ring','c-warn'))+
     ac('running',run.length,run.length+' running','info','Agents running now',G('dot','c-info p')));
