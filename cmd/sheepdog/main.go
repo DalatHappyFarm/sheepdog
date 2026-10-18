@@ -53,7 +53,7 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
-		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE (server: see serve --name, --home-url, --cookie-name), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)")
+		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL (server: see serve --name, --home-url, --cookie-name, --canonical-url), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)")
 		return
 	}
 	os.Exit(cli.Run(os.Args[1:]))
@@ -143,6 +143,8 @@ func serve(args []string) int {
 			board.HomeURL = next()
 		case "--cookie-name":
 			board.Cookie = next()
+		case "--canonical-url":
+			board.Canonical = next()
 		case "--no-auth":
 			noAuth = true
 		default:
@@ -162,7 +164,7 @@ func serve(args []string) int {
 		fmt.Fprintln(os.Stderr, "SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
 		return 1
 	}
-	for setting, envName := range map[*string]string{&board.Name: "SHEEPDOG_NAME", &board.HomeURL: "SHEEPDOG_HOME_URL", &board.Cookie: "SHEEPDOG_COOKIE"} { // a flag beats the environment
+	for setting, envName := range map[*string]string{&board.Name: "SHEEPDOG_NAME", &board.HomeURL: "SHEEPDOG_HOME_URL", &board.Cookie: "SHEEPDOG_COOKIE", &board.Canonical: "SHEEPDOG_CANONICAL_URL"} { // a flag beats the environment
 		if *setting == "" {
 			*setting = os.Getenv(envName)
 		}
@@ -218,6 +220,9 @@ func serve(args []string) int {
 		auth = "off"
 	}
 	fmt.Printf("sheepdog on http://%s:%d (db %s, auth %s)\n", host, ln.Addr().(*net.TCPAddr).Port, dbPath, auth)
+	if o := h.Origin(); o != "" {
+		fmt.Printf("sheepdog: answering only at %s (a request on another host name is sent there)\n", o)
+	}
 	if al.Active() {
 		fmt.Printf("sheepdog: hooks accepted only from %s\n", strings.Join(al.Roots(), ", "))
 	}

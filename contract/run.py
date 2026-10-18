@@ -92,6 +92,8 @@ class Rec:
             if syntax and r.status == 400 and isinstance(parsed, dict) and "error" in parsed:
                 parsed = dict(parsed, error=SYNTAX)  # rule 4
             shown = norm(parsed)
+            if r.status == 421 and isinstance(shown, dict) and isinstance(shown.get("error"), str):
+                shown["error"] = shown["error"].replace(":%d" % self.srv.port, ":<port>")  # rule 7: the canonical URL in the answer names the port of the server under test
         elif ct.startswith("text/html") or ct.startswith("image/"):
             shown = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
             if page:
@@ -107,7 +109,7 @@ class Rec:
         self.last = r  # for a stage that needs a header the record leaves out (the value of a Set-Cookie)
         # the zone shift (LOCAL_OFF) is not part of the contract: it is recorded as off=0
         step = {"step": self.name(name), "request": ("%s %s" % (method, path)).replace("off=%d" % LOCAL_OFF, "off=0"), "status": r.status, "content_type": ct,
-                "headers": {k: r.getheader(k).replace(self.cookie, "board_token_<port>") for k in KEEP_HEADERS if r.getheader(k) is not None}, "body": shown}
+                "headers": {k: r.getheader(k).replace(self.cookie, "board_token_<port>").replace(":%d" % self.srv.port, ":<port>") for k in KEEP_HEADERS if r.getheader(k) is not None}, "body": shown}
         self.http_steps.append(step)
         return r.status, parsed
 
@@ -539,6 +541,16 @@ def page_facts(page):
     return {"title": re.search(r"<title>(.*?)</title>", text).group(1), "brand": brand and brand.group(0)}
 
 
+def refused(r, cmd, tmp, name, args, env=None):
+    """record that `serve` with these flags and environment ends with exit 1, the message, and no database created"""
+    db = os.path.join(tmp, "boards-refused-%s.db" % name)
+    e = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", SHEEPDOG_CANONICAL_URL="", TZ="UTC")
+    e.update(env or {})
+    p = subprocess.run(shlex.split(cmd) + ["--host", "127.0.0.1", "--port", str(free_port()), "--db", db] + args, cwd=ROOT, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+    r.http_steps.append({"step": r.name("refused-" + name), "args": " ".join(args), "env": sorted((env or {}).items()), "exit": p.returncode, "stdout": p.stdout.strip(), "stderr": p.stderr.strip(),
+                         "database_created": os.path.exists(db)})
+
+
 def boards_stage(cmd, tmp, cli_cmd):
     """a farm runs one board per project, side by side on one host: the board's name (page title and header, escaped), a link home, and a sign-in cookie of its own
     (named after the port, or chosen) so that signing into one board does not sign the others out. A flag beats the environment. Bad settings are refused before the
@@ -599,12 +611,7 @@ def boards_stage(cmd, tmp, cli_cmd):
             srv.stop()
 
     def refuse(name, args, env=None):
-        db = os.path.join(tmp, "boards-refused-%s.db" % name)
-        e = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", TZ="UTC")
-        e.update(env or {})
-        p = subprocess.run(shlex.split(cmd) + ["--host", "127.0.0.1", "--port", str(free_port()), "--db", db] + args, cwd=ROOT, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
-        r.http_steps.append({"step": r.name("refused-" + name), "args": " ".join(args), "env": sorted((env or {}).items()), "exit": p.returncode, "stdout": p.stdout.strip(), "stderr": p.stderr.strip(),
-                             "database_created": os.path.exists(db)})
+        refused(r, cmd, tmp, name, args, env)
     refuse("name-flag", ["--name", "x{y"])
     refuse("name-too-long", ["--name", "n" * 65])
     refuse("home-url-flag", ["--home-url", "javascript:alert(1)"])
@@ -614,6 +621,55 @@ def boards_stage(cmd, tmp, cli_cmd):
     refuse("home-url-env", [], {"SHEEPDOG_HOME_URL": "ftp://example.com/"})
     refuse("cookie-name-env", [], {"SHEEPDOG_COOKIE": "a;b"})
     refuse("bad-flag-over-a-good-env", ["--name", "tab\there"], {"SHEEPDOG_NAME": "fine"})
+    refuse("home-url-bad-port", ["--home-url", "http://example.com:abc"])  # the URLs Python used to take and Go never did
+    refuse("home-url-escaped-host", ["--home-url", "http://%41.com"])
+    refuse("home-url-backslash", ["--home-url", "http://evil.com\\@example.com"])
+    return r.http_steps
+
+
+def canonical_stage(cmd, tmp, cli_cmd):
+    """--canonical-url: the board answers at its canonical host and port only. A request with any other Host header is sent there before a sign-in or a cookie (302 for GET and HEAD,
+    with the same path and query; 421 for any other method), and the canonical host answers as always. Only the scheme, host and port of the URL count, the default port may be left out,
+    a flag beats the environment, and a bad URL ends `serve` before the database is created."""
+    r = Rec(None, cli_cmd, tmp)
+    started = []
+    form, html_ = {"Content-Type": "application/x-www-form-urlencoded"}, {"Accept": "text/html"}
+    signed = urllib.parse.quote(TOKEN)
+
+    def start(name, **kw):
+        srv = Server(cmd, os.path.join(tmp, "canonical-%s.db" % name), **kw)
+        started.append(srv)
+        r.srv = srv
+        return srv
+    try:
+        port = free_port()  # the canonical URL names the port the board will listen on
+        start("flag", port=port, env={"SHEEPDOG_CANONICAL_URL": "http://localhost:1"}, args=["--canonical-url", "http://localhost:%d/ignored/path?x=1" % port])  # a flag beats the environment
+        here, other = {"Host": "localhost:%d" % port}, {"Host": "127.0.0.1:%d" % port}
+        r.get("canonical-host-board-page", "/", hdr=here)
+        r.get("canonical-host-token-query-signs-in", "/?token=" + TOKEN, auth=False, hdr=here)
+        r.get("canonical-host-written-in-capitals", "/api/standup?off=0", hdr={"Host": "LOCALHOST:%d" % port})
+        for label, host in (("other-host", other), ("no-port", {"Host": "localhost"}), ("other-name", {"Host": "evil.example:%d" % port})):
+            r.get(label + "-front-page", "/", auth=False, hdr=host)
+            r.get(label + "-token-query-sets-no-cookie", "/?token=" + TOKEN + "&x=a%20b", auth=False, hdr=host)
+        r.get("other-host-api-with-the-token-in-the-header", "/api/state?since=3", hdr=other)
+        r.get("other-host-sign-in-page", "/", auth=False, hdr=dict(other, **html_))
+        r.get("other-host-brand-image", "/brand/icon-64.png", auth=False, hdr=other)
+        r.h("other-host-head", "HEAD", "/?token=" + TOKEN, auth=False, hdr=other)
+        r.post("other-host-login-form", "/login", ("token=" + signed).encode(), auth=False, hdr=dict(form, **other))
+        r.post("other-host-task", "/api/task", {"key": "X1", "title": "never stored"}, hdr=other)
+        r.post("other-host-hook", "/api/hook", {}, hdr=other)
+        r.get("canonical-host-nothing-was-stored", "/api/state", hdr=here)
+        start("env", env={"SHEEPDOG_CANONICAL_URL": "https://Farm.Example.com:443/"})  # from the environment; the default port is left out
+        r.get("env-other-host", "/x", auth=False)
+        r.get("env-default-port-may-be-left-out", "/", hdr={"Host": "farm.example.com"})
+        r.get("env-default-port-written-out", "/", hdr={"Host": "farm.example.com:443"})
+    finally:
+        for srv in started:
+            srv.stop()
+    for name, args, env in (("flag", ["--canonical-url", "localhost:8770"], None), ("port-out-of-range", ["--canonical-url", "http://localhost:99999"], None),
+                            ("env", [], {"SHEEPDOG_CANONICAL_URL": "ftp://localhost/"}), ("escaped-host", ["--canonical-url", "http://%6Cocalhost:8770"], None),
+                            ("bad-flag-over-a-good-env", ["--canonical-url", "http://localhost:abc"], {"SHEEPDOG_CANONICAL_URL": "http://localhost:8770"})):
+        refused(r, cmd, tmp, "canonical-url-" + name, args, env)
     return r.http_steps
 
 
@@ -783,11 +839,11 @@ def run_all(cmd, cli_cmd, tmp):
     alw, d4 = allow_stage(cmd, tmp, cli_cmd)
     prv, d5 = privacy_stage(cmd, tmp, cli_cmd)
     hkt, d6 = hook_token_stage(cmd, tmp, cli_cmd)
-    brd, rts = boards_stage(cmd, tmp, cli_cmd), routes_stage(cmd, tmp, cli_cmd)
+    brd, rts, cnl = boards_stage(cmd, tmp, cli_cmd), routes_stage(cmd, tmp, cli_cmd), canonical_stage(cmd, tmp, cli_cmd)
     if (int(time.time()) + LOCAL_OFF) // 86400 != day0:
         sys.exit("the local date changed during the run (standup depends on it); run again")
     return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv, "hook-token.json": hkt,
-            "boards.json": brd, "routes.json": rts}, diffs + d2 + d3 + d4 + d5 + d6
+            "boards.json": brd, "routes.json": rts, "canonical.json": cnl}, diffs + d2 + d3 + d4 + d5 + d6
 
 
 # ---------------------------------------------------------------- compare

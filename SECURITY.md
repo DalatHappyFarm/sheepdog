@@ -9,7 +9,7 @@ We aim to acknowledge a report within 7 days.
 
 ## In scope
 
-- Token auth and the sign-in cookie (`internal/server`, `sheepdog.py`).
+- Token auth, the sign-in cookie and the canonical host check (`--canonical-url`; `internal/server`, `sheepdog.py`).
 - Hook ingest and the folder allowlist (`SHEEPDOG_ALLOW`).
 - Hook routing and its token files (`SHEEPDOG_ROUTES`; `internal/cli`, `sheepdog.py`).
 - Redaction of secrets and the rewriting of paths and names before storage.
@@ -31,7 +31,14 @@ We aim to acknowledge a report within 7 days.
 - The sign-in cookie is `HttpOnly` and `SameSite=Strict`, and it is named for its instance: `board_token_<port>` (the port the server listens on), or the name given with `--cookie-name` / `SHEEPDOG_COOKIE`.
   A browser sends the cookies of a host to every port on it, so boards on one host that shared a cookie name would replace each other's sign-in; with their own names each board reads only its own.
   The name before this change, `board_token`, is still read, for one release; it is compared with this board's token like any other, so another board's cookie never signs in.
-- The board's name (`--name`) and home URL (`--home-url`) are operator settings, checked at start (a short name with no control characters or braces; an absolute `http` or `https` URL) and HTML-escaped wherever a page shows them.
+- The board's name (`--name`), home URL (`--home-url`) and canonical URL (`--canonical-url`) are operator settings, checked at start (a short name with no control characters or braces; absolute `http` or `https` URLs) and HTML-escaped wherever a page shows them.
+  Both servers accept exactly the same URLs, and a URL with a non-numeric port, a `%` or a `\` before its path (`http://%41.com`, `http://evil.com\@example.com`, where a browser sees host `evil.com`) is refused.
+- With `--canonical-url` a board answers only at that host and port.
+  Before a sign-in, a cookie or any other work, a request with another `Host` header gets a 302 to the same path and query on the canonical URL (GET, HEAD) or a 421 (other methods), and sets no cookie.
+  A browser shares cookies across the ports of one host, so a board signed in through `127.0.0.1` would hand its cookie to every page on `127.0.0.1` (a plot or a preview written by an agent could replay it).
+  With the boards on `localhost` and the agent-written pages on `127.0.0.1`, those pages never see a board's cookie.
+  A page on another host name that resolves to the board (the usual DNS rebinding trick) is not answered either.
+  The redirect only ever points at the canonical origin, so it cannot be turned into an open redirect, and the token in a `/?token=` query travels to the same machine.
 - `sheepdog hook` can send a session's hooks to the board of its folder (`SHEEPDOG_ROUTES`, a JSON file of folder, URL and token file).
   The token is read from the route's file on every hook and sent only to that route's URL, which must be `http` or `https`.
   A token file that group or others can read is refused (the route counts as no route, silently), and a broken file means no routes; the command still exits 0 and prints nothing but a decision.

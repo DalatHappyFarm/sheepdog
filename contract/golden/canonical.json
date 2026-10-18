@@ -1,0 +1,313 @@
+[
+ {
+  "body": {
+   "bytes": 89866,
+   "sha256": "45f7ed2c23d878d1258c4cd03b51f7827d922782f23d08f71e689c926a59b91c"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "001-canonical-host-board-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "/",
+   "Set-Cookie": "board_token_<port>=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789",
+  "status": 302,
+  "step": "002-canonical-host-token-query-signs-in"
+ },
+ {
+  "body": {
+   "text": "Yesterday: None\nToday: None\nBlockers: None"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/standup?off=0",
+  "status": 200,
+  "step": "003-canonical-host-written-in-capitals"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "004-other-host-front-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789&x=a%20b",
+  "status": 302,
+  "step": "005-other-host-token-query-sets-no-cookie"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "006-no-port-front-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789&x=a%20b",
+  "status": 302,
+  "step": "007-no-port-token-query-sets-no-cookie"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "008-other-name-front-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789&x=a%20b",
+  "status": 302,
+  "step": "009-other-name-token-query-sets-no-cookie"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/api/state?since=3",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/state?since=3",
+  "status": 302,
+  "step": "010-other-host-api-with-the-token-in-the-header"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "011-other-host-sign-in-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/brand/icon-64.png",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /brand/icon-64.png",
+  "status": 302,
+  "step": "012-other-host-brand-image"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/?token=contract-token-0123456789",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "HEAD /?token=contract-token-0123456789",
+  "status": 302,
+  "step": "013-other-host-head"
+ },
+ {
+  "body": {
+   "error": "this board answers at http://localhost:<port>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /login",
+  "status": 421,
+  "step": "014-other-host-login-form"
+ },
+ {
+  "body": {
+   "error": "this board answers at http://localhost:<port>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/task",
+  "status": 421,
+  "step": "015-other-host-task"
+ },
+ {
+  "body": {
+   "error": "this board answers at http://localhost:<port>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/hook",
+  "status": 421,
+  "step": "016-other-host-hook"
+ },
+ {
+  "body": {
+   "agents": [],
+   "cursor": "<rev>",
+   "events": [],
+   "failed": {},
+   "tasks": []
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/state",
+  "status": 200,
+  "step": "017-canonical-host-nothing-was-stored"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "https://farm.example.com/x",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /x",
+  "status": 302,
+  "step": "018-env-other-host"
+ },
+ {
+  "body": {
+   "bytes": 89866,
+   "sha256": "45f7ed2c23d878d1258c4cd03b51f7827d922782f23d08f71e689c926a59b91c"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "019-env-default-port-may-be-left-out"
+ },
+ {
+  "body": {
+   "bytes": 89866,
+   "sha256": "45f7ed2c23d878d1258c4cd03b51f7827d922782f23d08f71e689c926a59b91c"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "020-env-default-port-written-out"
+ },
+ {
+  "args": "--canonical-url localhost:8770",
+  "database_created": false,
+  "env": [],
+  "exit": 1,
+  "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
+  "stdout": "",
+  "step": "021-refused-canonical-url-flag"
+ },
+ {
+  "args": "--canonical-url http://localhost:99999",
+  "database_created": false,
+  "env": [],
+  "exit": 1,
+  "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
+  "stdout": "",
+  "step": "022-refused-canonical-url-port-out-of-range"
+ },
+ {
+  "args": "",
+  "database_created": false,
+  "env": [
+   [
+    "SHEEPDOG_CANONICAL_URL",
+    "ftp://localhost/"
+   ]
+  ],
+  "exit": 1,
+  "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
+  "stdout": "",
+  "step": "023-refused-canonical-url-env"
+ },
+ {
+  "args": "--canonical-url http://%6Cocalhost:8770",
+  "database_created": false,
+  "env": [],
+  "exit": 1,
+  "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
+  "stdout": "",
+  "step": "024-refused-canonical-url-escaped-host"
+ },
+ {
+  "args": "--canonical-url http://localhost:abc",
+  "database_created": false,
+  "env": [
+   [
+    "SHEEPDOG_CANONICAL_URL",
+    "http://localhost:8770"
+   ]
+  ],
+  "exit": 1,
+  "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
+  "stdout": "",
+  "step": "025-refused-canonical-url-bad-flag-over-a-good-env"
+ }
+]

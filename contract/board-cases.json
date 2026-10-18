@@ -67,6 +67,28 @@
    "http://example.com/a#%zz"
   ]
  },
+ "canonical": {
+  "ok": [
+   ["http://localhost:8770", "http://localhost:8770"],
+   ["http://localhost:8770/", "http://localhost:8770/"],
+   ["  https://Farm.Example.com  ", "https://Farm.Example.com"],
+   ["http://[::1]:8770/", "http://[::1]:8770/"],
+   ["http://localhost", "http://localhost"],
+   ["", ""],
+   [" \t ", ""]
+  ],
+  "bad": [
+   "localhost:8770",
+   "//localhost:8770",
+   "ftp://localhost/",
+   "javascript:alert(1)",
+   "http://",
+   "http://:8770/",
+   "http://localhost:abc",
+   "http://%6Cocalhost:8770",
+   "http://local host/"
+  ]
+ },
  "cookie": {
   "ok": [
    ["board_token", "board_token"],

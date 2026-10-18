@@ -9,9 +9,9 @@ A safety net for porting the server: one scripted scenario, run against any impl
 | `bench.py` | the load benchmark |
 | `harness.py` | starts and stops a server process, shared by the other scripts |
 | `pages.py` | writes the four HTML pages a server sends, to a folder |
-| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json`, `boards.json`, `routes.json` |
+| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json`, `boards.json`, `routes.json`, `canonical.json` |
 | `rewrite-cases.json` | inputs and answers of the path and name rewrite, checked by both the Go and the Python tests |
-| `board-cases.json` | board names, home URLs and cookie names that are accepted (with what is kept after trimming) and refused, checked by both the Go and the Python tests |
+| `board-cases.json` | board names, home URLs, cookie names and canonical URLs that are accepted (with what is kept after trimming) and refused, checked by both the Go and the Python tests (the URL cases are what both `IsHTTPURL` and `is_http_url` must agree on) |
 | `baseline-pages/` | the four pages as the Python server sends them (first recorded before `web/` existed; refresh with `python3 contract/pages.py contract/baseline-pages` when a page changes on purpose) |
 | `bench-python.txt` | benchmark numbers for the Python server |
 
@@ -24,10 +24,10 @@ python3 contract/run.py --server "bin/sheepdog serve" --cli bin/sheepdog   # the
 python3 contract/bench.py --server "bin/sheepdog serve"                  # numbers: bench-python.txt and bench-go.txt
 ```
 
-The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them (it blanks `SHEEPDOG_HOOK_TOKEN`, `SHEEPDOG_NAME`, `SHEEPDOG_HOME_URL` and `SHEEPDOG_COOKIE`, so a setting of yours is never the contract's).
+The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them (it blanks `SHEEPDOG_HOOK_TOKEN`, `SHEEPDOG_NAME`, `SHEEPDOG_HOME_URL`, `SHEEPDOG_COOKIE` and `SHEEPDOG_CANONICAL_URL`, so a setting of yours is never the contract's).
 Wait for readiness is a TCP connect.
 The CLI (`task`, `agent`, `hook`, `brief`, `wait`, `done`, `archive`) is always a client of the server under test; `--cli` picks it, default `python3 sheepdog.py`.
-The runner runs eight stages, each with its own databases in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`), one with a hook-only token (`hook-token.json`), several boards side by side (`boards.json`) and four boards that `sheepdog hook` picks between by folder (`routes.json`).
+The runner runs nine stages, each with its own databases in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`), one with a hook-only token (`hook-token.json`), several boards side by side (`boards.json`), four boards that `sheepdog hook` picks between by folder (`routes.json`) and boards that answer at their canonical host only (`canonical.json`).
 Nothing touches port 8787 or the live database.
 
 ## What is recorded
@@ -57,6 +57,7 @@ Nothing else is changed.
    Every other error text is the server's own and compares exactly.
 5. Temp paths: the temp folder in CLI arguments is written `<tmp>`.
 6. Cookie names: a server names its sign-in cookie after its port, which differs on every run, so `board_token_<port>` is written `board_token_<port>` in the recorded `Set-Cookie` (the runner sends the real name).
+7. Ports: the port of the server under test, in a `Location` header or in the answer of a 421, is written `<port>` (a canonical URL names the port the board listens on, which differs on every run).
 
 The fixture is built relative to the build moment (the server judges stale agents and the 24 hour failure window against the real clock), through a patched clock, so the shape is the same on every run and only the timestamps differ, which rule 1 hides.
 The standup steps use `?off=0` or the server's default zone with `TZ=UTC`, and the fixture's "last working day" task is dated with the same rule the server uses, so the answers do not depend on the weekday.
@@ -92,7 +93,11 @@ Every route of the `ROUTES` table (the `/architecture` page lists the same), plu
   Their board page, sign-in page and wrong-token page are recorded as hashes (so Go must produce the same bytes) with the `<title>` and the header's brand block beside them: the name and the link, escaped (a name and an address full of `<`, `&` and quotes).
   The sign-in cookie is named `board_token_<port>` by default, and by `--cookie-name` or `SHEEPDOG_COOKIE` when given (the flag wins); the old name still signs in, another name does not.
   Two boards with the default names and one browser (a jar that sends every cookie to every board): both stay signed in; with `--cookie-name board_token` on both, the later sign-in signs the earlier board out.
-  Bad settings (a name with a brace or over 64 characters, a home URL that is not http or https or has no host, a cookie name with a space, the same from the environment, a bad flag over a good variable) end `serve` with exit 1 and the same message in both servers, before the database is created.
+  Bad settings (a name with a brace or over 64 characters, a home URL that is not http or https, has no host, has a port that is not a number, or has a `%` or a `\` before its path, a cookie name with a space, the same from the environment, a bad flag over a good variable) end `serve` with exit 1 and the same message in both servers, before the database is created.
+- Canonical URL (`canonical.json`): a board started with `--canonical-url` (the flag beats an environment variable that says otherwise; only scheme, host and port of the URL count) and one started from `SHEEPDOG_CANONICAL_URL` with a default port.
+  The canonical host answers as always (the board page, `/?token=` signing in with its cookie, a host written in capitals, a default port written out or left out).
+  Any other `Host` (the `127.0.0.1` address, the host name without the port, another name) is sent to the canonical URL before anything else: `GET` and `HEAD` get a 302 with the same path and query and no `Set-Cookie`, also with a valid token in the header, for the sign-in page request, the `/?token=` sign-in and a brand image; `POST` gets 421 with the address in the message, for the sign-in form, a task and a hook, and none of them stores or sets anything.
+  Bad URLs (no scheme, a port out of range, a `%` in the host, not http or https) end `serve` with exit 1 before the database is created, from the flag and from the environment, and a bad flag beats a good variable.
 - Hook routes (`routes.json`): four boards (alpha, an inner folder of alpha, beta, and the default one that `SHEEPDOG_URL` names) and a routes file; real `sheepdog hook` runs, recorded with the board each one reached.
   The longest dir wins, `/work/alpha` does not hold `/work/alphabet`, `~` is expanded, a folder no route holds goes to the default board, and so does a hook with no folder or a relative one; a route whose token file others can read is no route (beta's applies); a prompt hook from a routed folder gets that board's decision and one from elsewhere does not; a routed board that is down is not replaced by another; a broken, empty, missing or unset routes file means the default board; every run exits 0 with nothing on stderr.
   The folders are made up: one under the temp dir would be rewritten by the board before it compares it with a card's.

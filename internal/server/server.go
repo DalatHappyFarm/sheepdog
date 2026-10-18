@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -73,9 +74,10 @@ func init() {
 
 // Board is what tells one board from another when several run on one host. All of it is optional.
 type Board struct {
-	Name    string // shown in the page title and the header; empty keeps the plain sheepdog look
-	HomeURL string // an "All boards" link in the header (http or https); empty: no link
-	Cookie  string // the sign-in cookie's name; empty: board_token, the name from before boards had their own
+	Name      string // shown in the page title and the header; empty keeps the plain sheepdog look
+	HomeURL   string // an "All boards" link in the header (http or https); empty: no link
+	Cookie    string // the sign-in cookie's name; empty: board_token, the name from before boards had their own
+	Canonical string // the only URL the board answers at (http or https; its scheme, host and port); a request on any other host is sent there. Empty: any host
 }
 
 var cookieRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
@@ -83,7 +85,7 @@ var cookieRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 // CheckBoard trims and validates a Board; the error says what is wrong.
 func CheckBoard(b Board) (Board, error) {
 	trim := func(s string) string { return strings.Trim(s, " \t\r\n") }
-	b.Name, b.HomeURL, b.Cookie = trim(b.Name), trim(b.HomeURL), trim(b.Cookie)
+	b.Name, b.HomeURL, b.Cookie, b.Canonical = trim(b.Name), trim(b.HomeURL), trim(b.Cookie), trim(b.Canonical)
 	// braces: the sign-in page is filled again per request
 	if n := b.Name; n != "" && (utf8.RuneCountInString(n) > 64 || !utf8.ValidString(n) || strings.ContainsAny(n, "{}") || strings.IndexFunc(n, unicode.IsControl) >= 0) {
 		return b, errors.New("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
@@ -94,7 +96,51 @@ func CheckBoard(b Board) (Board, error) {
 	if b.Cookie != "" && !cookieRe.MatchString(b.Cookie) {
 		return b, errors.New("the cookie name (--cookie-name or SHEEPDOG_COOKIE) must be 1 to 64 letters, digits, - . or _")
 	}
+	if b.Canonical != "" && canonOf(b.Canonical) == nil {
+		return b, errors.New("the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL")
+	}
 	return b, nil
+}
+
+// canon is where --canonical-url puts a board: the origin a request on another host is sent to, and the Host header values that mean the canonical host.
+type canon struct {
+	origin string
+	hosts  map[string]bool
+}
+
+// canonOf reads a canonical URL: scheme, host and port count (a path, a query or a user name in it are ignored); nil when it is not an http or https URL with a port in range.
+func canonOf(u string) *canon {
+	p, err := url.Parse(u)
+	if err != nil || !store.IsHTTPURL(u) {
+		return nil
+	}
+	host, def := strings.ToLower(p.Hostname()), map[string]int{"http": 80, "https": 443}[p.Scheme]
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]" // an IPv6 address
+	}
+	port := def
+	if s := p.Port(); s != "" {
+		if n, err := strconv.Atoi(s); err == nil && n >= 1 && n <= 65535 {
+			port = n
+		} else {
+			return nil
+		}
+	}
+	c := &canon{origin: p.Scheme + "://" + host, hosts: map[string]bool{host + ":" + strconv.Itoa(port): true}}
+	if port == def {
+		c.hosts[host] = true // a browser leaves the default port out of the Host header
+	} else {
+		c.origin += ":" + strconv.Itoa(port)
+	}
+	return c
+}
+
+// Origin is the one scheme://host[:port] the board answers at (--canonical-url), or "" when it answers on any host.
+func (s *Server) Origin() string {
+	if s.canon == nil {
+		return ""
+	}
+	return s.canon.origin
 }
 
 // CookieName is the sign-in cookie of the board listening on port: browsers share cookies across ports, so boards on one host need names of their own.
@@ -107,6 +153,7 @@ type Server struct {
 	HookToken *string // nil: off; a second token that is accepted on POST /api/hook only (for sessions that may report but not decide)
 
 	cookie string // the sign-in cookie's name
+	canon  *canon // nil: the board answers on any host
 	board  []byte // the filled pages, built once
 	login  string // still holds {{ERR}}
 	arch   string // template, newlines dropped
@@ -117,7 +164,7 @@ type Server struct {
 
 // New builds the handler: it fills the page files once. b is as CheckBoard returned it.
 func New(db *store.DB, token *string, b Board) *Server {
-	s := &Server{DB: db, Token: token, cookie: b.Cookie, fails: map[string][]time.Time{}}
+	s := &Server{DB: db, Token: token, cookie: b.Cookie, canon: canonOf(b.Canonical), fails: map[string][]time.Time{}}
 	if s.cookie == "" {
 		s.cookie = "board_token"
 	}
@@ -312,6 +359,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			q.json(500, map[string]string{"error": msg})
 		}
 	}()
+	if !q.canonical() {
+		return
+	}
 	switch r.Method {
 	case "GET":
 		q.get()
@@ -320,6 +370,26 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		q.send(501, fmt.Sprintf("Unsupported method (%q)", r.Method), "text/plain")
 	}
+}
+
+// canonical comes first, before any sign-in or cookie: a request that did not arrive by the canonical host and port is sent there (302 for GET and HEAD, the same
+// path and query; 421 for any other method, since a client that posts to the wrong host is misconfigured, not following a link). It says whether the request may go on.
+func (q *req) canonical() bool {
+	c := q.s.canon
+	if c == nil || c.hosts[strings.ToLower(q.r.Host)] {
+		return true
+	}
+	if q.r.Method == "GET" || q.r.Method == "HEAD" {
+		to := q.r.RequestURI
+		if !strings.HasPrefix(to, "/") { // a request-target that is not a path (an absolute URI, *) goes to the front page
+			to = "/"
+		}
+		q.send(302, []byte{}, "text/plain", [2]string{"Location", c.origin + to})
+		return false
+	}
+	io.CopyN(io.Discard, q.r.Body, min(max(q.r.ContentLength, 0), 2*hookMax)) // drain what the client is sending so it can read the 421 instead of a reset
+	q.json(421, map[string]string{"error": "this board answers at " + c.origin})
+	return false
 }
 
 func (q *req) get() {

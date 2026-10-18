@@ -86,14 +86,16 @@ func TestCheckBoardMatchesPython(t *testing.T) {
 		t.Fatal(err)
 	}
 	set := map[string]func(string) server.Board{
-		"name":     func(v string) server.Board { return server.Board{Name: v} },
-		"home_url": func(v string) server.Board { return server.Board{HomeURL: v} },
-		"cookie":   func(v string) server.Board { return server.Board{Cookie: v} },
+		"name":      func(v string) server.Board { return server.Board{Name: v} },
+		"home_url":  func(v string) server.Board { return server.Board{HomeURL: v} },
+		"cookie":    func(v string) server.Board { return server.Board{Cookie: v} },
+		"canonical": func(v string) server.Board { return server.Board{Canonical: v} },
 	}
 	get := map[string]func(server.Board) string{
-		"name":     func(b server.Board) string { return b.Name },
-		"home_url": func(b server.Board) string { return b.HomeURL },
-		"cookie":   func(b server.Board) string { return b.Cookie },
+		"name":      func(b server.Board) string { return b.Name },
+		"home_url":  func(b server.Board) string { return b.HomeURL },
+		"cookie":    func(b server.Board) string { return b.Cookie },
+		"canonical": func(b server.Board) string { return b.Canonical },
 	}
 	long, url := strings.Repeat("a", 64), "http://example.com/"
 	cases["name"].limit(long, long+"a") // 64 characters, not 65

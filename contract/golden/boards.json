@@ -500,5 +500,32 @@
   "stderr": "sheepdog: the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces",
   "stdout": "",
   "step": "044-refused-bad-flag-over-a-good-env"
+ },
+ {
+  "args": "--home-url http://example.com:abc",
+  "database_created": false,
+  "env": [],
+  "exit": 1,
+  "stderr": "sheepdog: the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL",
+  "stdout": "",
+  "step": "045-refused-home-url-bad-port"
+ },
+ {
+  "args": "--home-url http://%41.com",
+  "database_created": false,
+  "env": [],
+  "exit": 1,
+  "stderr": "sheepdog: the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL",
+  "stdout": "",
+  "step": "046-refused-home-url-escaped-host"
+ },
+ {
+  "args": "--home-url http://evil.com\\@example.com",
+  "database_created": false,
+  "env": [],
+  "exit": 1,
+  "stderr": "sheepdog: the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL",
+  "stdout": "",
+  "step": "047-refused-home-url-backslash"
  }
 ]

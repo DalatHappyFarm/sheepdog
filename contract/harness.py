@@ -31,7 +31,7 @@ class Server:
         self.port = port or free_port()
         self.url = "http://127.0.0.1:%d" % self.port
         self.db = db
-        e = dict(os.environ, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="")  # an ambient hook-only token, name, home link or cookie name is not the contract's: a stage asks for one through env=
+        e = dict(os.environ, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", SHEEPDOG_CANONICAL_URL="")  # an ambient hook-only token, name, home link, cookie name or canonical URL is not the contract's: a stage asks for one through env=
         e.update(TZ=TZNAME, **(env or {}))
         e.pop("SHEEPDOG_TOKEN", None)
         e.pop("BOARD_TOKEN", None)

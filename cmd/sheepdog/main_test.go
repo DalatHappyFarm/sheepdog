@@ -89,19 +89,25 @@ func TestServeRefusesBadBoardSettings(t *testing.T) {
 	t.Setenv("SHEEPDOG_HOOK_TOKEN", "")
 	for name, c := range map[string]struct {
 		args []string
-		env  [3]string // SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE
+		env  [4]string // SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL
 	}{
-		"name flag":            {args: []string{"--name", "x{y"}},
-		"home flag":            {args: []string{"--home-url", "javascript:alert(1)"}},
-		"cookie flag":          {args: []string{"--cookie-name", "a b"}},
-		"name env":             {env: [3]string{"x}y", "", ""}},
-		"home env":             {env: [3]string{"", "ftp://example.com/", ""}},
-		"cookie env":           {env: [3]string{"", "", "a;b"}},
-		"flag over a good env": {args: []string{"--name", "tab\there"}, env: [3]string{"fine", "", ""}},
+		"name flag":                      {args: []string{"--name", "x{y"}},
+		"home flag":                      {args: []string{"--home-url", "javascript:alert(1)"}},
+		"home flag, a bad port":          {args: []string{"--home-url", "http://example.com:abc"}},
+		"cookie flag":                    {args: []string{"--cookie-name", "a b"}},
+		"canonical flag":                 {args: []string{"--canonical-url", "localhost:8770"}},
+		"canonical flag, port range":     {args: []string{"--canonical-url", "http://localhost:99999"}},
+		"name env":                       {env: [4]string{"x}y", "", "", ""}},
+		"home env":                       {env: [4]string{"", "ftp://example.com/", "", ""}},
+		"cookie env":                     {env: [4]string{"", "", "a;b", ""}},
+		"canonical env":                  {env: [4]string{"", "", "", "ftp://localhost/"}},
+		"flag over a good env":           {args: []string{"--name", "tab\there"}, env: [4]string{"fine", "", "", ""}},
+		"canonical flag over a good env": {args: []string{"--canonical-url", "http://%6Cocalhost:8770"}, env: [4]string{"", "", "", "http://localhost:8770"}},
 	} {
 		t.Setenv("SHEEPDOG_NAME", c.env[0])
 		t.Setenv("SHEEPDOG_HOME_URL", c.env[1])
 		t.Setenv("SHEEPDOG_COOKIE", c.env[2])
+		t.Setenv("SHEEPDOG_CANONICAL_URL", c.env[3])
 		db := filepath.Join(t.TempDir(), "x.db")
 		done := make(chan int, 1)
 		go func() { done <- serve(append([]string{"--port", "0", "--db", db}, c.args...)) }() // without the refusal it would start and block

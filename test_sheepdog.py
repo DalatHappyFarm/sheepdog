@@ -1193,14 +1193,15 @@ class BoardsTest(unittest.TestCase):
         cases["name"]["ok"].append([long, long]), cases["name"]["bad"].append(long + "a")  # 64 characters, not 65
         cases["cookie"]["ok"].append([long, long]), cases["cookie"]["bad"].append(long + "a")
         cases["home_url"]["ok"].append([url + "x" * (2048 - len(url))] * 2), cases["home_url"]["bad"].append(url + "x" * (2049 - len(url)))  # 2048 characters, not 2049
-        pick = {"name": lambda v: sheepdog.check_board(v, "", "")[0], "home_url": lambda v: sheepdog.check_board("", v, "")[1], "cookie": lambda v: sheepdog.check_board("", "", v)[2]}
+        pick = {"name": lambda v: sheepdog.check_board(v, "", "", "")[0], "home_url": lambda v: sheepdog.check_board("", v, "", "")[1], "cookie": lambda v: sheepdog.check_board("", "", v, "")[2],
+                "canonical": lambda v: sheepdog.check_board("", "", "", v)[3]}
         for field, c in cases.items():
             for raw, want in c["ok"]:
                 self.assertEqual(pick[field](raw), want, (field, raw))
             for raw in c["bad"]:
                 with self.assertRaises(ValueError, msg=(field, raw)):
                     pick[field](raw)
-        self.assertEqual(sheepdog.check_board(None, None, None), ("", "", ""))  # nothing set
+        self.assertEqual(sheepdog.check_board(None, None, None, None), ("", "", "", ""))  # nothing set
 
     def test_name_and_home_link_are_in_the_pages_escaped(self):
         name, home = '<b>"x" & \'y\'</b>', 'http://127.0.0.1:8792/?a=1&b="2"'
@@ -1298,7 +1299,9 @@ class BoardsTest(unittest.TestCase):
 
     def test_serve_refuses_bad_board_settings(self):
         for args, env in ((["--name", "x{y"], {}), (["--home-url", "javascript:alert(1)"], {}), (["--cookie-name", "a b"], {}), ([], {"SHEEPDOG_NAME": "x}y"}),
-                          ([], {"SHEEPDOG_HOME_URL": "ftp://example.com/"}), ([], {"SHEEPDOG_COOKIE": "a;b"}), (["--name", "tab\there"], {"SHEEPDOG_NAME": "fine"})):
+                          ([], {"SHEEPDOG_HOME_URL": "ftp://example.com/"}), ([], {"SHEEPDOG_COOKIE": "a;b"}), (["--name", "tab\there"], {"SHEEPDOG_NAME": "fine"}),
+                          (["--home-url", "http://example.com:abc"], {}), (["--canonical-url", "localhost:8770"], {}), (["--canonical-url", "http://localhost:99999"], {}),
+                          ([], {"SHEEPDOG_CANONICAL_URL": "ftp://localhost/"}), (["--canonical-url", "http://%6Cocalhost:8770"], {"SHEEPDOG_CANONICAL_URL": "http://localhost:8770"})):
             with tempfile.TemporaryDirectory() as tmp:
                 db = os.path.join(tmp, "x.db")
                 cmd, env = self.serve_cmd("--db", db, *args, **env)
@@ -1329,6 +1332,103 @@ class BoardsTest(unittest.TestCase):
         port, page, cookie = run("--cookie-name", "from-flag", SHEEPDOG_COOKIE="from.env")
         self.assertTrue(cookie.startswith("from-flag="), cookie)
         self.assertIn("<title>sheepdog</title>", page)  # nothing set: the plain page
+
+
+class CanonicalTest(unittest.TestCase):
+    """--canonical-url: browsers share cookies across the ports of one host, so a board that signed a farmer in on 127.0.0.1 would hand its cookie to every page on 127.0.0.1;
+    it answers only at its canonical host and port, and sends everything else there before any sign-in or cookie."""
+
+    def start(self, canonical, token="tok"):
+        tmp = tempfile.TemporaryDirectory()
+        srv = sheepdog.make_server(os.path.join(tmp.name, "c.db"), "127.0.0.1", 0, token, canonical=canonical)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        for undo in (tmp.cleanup, srv.server_close, srv.shutdown):
+            self.addCleanup(undo)
+        return srv.server_address[1]
+
+    def ask(self, port, method, path, host=None, body=None, headers=None):
+        """one request to 127.0.0.1:port with the Host header of the test's choice (a real browser's comes from the address it was given)"""
+        c = http.client.HTTPConnection("127.0.0.1", port)
+        h = dict(headers or {})
+        if host is not None:
+            h["Host"] = host
+        c.request(method, path, body, h)
+        r = c.getresponse()
+        data = r.read()
+        c.close()
+        return r.status, data, r
+
+    def test_another_host_is_sent_to_the_canonical_one_before_anything_else(self):
+        port = self.start("http://localhost:8770/ignored/path?x=1")  # only its scheme, host and port count
+        auth = {"Authorization": "Bearer tok"}
+        for host in ("localhost:8770", "LOCALHOST:8770", " localhost:8770 "):  # the canonical host answers as always, however it is written
+            self.assertEqual(self.ask(port, "GET", "/", host, headers=auth)[0], 200, host)
+        st, _, r = self.ask(port, "GET", "/?token=tok", "localhost:8770")
+        self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie").startswith("board_token_%d=tok;" % port)), (302, "/", True))  # sign-in still works there
+        for host in ("127.0.0.1:%d" % port, "127.0.0.1", "localhost", "localhost:8771", "evil.example:8770", "localhost.:8770", "[::1]:8770", ""):
+            for path in ("/", "/?token=tok&x=a%20b", "/api/state?since=3", "/brand/icon-64.png", "/architecture", "/nope//x", "/signout"):
+                st, body, r = self.ask(port, "GET", path, host, headers=auth)  # even with a valid token in the header: no host, no answer
+                self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie"), body), (302, "http://localhost:8770" + path, None, b""), (host, path))
+                self.assertEqual(r.getheader("Cache-Control"), "no-store")
+            st, body, r = self.ask(port, "HEAD", "/?token=tok", host)
+            self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie"), body), (302, "http://localhost:8770/?token=tok", None, b""), host)
+            for method, path, data in (("POST", "/login", b"token=tok"), ("POST", "/api/task", b'{"key":"T1"}'), ("POST", "/api/hook", b"{}"), ("PUT", "/api/task", b"{}"), ("DELETE", "/", None)):
+                st, body, r = self.ask(port, method, path, host, data, dict(auth, **{"Content-Type": "application/x-www-form-urlencoded"}))
+                self.assertEqual((st, r.getheader("Set-Cookie"), r.getheader("Location")), (421, None, None), (host, method, path))
+                self.assertEqual(json.loads(body), {"error": "this board answers at http://localhost:8770"})
+        st, body, _ = self.ask(port, "POST", "/api/hook", "127.0.0.1", b"x" * 6000000, auth)  # a body the client is still sending is read and dropped, so the answer arrives, not a reset
+        self.assertEqual((st, json.loads(body)), (421, {"error": "this board answers at http://localhost:8770"}))
+        self.assertEqual(json.loads(self.ask(port, "GET", "/api/state", "localhost:8770", headers=auth)[1])["tasks"], [])  # nothing was stored by the refused requests
+
+    def test_a_request_target_that_is_not_a_path_goes_to_the_front_page(self):
+        port = self.start("http://localhost:8770")
+        for target in ("http://evil.example/x?y", "*"):
+            with socket.create_connection(("127.0.0.1", port), 5) as c:
+                c.sendall(("GET %s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nConnection: close\r\n\r\n" % (target, port)).encode())
+                head = b""
+                while b"\r\n\r\n" not in head:
+                    chunk = c.recv(4096)
+                    if not chunk:
+                        break
+                    head += chunk
+            self.assertTrue(head.startswith(b"HTTP/1.0 302") and b"\r\nLocation: http://localhost:8770/\r\n" in head, (target, head))
+        with socket.create_connection(("127.0.0.1", port), 5) as c:  # no Host header at all (HTTP/1.0): not the canonical host
+            c.sendall(b"GET /x HTTP/1.0\r\n\r\n")
+            self.assertIn(b"Location: http://localhost:8770/x\r\n", c.recv(4096))
+
+    def test_the_default_port_may_be_left_out(self):
+        for canonical, hosts, origin in (("http://localhost", ("localhost", "localhost:80"), "http://localhost"), ("https://Farm.Example.com:443/", ("farm.example.com", "farm.example.com:443"), "https://farm.example.com"),
+                                         ("http://[::1]:8770/", ("[::1]:8770",), "http://[::1]:8770"), ("http://localhost:8770", ("localhost:8770",), "http://localhost:8770")):
+            port = self.start(canonical)
+            for host in hosts:
+                self.assertEqual(self.ask(port, "GET", "/", host, headers={"Authorization": "Bearer tok"})[0], 200, (canonical, host))
+            st, _, r = self.ask(port, "GET", "/x", "127.0.0.1")
+            self.assertEqual((st, r.getheader("Location")), (302, origin + "/x"), canonical)
+        port = self.start("http://localhost:8770")
+        self.assertEqual(self.ask(port, "GET", "/x", "localhost")[0], 302)  # port 80 is not 8770
+        self.assertEqual(self.ask(port, "GET", "/x", "localhost:80")[0], 302)
+
+    def test_without_a_canonical_url_every_host_is_answered(self):
+        port = self.start("")
+        for host in ("127.0.0.1:%d" % port, "localhost:%d" % port, "anything.example", ""):
+            self.assertEqual(self.ask(port, "GET", "/", host, headers={"Authorization": "Bearer tok"})[0], 200, host)
+
+    def test_serve_takes_the_canonical_url_from_a_flag_or_the_environment_and_says_so(self):
+        for args, env in ((["--canonical-url", "http://localhost:8770"], {}), ([], {"SHEEPDOG_CANONICAL_URL": "http://localhost:8770"}),
+                          (["--canonical-url", "http://localhost:8770"], {"SHEEPDOG_CANONICAL_URL": "http://localhost:1"})):  # a flag beats the environment
+            tmp = tempfile.TemporaryDirectory()
+            self.addCleanup(tmp.cleanup)
+            e = {k: v for k, v in os.environ.items() if not k.startswith(("SHEEPDOG_", "BOARD_"))}
+            e.update(SHEEPDOG_TOKEN="a-token", **env)
+            p = subprocess.Popen([sys.executable, os.path.join(HERE, "sheepdog.py"), "serve", "--port", "0", "--db", os.path.join(tmp.name, "s.db")] + args, env=e, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, text=True)
+            for undo in (p.stdout.close, p.wait, p.terminate):
+                self.addCleanup(undo)
+            first = p.stdout.readline()
+            port = int(first.split("http://127.0.0.1:")[1].split()[0])
+            self.assertEqual(p.stdout.readline().strip(), "sheepdog: answering only at http://localhost:8770 (a request on another host name is sent there)")
+            st, _, r = self.ask(port, "GET", "/?token=a-token")  # opened by its 127.0.0.1 address: sent to the canonical one, no cookie
+            self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie")), (302, "http://localhost:8770/?token=a-token", None), (args, env))
 
 
 class RoutesTest(unittest.TestCase):

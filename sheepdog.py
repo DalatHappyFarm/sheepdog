@@ -476,7 +476,7 @@ BOARD_TPL, LOGIN_TPL = web("board.html"), web("login.html")
 
 
 _URL_RE = re.compile(r"(?i:https?)://(?:([A-Za-z0-9\-._:~!$&'()*+,;=@]*)@)?([^/?#@]*)(/[^?#]*)?(?:\?[^#]*)?(?:#(.*))?")  # scheme://[user@]host[:port][/path][?query][#fragment]
-_HOST_RE = re.compile(r"(?:\[([^\]%]*)\]|([A-Za-z0-9\-._~!$&'()*+,;=<>\]\"\u0080-\U0010ffff]+))(?::[0-9]*)?")  # a name, or an IPv6 address in brackets, then an optional :port
+_HOST_RE = re.compile(r"(?:\[([^\]%]*)\]|([A-Za-z0-9\-._~!$&'()*+,;=<>\]\"\u0080-\U0010ffff]+))(?::([0-9]*))?")  # a name, or an IPv6 address in brackets, then an optional :port
 
 
 def is_http_url(u):
@@ -495,16 +495,34 @@ def is_http_url(u):
         return False
 
 
-def check_board(name, home_url, cookie):
-    """the board's name, home URL and sign-in cookie name, trimmed and validated; "" means not set. ValueError says what is wrong."""
-    name, home_url, cookie = ((x or "").strip(" \t\r\n") for x in (name, home_url, cookie))
+def canon_of(url):
+    """(origin, the Host header values that mean the canonical host) of a canonical URL: scheme, host and port count, a path, a query or a user name in it do not.
+    None when it is not an http or https URL with a port in range."""
+    m = is_http_url(url) and _URL_RE.fullmatch(url)
+    host = m and _HOST_RE.fullmatch(m.group(2))
+    if not host:
+        return None
+    scheme = url[:url.index(":")].lower()
+    name = ("[%s]" % host.group(1) if host.group(1) is not None else host.group(2)).lower()
+    default = 80 if scheme == "http" else 443
+    port = int(host.group(3) or default)
+    if not 1 <= port <= 65535:
+        return None
+    return "%s://%s%s" % (scheme, name, "" if port == default else ":%d" % port), {"%s:%d" % (name, port)} | ({name} if port == default else set())  # a browser leaves the default port out of the Host header
+
+
+def check_board(name, home_url, cookie, canonical):
+    """the board's name, home URL, sign-in cookie name and canonical URL, trimmed and validated; "" means not set. ValueError says what is wrong."""
+    name, home_url, cookie, canonical = ((x or "").strip(" \t\r\n") for x in (name, home_url, cookie, canonical))
     if name and not re.fullmatch(r"[^\x00-\x1f\x7f-\x9f{}\ud800-\udfff]{1,64}", name):  # braces: the sign-in page is filled again per request
         raise ValueError("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
     if home_url and not is_http_url(home_url):
         raise ValueError("the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL")
     if cookie and not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", cookie):
         raise ValueError("the cookie name (--cookie-name or SHEEPDOG_COOKIE) must be 1 to 64 letters, digits, - . or _")
-    return name, home_url, cookie
+    if canonical and not canon_of(canonical):
+        raise ValueError("the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL")
+    return name, home_url, cookie, canonical
 
 
 def cookie_name(port):
@@ -1108,6 +1126,30 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def parse_request(self):
+        """--canonical-url comes first, before any sign-in or cookie: a request that did not arrive by the canonical host and port is sent there (302 for GET and HEAD, the same
+        path and query; 421 for any other method, since a client that posts to the wrong host is misconfigured, not following a link)."""
+        if not super().parse_request():
+            return False
+        c = self.server.canon
+        if not c or self.headers.get("Host", "").strip().lower() in c[1]:
+            return True
+        if self.command in ("GET", "HEAD"):
+            self.send(302, b"", "text/plain", [("Location", c[0] + (self.path if self.path.startswith("/") else "/"))])  # a request-target that is not a path goes to the front page
+        else:
+            self.drain(_int(self.headers.get("Content-Length")) or 0)
+            self.send(421, {"error": "this board answers at " + c[0]})
+        return False
+
+    def drain(self, n):
+        """read what the client is sending (up to a limit) and drop it, so it can read our answer instead of a reset."""
+        left = min(max(n, 0), 2 * HOOK_MAX)
+        while left > 0:
+            chunk = self.rfile.read(min(left, 1 << 16))
+            if not chunk:
+                break
+            left -= len(chunk)
+
     def bearer(self):
         """the main token in the Authorization header. The cookie does not count: a browser sends it with anything a page makes it load
         (a picture in a card, say), so a GET that changes state must not accept it."""
@@ -1248,12 +1290,7 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
             cap = HOOK_MAX if fn == self.r_hook else BODY_MAX
             if n > cap:
-                left = min(n, 2 * HOOK_MAX)  # drain what the client is sending so it can read the 413 instead of a reset
-                while left > 0:
-                    chunk = self.rfile.read(min(left, 1 << 16))
-                    if not chunk:
-                        break
-                    left -= len(chunk)
+                self.drain(n)  # so the client can read the 413 instead of a reset
                 return self.send(413, {"error": "too large"})
             d = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(d, dict):
@@ -1300,13 +1337,15 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    canon = None  # (origin, Host header values) of --canonical-url, see Handler.parse_request
+
     def server_close(self):  # closing the server closes its database
         super().server_close()
         if getattr(self, "db", None):
             self.db.close()
 
 
-def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None, name="", home_url="", cookie=None):
+def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None, name="", home_url="", cookie=None, canonical=""):
     srv = Server((host, port), Handler)
     srv.db = DB(db_path)
     srv.db.allow = list(allow or [])
@@ -1316,6 +1355,7 @@ def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, ho
     srv.fails = {}
     srv.page, srv.login = board_page(name, home_url), login_page(name)  # name and home URL as check_board left them
     srv.cookie = cookie or cookie_name(srv.server_address[1])  # the port it really got, also for port 0
+    srv.canon = canon_of(canonical) if canonical else None  # (origin, Host values): answer only there, see Handler.parse_request; None: any host
     return srv
 
 
@@ -1327,12 +1367,13 @@ def cmd_serve(a):
     if hook_token and hook_token == token:  # a hook-only token that equals the main token would let a hook-only session decide
         sys.exit("SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
     try:
-        name, home_url, cookie = check_board(a.name or os.environ.get("SHEEPDOG_NAME"), a.home_url or os.environ.get("SHEEPDOG_HOME_URL"), a.cookie_name or os.environ.get("SHEEPDOG_COOKIE"))
+        name, home_url, cookie, canonical = check_board(a.name or os.environ.get("SHEEPDOG_NAME"), a.home_url or os.environ.get("SHEEPDOG_HOME_URL"),
+                                                        a.cookie_name or os.environ.get("SHEEPDOG_COOKIE"), a.canonical_url or os.environ.get("SHEEPDOG_CANONICAL_URL"))
     except ValueError as e:
         sys.exit("sheepdog: %s" % e)
     dbp = a.db or env("SHEEPDOG_DB", "BOARD_DB") or data_db()
     allow = parse_allow(os.environ.get("SHEEPDOG_ALLOW"), a.allow)
-    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token, name, home_url, cookie)
+    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token, name, home_url, cookie, canonical)
     srv.db.prune()
     stop = threading.Event()
 
@@ -1345,6 +1386,8 @@ def cmd_serve(a):
 
     threading.Thread(target=hourly, daemon=True).start()
     print("sheepdog on http://%s:%d (db %s, auth %s)" % (a.host, srv.server_address[1], dbp, "off" if a.no_auth else "token"), flush=True)
+    if srv.canon:
+        print("sheepdog: answering only at %s (a request on another host name is sent there)" % srv.canon[0], flush=True)
     if srv.hook_token:
         print("sheepdog: a hook-only token is accepted on POST /api/hook", flush=True)
     try:
@@ -1485,7 +1528,7 @@ def main():
         cmd_hook()
         sys.exit(0)
     ap = argparse.ArgumentParser(description="sheepdog: tiny task board for AI agent workflows",
-                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE (server: see serve --help), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)" % os.pathsep)
+                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL (server: see serve --help), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)" % os.pathsep)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the server")
     s.add_argument("--db", help="database file (default: $SHEEPDOG_DB, else ~/.local/share/sheepdog/board.db)")
@@ -1497,6 +1540,7 @@ def main():
     s.add_argument("--name", help="the board's name, shown in the page title and the header (default: $SHEEPDOG_NAME)")
     s.add_argument("--home-url", metavar="URL", help='an "All boards" link in the header, an http or https URL (default: $SHEEPDOG_HOME_URL)')
     s.add_argument("--cookie-name", metavar="NAME", help="the sign-in cookie's name (default: $SHEEPDOG_COOKIE, else board_token_<port>: boards on one host must not share it)")
+    s.add_argument("--canonical-url", metavar="URL", help="the only URL the board answers at, an http or https URL; a request on another host name is sent there before any sign-in or cookie (default: $SHEEPDOG_CANONICAL_URL; none = any host)")
     t = sub.add_parser("task", help="create or update a task")
     t.add_argument("key")
     t.add_argument("--title")

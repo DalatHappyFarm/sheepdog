@@ -45,14 +45,14 @@ sheepdog serve --no-auth --db /tmp/board.db                # local dev only, no 
 
 Open `http://127.0.0.1:8787/?token=change-me` once; the token moves into an HttpOnly SameSite=Strict cookie (`board_token_8787`, see Several boards).
 API clients send `Authorization: Bearer <token>`.
-Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access), `--name NAME`, `--home-url URL` and `--cookie-name NAME` (see Several boards).
+Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access), `--name NAME`, `--home-url URL`, `--cookie-name NAME` and `--canonical-url URL` (see Several boards).
 Events older than 30 days and anything beyond 200k rows are pruned on start and hourly.
 The old `BOARD_TOKEN`, `BOARD_URL`, `BOARD_DB` and `BOARD_TOOL_EVENTS` names still work while the `SHEEPDOG_*` one is unset.
 
 ## Several boards
 
 One board per project is a normal setup: run one `sheepdog serve` per project, each with its own port, database, tokens and `--allow` folders.
-Three settings tell the boards apart; each is a flag with an environment variable (the flag wins), and none is needed for a single board.
+Four settings tell the boards apart and keep them apart; each is a flag with an environment variable (the flag wins), and none is needed for a single board.
 
 - `--name NAME` (`SHEEPDOG_NAME`) is the board's name.
   It shows in the browser tab (`NAME - sheepdog`) and in the header, in place of "sheepdog", and on the sign-in page.
@@ -65,6 +65,15 @@ Three settings tell the boards apart; each is a flag with an environment variabl
   A browser sends the cookies of a host to every port on it, so boards on one host that shared a name would sign each other out: the board you signed into last would replace the others' cookie.
   The port keeps the names apart; choose a name yourself only where two boards can share a port number, behind different proxies.
   Boards before this change used `board_token`; a board still accepts that cookie, for one release, so nobody has to sign in again at once.
+- `--canonical-url URL` (`SHEEPDOG_CANONICAL_URL`) is the one address the board answers at, for example `http://localhost:8770`.
+  An absolute `http` or `https` URL, checked like `--home-url`; only its scheme, host and port count (a path, a query or a user name in it are ignored), and the default port (80 or 443) may be left out of the `Host` header.
+  Before anything else, even before a sign-in, a request whose `Host` header is not that host and port is sent there.
+  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so `http://127.0.0.1:8770/?token=...` ends up signed in on `localhost`; any other method gets 421, with the address in the message, because a client that posts to the wrong host is set up wrong, not following a link.
+  Such a request sets no cookie.
+  Why: a browser sends the cookies of a host to every port on it, so a board signed in through `127.0.0.1` hands its cookie to every page the farmer opens on `127.0.0.1`, and a page there could use it.
+  Keep the boards on one host name (`localhost`, say) and what you do not trust, such as pages and previews that agents wrote, on another (`127.0.0.1`).
+  Clients of the board (`SHEEPDOG_URL`, the `url` of a hook route) must use the canonical address too: a request to another host name gets the 302 or the 421, not an answer.
+  Unset, the board answers on any host name, as before.
 
 A wrong value stops `sheepdog serve` before it opens the database.
 
