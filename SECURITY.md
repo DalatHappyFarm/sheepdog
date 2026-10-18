@@ -11,6 +11,7 @@ We aim to acknowledge a report within 7 days.
 
 - Token auth and the sign-in cookie (`internal/server`, `sheepdog.py`).
 - Hook ingest and the folder allowlist (`SHEEPDOG_ALLOW`).
+- Hook routing and its token files (`SHEEPDOG_ROUTES`; `internal/cli`, `sheepdog.py`).
 - Redaction of secrets and the rewriting of paths and names before storage.
 - The pages in `web/` (XSS, CSP, token handling).
 - The CLI (`task`, `agent`, `brief`, `wait`, `done`, `archive`, `hook`, `purge`, `scrub`).
@@ -31,6 +32,10 @@ We aim to acknowledge a report within 7 days.
   A browser sends the cookies of a host to every port on it, so boards on one host that shared a cookie name would replace each other's sign-in; with their own names each board reads only its own.
   The name before this change, `board_token`, is still read, for one release; it is compared with this board's token like any other, so another board's cookie never signs in.
 - The board's name (`--name`) and home URL (`--home-url`) are operator settings, checked at start (a short name with no control characters or braces; an absolute `http` or `https` URL) and HTML-escaped wherever a page shows them.
+- `sheepdog hook` can send a session's hooks to the board of its folder (`SHEEPDOG_ROUTES`, a JSON file of folder, URL and token file).
+  The token is read from the route's file on every hook and sent only to that route's URL, which must be `http` or `https`.
+  A token file that group or others can read is refused (the route counts as no route, silently), and a broken file means no routes; the command still exits 0 and prints nothing but a decision.
+  The routes file says where tokens are sent, so keep it private.
 - `GET /api/decisions/wait` claims decisions, so it accepts the main token in the `Authorization` header only; the sign-in cookie, which a browser sends with anything a page makes it load, is not enough.
 - Hooks are accepted only from the folders in `SHEEPDOG_ALLOW` when it is set; anything else is dropped before it is stored.
 - Secrets (tokens, passwords, keys, bearer headers) are redacted, and home, temp and root paths, the user name and the host name are rewritten, before anything is written to the database.

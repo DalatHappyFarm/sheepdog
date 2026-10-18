@@ -62,6 +62,9 @@ func ParseAllow(value string, extra []string) *Allowlist {
 	return a
 }
 
+// Under says whether path is base or inside it, by whole folders: /a/bc is not under /a/b.
+func Under(path, base string) bool { return under(path, base) }
+
 // Roots returns the real root paths.
 func (a *Allowlist) Roots() []string {
 	if a == nil {

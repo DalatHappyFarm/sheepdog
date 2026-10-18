@@ -402,13 +402,17 @@ func Hook(stdin io.Reader) {
 		return
 	}
 	b, _ := json.Marshal(store.ReduceHookFields(m))
-	req, err := http.NewRequest("POST", baseURL()+"/api/hook", bytes.NewReader(b))
+	base, tok := baseURL(), hookToken()
+	if u, t, ok := routeFor(str(m["cwd"])); ok { // the board of this folder, when SHEEPDOG_ROUTES names one for it
+		base, tok = u, t
+	}
+	req, err := http.NewRequest("POST", base+"/api/hook", bytes.NewReader(b))
 	if err != nil {
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if t := hookToken(); t != "" {
-		req.Header.Set("Authorization", "Bearer "+t)
+	if tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	resp, err := (&http.Client{Timeout: time.Second}).Do(req)
 	if err != nil {

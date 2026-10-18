@@ -199,6 +199,35 @@ Set `SHEEPDOG_TOOL_EVENTS=0` on the server to skip them.
 Tool output and file contents are never stored, except the last lines of a failed command (redacted).
 Bash commands keep the first 200 characters after redaction (tokens, passwords, Authorization headers, AWS keys, URL passwords).
 
+### One board per project: hook routes
+
+With one board per project, your own Claude sessions should report to the board of the project they run in.
+Point `SHEEPDOG_ROUTES` at a JSON file in the environment Claude runs in (for example the `env` block of `~/.claude/settings.json`), and `sheepdog hook` picks the board by the folder of the session:
+
+```json
+[
+  {"dir": "~/work/alpha", "url": "http://127.0.0.1:8770", "token_file": "~/farm/secrets/boards/alpha.token"},
+  {"dir": "~/work/beta", "url": "http://127.0.0.1:8771", "token_file": "~/farm/secrets/boards/beta.token"}
+]
+```
+
+```json
+{ "env": { "SHEEPDOG_ROUTES": "~/.config/sheepdog/routes.json" } }
+```
+
+- A hook goes to the route whose `dir` is the longest folder that holds the hook's folder: `~/work/alpha/app/src` goes to alpha, and `~/work/alphabet` goes to neither (folders match whole, so `/a/b` does not hold `/a/bc`).
+  `~` is expanded and symlinks are resolved on both sides, like the allowlist; `dir` and `token_file` must be absolute after that.
+- The token is read from the route's `token_file` on every hook, and sent as that board's `SHEEPDOG_TOKEN`: use the main token, so the session keeps getting decisions on its prompts.
+  The file must be readable by its owner only (`chmod 600`).
+  A route whose token file is missing, empty or readable by group or others counts as no route, silently, and a shorter route (or the fallback) may take the hook.
+- `url` must be an `http` or `https` address.
+- A hook that no route holds goes where it always went: `SHEEPDOG_URL` with `SHEEPDOG_TOKEN`, or with `SHEEPDOG_HOOK_TOKEN` when that is all there is.
+- A missing or broken routes file means no routes.
+  The command stays quick and silent and exits 0 in every case, even when the routed board is down (it does not fall back to another board then).
+- The routes file says where tokens are sent, so keep it as private as your settings.
+
+`sheepdog task`, `brief`, `wait` and the other commands do not use routes; they talk to `SHEEPDOG_URL`.
+
 ## How hooks map to the board
 
 An event links to a task when its `cwd` is inside a task worktree (longest prefix wins); there is no guessing by project name.

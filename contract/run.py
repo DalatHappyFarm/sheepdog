@@ -119,7 +119,7 @@ class Rec:
 
     # -- CLI
     def cli_env(self):
-        return dict(os.environ, SHEEPDOG_URL=self.srv.url, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", TZ="UTC", PWD="/work/cli")
+        return dict(os.environ, SHEEPDOG_URL=self.srv.url, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_ROUTES="", TZ="UTC", PWD="/work/cli")
 
     def cli(self, name, args, stdin=None):
         p = subprocess.run(self.cli_cmd + args, env=self.cli_env(), input=stdin, capture_output=True, text=True, timeout=60)
@@ -617,6 +617,79 @@ def boards_stage(cmd, tmp, cli_cmd):
     return r.http_steps
 
 
+def routes_stage(cmd, tmp, cli_cmd):
+    """SHEEPDOG_ROUTES: `sheepdog hook` posts to the board whose dir is the longest prefix of the session's folder (whole folders, ~ expanded), with that board's token; with no such
+    route it posts to SHEEPDOG_URL; a route whose token file others can read is no route; a broken or missing routes file is no routes at all; whatever happens the hook exits 0
+    and prints nothing but a decision. The folders are made up (/work/...): a folder under the temp dir would be rewritten before the board compares it with a card's."""
+    root = os.path.realpath(tmp) + "/routes"
+
+    def token_file(name, content, mode):
+        p = os.path.join(root, name)
+        os.makedirs(root, exist_ok=True)
+        with open(p, "w") as f:
+            f.write(content)
+        os.chmod(p, mode)
+        return p
+    toks = {"alpha": "token-alpha-0123456789", "inner": "token-inner-0123456789", "beta": "token-beta-0123456789", "default": TOKEN}
+    boards = {n: Server(cmd, os.path.join(tmp, "routes-%s.db" % n), token=t) for n, t in toks.items()}
+    r = Rec(boards["default"], cli_cmd, tmp)
+
+    def api(n, method, path, body=None):
+        c = http.client.HTTPConnection("127.0.0.1", boards[n].port, timeout=30)
+        c.request(method, path, json.dumps(body) if body is not None else None, {"Authorization": "Bearer " + toks[n], "Content-Type": "application/json"})
+        data = c.getresponse().read()
+        c.close()
+        return json.loads(data) if data else None
+    try:
+        routes = [{"dir": "/work/alpha", "url": boards["alpha"].url, "token_file": token_file("alpha.token", toks["alpha"] + "\n", 0o600)},
+                  {"dir": "~/alpha/inner", "url": boards["inner"].url + "/", "token_file": token_file("inner.token", toks["inner"], 0o600)},  # ~ is /work below
+                  {"dir": "/work/beta", "url": boards["beta"].url, "token_file": token_file("beta.token", toks["beta"], 0o400)},
+                  {"dir": "/work/beta/secret", "url": boards["default"].url, "token_file": token_file("open.token", toks["default"], 0o644)}]  # readable by others: no route, so beta's applies
+        routes_file = os.path.join(root, "routes.json")
+        with open(routes_file, "w") as f:
+            json.dump(routes, f)
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("SHEEPDOG_", "BOARD_"))}
+        env.update(HOME="/work", TZ="UTC", SHEEPDOG_URL=boards["default"].url, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_ROUTES=routes_file)  # where the hook goes when no route applies
+
+        def send(name, cwd, event="Notification", env=env, **extra):
+            payload = dict({"hook_event_name": event, "session_id": "s-" + name, "message": "marker-" + name, "prompt": "marker-" + name}, **extra)  # the marker is what the board stores of it
+            if cwd is not None:
+                payload["cwd"] = cwd
+            p = subprocess.run(cli_cmd + ["hook"], input=json.dumps(payload), env=env, capture_output=True, text=True, timeout=60)
+            went = sorted(n for n in boards if boards[n].p.poll() is None and "marker-" + name in json.dumps(api(n, "GET", "/api/state")["events"]))
+            r.http_steps.append({"step": r.name(name), "cwd": cwd, "event": event, "exit": p.returncode, "stdout": p.stdout, "stderr": p.stderr, "went_to": went})
+        send("alpha-subfolder", "/work/alpha/src")
+        send("alpha-itself", "/work/alpha")
+        send("the-longest-dir-wins", "/work/alpha/inner/deep/er")
+        send("alpha-is-not-a-prefix-of-alphabet", "/work/alphabet")
+        send("beta", "/work/beta/x")
+        send("a-token-file-others-can-read-is-no-route", "/work/beta/secret/x")
+        send("elsewhere", "/elsewhere")
+        send("the-root-folder", "/")
+        send("no-folder-at-all", None)
+        send("relative-folder", "work/alpha")
+        api("alpha", "POST", "/api/task", {"key": "R1", "title": "routed card", "status": "review"})  # a card waits on alpha for this folder, and the farmer has answered it
+        api("alpha", "POST", "/api/task/R1/brief", {"brief": "## R1\ngo?", "cwd": "/work/alpha", "options": [{"id": "go", "label": "Go ahead"}]})
+        api("alpha", "POST", "/api/task/R1/decision", {"action": "option", "option": "go"})
+        send("a-prompt-from-elsewhere-gets-nothing", "/elsewhere", event="UserPromptSubmit")
+        send("a-prompt-gets-the-decision-of-its-board", "/work/alpha/src", event="UserPromptSubmit")
+        boards["inner"].stop()  # a routed board that is down: the hook stays quiet and does not fall back to another board
+        send("a-routed-board-that-is-down", "/work/alpha/inner/x")
+        for name, raw in (("broken-routes-file", "{not json"), ("empty-routes-file", ""), ("no-routes", "[]")):
+            with open(routes_file, "w") as f:
+                f.write(raw)
+            send(name, "/work/alpha/src")
+        os.remove(routes_file)
+        send("missing-routes-file", "/work/alpha/src")
+        with open(routes_file, "w") as f:
+            json.dump(routes, f)
+        send("routes-unset", "/work/alpha/src", env=dict(env, SHEEPDOG_ROUTES=""))
+    finally:
+        for b in boards.values():
+            b.stop()
+    return r.http_steps
+
+
 PRIVACY_ENV = {"HOME": "/Users/jdoe", "USER": "jdoe", "LOGNAME": "jdoe", "SHEEPDOG_HOSTNAME": "jdoes-mbp.local", "TMPDIR": "/private/var/folders/xy/abc123/T/",
                "SHEEPDOG_ALLOW": "/Users/jdoe/dev/alpha"}
 LEAKS = ("jdoe", "jdoes-mbp", "/Users/", "/home/", "/private/var/folders", "var/folders", "/tmp/", "abc123")
@@ -710,11 +783,11 @@ def run_all(cmd, cli_cmd, tmp):
     alw, d4 = allow_stage(cmd, tmp, cli_cmd)
     prv, d5 = privacy_stage(cmd, tmp, cli_cmd)
     hkt, d6 = hook_token_stage(cmd, tmp, cli_cmd)
-    brd = boards_stage(cmd, tmp, cli_cmd)
+    brd, rts = boards_stage(cmd, tmp, cli_cmd), routes_stage(cmd, tmp, cli_cmd)
     if (int(time.time()) + LOCAL_OFF) // 86400 != day0:
         sys.exit("the local date changed during the run (standup depends on it); run again")
     return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv, "hook-token.json": hkt,
-            "boards.json": brd}, diffs + d2 + d3 + d4 + d5 + d6
+            "boards.json": brd, "routes.json": rts}, diffs + d2 + d3 + d4 + d5 + d6
 
 
 # ---------------------------------------------------------------- compare

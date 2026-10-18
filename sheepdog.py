@@ -19,6 +19,7 @@ import os
 import re
 import select
 import sqlite3
+import stat
 import sys
 import threading
 import time
@@ -1383,17 +1384,57 @@ def reduce_hook(p, cut=True):
     return out
 
 
+def read_token(path):
+    """the token in a file; "" for a file that is not a plain file only its owner can read (a token that others can read is not a secret)."""
+    with open(path, "rb") as f:
+        st = os.fstat(f.fileno())
+        return "" if not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077 else f.read(4096).decode("utf-8", "replace").strip()
+
+
+def hook_route(cwd):
+    """SHEEPDOG_ROUTES names a JSON file, [{"dir": "/abs/path", "url": "http://127.0.0.1:8770", "token_file": "/abs/token"}, ...]. A hook from cwd goes to the route
+    whose dir is the longest prefix of cwd (folder boundaries; ~ expanded, symlinks resolved, like the allowlist): returns (url, token), else None. A route whose
+    token file is missing, empty or readable by group or others counts as no route; a broken file is no routes at all. Never raises."""
+    try:
+        path = os.path.expanduser(os.environ.get("SHEEPDOG_ROUTES") or "")
+        if not path or not isinstance(cwd, str) or not cwd.startswith("/"):
+            return None
+        with open(path, encoding="utf-8") as f:
+            routes = json.loads(f.read(1 << 20))
+        real, hits = os.path.realpath(cwd), []
+        for r in routes:
+            try:
+                d, url, tf = (os.path.expanduser(r[k]) for k in ("dir", "url", "token_file"))
+                if d.startswith("/") and tf.startswith("/") and is_http_url(url):
+                    d = os.path.realpath(d)
+                    if under(real, d):
+                        hits.append((len(d), url.rstrip("/"), tf))
+            except (KeyError, TypeError, ValueError, AttributeError):  # an entry that is not an object, lacks a field, or holds a NUL
+                pass
+        for _n, url, tf in sorted(hits, key=lambda h: -h[0]):  # the longest dir first; a tie keeps file order
+            try:
+                tok = read_token(tf)
+            except (OSError, ValueError):
+                continue
+            if tok:
+                return url, tok
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def cmd_hook():
     """Never raises, never blocks Claude for more than ~1 s. Prints (valid hook JSON) only when the server hands back board decisions
     for this folder on a UserPromptSubmit; ponytail: if the print fails after the server claimed them, they show as delivered but are lost."""
     try:
         p = reduce_hook(json.loads(sys.stdin.read(4_000_000)), cut=False)  # the server skips what it ignores (ordinary PreToolUse, SHEEPDOG_TOOL_EVENTS=0)
-        url = env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/") + "/api/hook"
+        url = env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/")
         h = {"Content-Type": "application/json"}
         tok = env("SHEEPDOG_TOKEN", "BOARD_TOKEN") or os.environ.get("SHEEPDOG_HOOK_TOKEN")  # the main token when set (a normal session keeps getting decisions on its prompts), else the hook-only one: a spawned session holds only that
+        url, tok = hook_route(p.get("cwd")) or (url, tok)  # the board of the folder, when SHEEPDOG_ROUTES names one for it
         if tok:
             h["Authorization"] = "Bearer " + tok
-        resp = urllib.request.urlopen(urllib.request.Request(url, json.dumps(p).encode(), h), timeout=1).read()
+        resp = urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps(p).encode(), h), timeout=1).read()
         if resp:  # the server's reply is empty, or exactly the hook JSON
             sys.stdout.write(resp.decode("utf-8", "replace"))
             sys.stdout.flush()
@@ -1432,7 +1473,7 @@ def main():
         cmd_hook()
         sys.exit(0)
     ap = argparse.ArgumentParser(description="sheepdog: tiny task board for AI agent workflows",
-                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE (server: see serve --help; the old BOARD_* names still work)" % os.pathsep)
+                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE (server: see serve --help), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)" % os.pathsep)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the server")
     s.add_argument("--db", help="database file (default: $SHEEPDOG_DB, else ~/.local/share/sheepdog/board.db)")

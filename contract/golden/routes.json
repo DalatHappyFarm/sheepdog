@@ -1,0 +1,198 @@
+[
+ {
+  "cwd": "/work/alpha/src",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "001-alpha-subfolder",
+  "went_to": [
+   "alpha"
+  ]
+ },
+ {
+  "cwd": "/work/alpha",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "002-alpha-itself",
+  "went_to": [
+   "alpha"
+  ]
+ },
+ {
+  "cwd": "/work/alpha/inner/deep/er",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "003-the-longest-dir-wins",
+  "went_to": [
+   "inner"
+  ]
+ },
+ {
+  "cwd": "/work/alphabet",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "004-alpha-is-not-a-prefix-of-alphabet",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "/work/beta/x",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "005-beta",
+  "went_to": [
+   "beta"
+  ]
+ },
+ {
+  "cwd": "/work/beta/secret/x",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "006-a-token-file-others-can-read-is-no-route",
+  "went_to": [
+   "beta"
+  ]
+ },
+ {
+  "cwd": "/elsewhere",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "007-elsewhere",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "/",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "008-the-root-folder",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": null,
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "009-no-folder-at-all",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "work/alpha",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "010-relative-folder",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "/elsewhere",
+  "event": "UserPromptSubmit",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "011-a-prompt-from-elsewhere-gets-nothing",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "/work/alpha/src",
+  "event": "UserPromptSubmit",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"UserPromptSubmit\", \"additionalContext\": \"Board decisions waiting for you:\\n\\nBOARD DECISION #1 R1: Go ahead\\n(ack: sheepdog.py done 1)\"}}",
+  "step": "012-a-prompt-gets-the-decision-of-its-board",
+  "went_to": [
+   "alpha"
+  ]
+ },
+ {
+  "cwd": "/work/alpha/inner/x",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "013-a-routed-board-that-is-down",
+  "went_to": []
+ },
+ {
+  "cwd": "/work/alpha/src",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "014-broken-routes-file",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "/work/alpha/src",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "015-empty-routes-file",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "/work/alpha/src",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "016-no-routes",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "/work/alpha/src",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "017-missing-routes-file",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "/work/alpha/src",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "018-routes-unset",
+  "went_to": [
+   "default"
+  ]
+ }
+]

@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -266,5 +267,99 @@ func TestCookieNameIsChosenAndOldNameSignsIn(t *testing.T) {
 		if resp.StatusCode != 401 {
 			t.Errorf("hook with cookie %s: %d, want 401", c, resp.StatusCode)
 		}
+	}
+}
+
+func TestHookRoutesPostToTheBoardOfTheFolder(t *testing.T) {
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	t.Setenv("HOME", root)
+	boards := map[string]*board{}
+	for _, n := range []string{"a", "inner", "b", "home", "default"} {
+		boards[n] = startBoard(t, "tok-"+n, server.Board{})
+	}
+	mk := func(rel string) string {
+		p := filepath.Join(root, rel)
+		if err := os.MkdirAll(p, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	tokenFile := func(name, content string, mode os.FileMode) string {
+		p := filepath.Join(root, name)
+		os.WriteFile(p, []byte(content), mode)
+		os.Chmod(p, mode)
+		return p
+	}
+	a, inner, b := mk("work/a"), mk("work/a/inner"), mk("work/b")
+	mk("work/ab")
+	mk("elsewhere")
+	mk("proj")
+	os.Symlink(a, filepath.Join(root, "link"))
+	secret := mk("work/b/secret")
+	route := func(dir string, to *board, tokFile string) map[string]any {
+		return map[string]any{"dir": dir, "url": to.ts.URL, "token_file": tokFile}
+	}
+	routes := []any{
+		route(a, boards["a"], tokenFile("a.token", boards["a"].tok+"\n", 0o600)),
+		route(inner, boards["inner"], tokenFile("inner.token", boards["inner"].tok, 0o600)),
+		route(b, boards["b"], tokenFile("b.token", boards["b"].tok, 0o600)),
+		route(secret, boards["default"], tokenFile("secret.token", boards["default"].tok, 0o644)), // readable by others: no route, so work/b's applies
+		route("~/proj", boards["home"], tokenFile("home.token", boards["home"].tok, 0o600)),
+	}
+	rawRoutes, _ := json.Marshal(routes)
+	routesFile := filepath.Join(root, "routes.json")
+	os.WriteFile(routesFile, rawRoutes, 0o644)
+	def := boards["default"]
+	t.Setenv("SHEEPDOG_ROUTES", routesFile)
+	t.Setenv("SHEEPDOG_URL", def.ts.URL) // where hooks go when no route applies
+	t.Setenv("SHEEPDOG_TOKEN", def.tok)
+	t.Setenv("SHEEPDOG_HOOK_TOKEN", "")
+	t.Setenv("BOARD_URL", "")
+	t.Setenv("BOARD_TOKEN", "")
+	n := 0
+	send := func(cwd string) string {
+		n++
+		marker := fmt.Sprintf("marker-%d", n)
+		out := hookViaCLI(t, fmt.Sprintf(`{"hook_event_name":"Notification","session_id":"s","cwd":%q,"message":%q}`, cwd, marker))
+		if out != "" {
+			t.Errorf("the hook printed %q", out)
+		}
+		return marker
+	}
+	where := func(marker string) string {
+		var got []string
+		for name, bd := range boards {
+			if bd.has(marker) {
+				got = append(got, name)
+			}
+		}
+		return strings.Join(got, ",")
+	}
+	for _, c := range []struct{ cwd, board string }{
+		{filepath.Join(a, "src"), "a"}, {a, "a"}, {filepath.Join(inner, "deep"), "inner"}, // the longest dir wins
+		{filepath.Join(root, "work", "ab"), "default"},                  // /work/a is not a prefix of /work/ab
+		{filepath.Join(b, "x"), "b"}, {filepath.Join(secret, "x"), "b"}, // an open token file: the route is dropped, the shorter one applies
+		{filepath.Join(root, "link", "src"), "a"},  // through a symlink
+		{filepath.Join(root, "proj", "x"), "home"}, // ~ in the routes file
+		{filepath.Join(root, "elsewhere"), "default"}, {"/", "default"},
+	} {
+		if got := where(send(c.cwd)); got != c.board {
+			t.Errorf("a hook from %s went to %q, want %q", strings.TrimPrefix(c.cwd, root), got, c.board)
+		}
+	}
+	for name, raw := range map[string]string{"a broken routes file": "{not json", "an empty one": "", "no routes": "[]"} { // the hook still reaches the default board, quietly
+		os.WriteFile(routesFile, []byte(raw), 0o644)
+		if got := where(send(filepath.Join(a, "src"))); got != "default" {
+			t.Errorf("%s: a hook went to %q, want default", name, got)
+		}
+	}
+	os.Remove(routesFile) // a missing file
+	if got := where(send(filepath.Join(a, "src"))); got != "default" {
+		t.Errorf("a missing routes file: a hook went to %q, want default", got)
+	}
+	os.WriteFile(routesFile, rawRoutes, 0o644)
+	t.Setenv("SHEEPDOG_ROUTES", "") // and with the variable unset it is the old behaviour
+	if got := where(send(filepath.Join(a, "src"))); got != "default" {
+		t.Errorf("SHEEPDOG_ROUTES unset: a hook went to %q, want default", got)
 	}
 }
