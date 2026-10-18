@@ -27,6 +27,10 @@
    ["HTTP://Farm.Example.com", "HTTP://Farm.Example.com"],
    ["http://[::1]:8792/", "http://[::1]:8792/"],
    ["  http://127.0.0.1:8792  ", "http://127.0.0.1:8792"],
+   ["http://u:p@example.com:8080/a?b=%zz#f%41", "http://u:p@example.com:8080/a?b=%zz#f%41"],
+   ["http://example.com:/", "http://example.com:/"],
+   ["http://caf\u00e9.example/", "http://caf\u00e9.example/"],
+   ["http://[::ffff:1.2.3.4]/", "http://[::ffff:1.2.3.4]/"],
    ["", ""]
   ],
   "bad": [
@@ -43,7 +47,24 @@
    "http://example.com/\u0000",
    "mailto:a@example.com",
    "data:text/html,x",
-   "https:"
+   "https:",
+   "http://example.com:abc",
+   "http://example.com:80a/",
+   "http://%41.com",
+   "http://u%41@example.com/",
+   "http://caf%C3%A9.example/",
+   "http://[fe80::1%25en0]/",
+   "http://evil.com\\@example.com",
+   "http://example.com\\x/",
+   "http://exa^mple.com/",
+   "http://exa|mple.com/",
+   "http://us^er@example.com/",
+   "http://a:b:80/",
+   "http://[::1/",
+   "http://[1.2.3.4]/",
+   "http://[x]/",
+   "http://example.com/%zz",
+   "http://example.com/a#%zz"
   ]
  },
  "cookie": {

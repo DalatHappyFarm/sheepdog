@@ -14,6 +14,7 @@ import argparse
 import contextlib
 import hmac
 import html
+import ipaddress
 import json
 import os
 import re
@@ -474,11 +475,22 @@ BASE_CSS = web("base.css")  # the board's own tokens and base type, shared by th
 BOARD_TPL, LOGIN_TPL = web("board.html"), web("login.html")
 
 
+_URL_RE = re.compile(r"(?i:https?)://(?:([A-Za-z0-9\-._:~!$&'()*+,;=@]*)@)?([^/?#@]*)(/[^?#]*)?(?:\?[^#]*)?(?:#(.*))?")  # scheme://[user@]host[:port][/path][?query][#fragment]
+_HOST_RE = re.compile(r"(?:\[([^\]%]*)\]|([A-Za-z0-9\-._~!$&'()*+,;=<>\]\"\u0080-\U0010ffff]+))(?::[0-9]*)?")  # a name, or an IPv6 address in brackets, then an optional :port
+
+
 def is_http_url(u):
-    """an absolute http or https URL with a host, at most 2048 characters, no spaces or control characters."""
+    """an absolute http or https URL with a host, at most 2048 characters, no spaces or control characters. The part before the path is held to what Go's url.Parse takes
+    (user and host characters, a port of digits, an IPv6 address in brackets) and may have no %: a % can hide a character from a check, and a \\ is a / to a browser.
+    The Go server's IsHTTPURL accepts exactly the same URLs; contract/board-cases.json holds the cases both read."""
+    if len(u) > 2048 or re.search(r"[\x00-\x20\x7f]", u):
+        return False
+    m = _URL_RE.fullmatch(u)
+    host = m and _HOST_RE.fullmatch(m.group(2))
+    if not host or re.search(r"%(?![0-9A-Fa-f]{2})", (m.group(3) or "") + "#" + (m.group(4) or "")):  # a bad %-escape in the path or fragment (the query is not checked, like Go's)
+        return False
     try:
-        s = urllib.parse.urlsplit(u)
-        return s.scheme in ("http", "https") and bool(s.hostname) and len(u) <= 2048 and not re.search(r"[\x00-\x20\x7f]", u)
+        return host.group(1) is None or isinstance(ipaddress.ip_address(host.group(1)), ipaddress.IPv6Address)
     except ValueError:
         return False
 
