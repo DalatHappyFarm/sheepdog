@@ -125,7 +125,7 @@ func TestBoardNameAndHomeLinkAreInThePagesEscaped(t *testing.T) {
 	escName, escHome := "&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;", "http://127.0.0.1:8792/?a=1&amp;b=&quot;2&quot;"
 	b := startBoard(t, "tok-1", server.Board{Name: name, HomeURL: home})
 	_, page, _ := b.get("/", b.bearer())
-	for _, want := range []string{"<title>" + escName + " - sheepdog</title>", `<div class="col2"><span>` + escName + `</span><a href="` + escHome + `">All boards</a></div>`} {
+	for _, want := range []string{"<title>" + escName + " - sheepdog</title>", `<div class="col2"><span>` + escName + `</span><div class=hl><a href="` + escHome + `">All boards</a><a href=/signout>Sign out</a></div></div>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the board page lacks %s", want)
 		}
@@ -140,8 +140,13 @@ func TestBoardNameAndHomeLinkAreInThePagesEscaped(t *testing.T) {
 	}
 	html := map[string]string{"Accept": "text/html"}
 	_, login, _ := b.get("/", html)
-	if !strings.Contains(login, "<title>"+escName+" - sheepdog - sign in</title>") || !strings.Contains(login, "<span>"+escName+"</span>") || strings.Contains(login, "All boards") {
-		t.Errorf("the sign-in page names the board (and has no link): %s", login[:300])
+	if !strings.Contains(login, "<title>"+escName+" - sheepdog - sign in</title>") || !strings.Contains(login, "<span>"+escName+"</span>") || !strings.Contains(login, `<a class=btn href="`+escHome+`">`) || strings.Contains(login, `href="`+home) {
+		t.Errorf("the sign-in page names the board and sends the farmer to the farm map, the address escaped: %s", login[:300])
+	}
+	for _, ph := range []string{"{{TITLE}}", "{{BOARD}}", "{{SIGNIN}}", "{{HOME_URL}}", "{{THEME_JS}}", "{{ERR}}"} {
+		if strings.Contains(login, ph) {
+			t.Errorf("%s was left in the sign-in page", ph)
+		}
 	}
 	req, _ := http.NewRequest("POST", b.ts.URL+"/login", strings.NewReader("token=wrong"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -151,8 +156,8 @@ func TestBoardNameAndHomeLinkAreInThePagesEscaped(t *testing.T) {
 	}
 	wrong, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
-	if resp.StatusCode != 401 || !strings.Contains(string(wrong), "Wrong token") || !strings.Contains(string(wrong), "<title>"+escName+" - sheepdog - sign in</title>") {
-		t.Errorf("the wrong-token page: %d", resp.StatusCode)
+	if resp.StatusCode != 401 || !strings.Contains(string(wrong), "open it from the farm map") || !strings.Contains(string(wrong), "<title>"+escName+" - sheepdog - sign in</title>") {
+		t.Errorf("the wrong-token page of a farm board (no form, so no wrong-token line): %d", resp.StatusCode)
 	}
 	// nothing set: the plain pages, as before
 	p := startBoard(t, "tok-2", server.Board{})
@@ -169,6 +174,124 @@ func TestBoardNameAndHomeLinkAreInThePagesEscaped(t *testing.T) {
 	_, typical, _ := typ.get("/", typ.bearer())
 	if len(typical) >= 90*1000 {
 		t.Errorf("a named board's page is %d bytes", len(typical))
+	}
+}
+
+func TestFarmSignInPageIsInPlainWords(t *testing.T) {
+	html := map[string]string{"Accept": "text/html"}
+	farm := startBoard(t, "tok-1", server.Board{Name: "alpha", HomeURL: "http://localhost:8792/boards"})
+	_, page, _ := farm.get("/", html)
+	for _, want := range []string{"To see this board, open it from the farm map.", `<a class=btn href="http://localhost:8792/boards">Open the farm map</a>`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the farm board's sign-in page lacks %q", want)
+		}
+	}
+	for _, jargon := range []string{"SHEEPDOG_TOKEN", "token", "Token", ".token", "<input", "<button", "binary"} { // no jargon, and no form to fill in
+		if strings.Contains(page, jargon) {
+			t.Errorf("the farm board's sign-in page says %q", jargon)
+		}
+	}
+	// a board with no home URL is standalone: the token form stays, and so does what it says about the token
+	alone := startBoard(t, "tok-2", server.Board{Name: "alpha"})
+	_, form, _ := alone.get("/", html)
+	for _, want := range []string{"<label for=t>Access token</label>", "<input id=t name=token", "SHEEPDOG_TOKEN", "<button>Sign in</button>"} {
+		if !strings.Contains(form, want) {
+			t.Errorf("the standalone sign-in page lacks %q", want)
+		}
+	}
+	if strings.Contains(form, "farm map") || strings.Contains(form, "btn") {
+		t.Error("the standalone sign-in page must not talk about a farm")
+	}
+	// a farm board has no token form, yet the API still takes a form post: the wrong token is 401, the right one signs in
+	form2 := func(tok string) (int, string) {
+		req, _ := http.NewRequest("POST", farm.ts.URL+"/login", strings.NewReader("token="+tok))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		resp, err := (&http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode, resp.Header.Get("Set-Cookie")
+	}
+	if st, c := form2("wrong"); st != 401 || c != "" {
+		t.Errorf("a wrong token: %d %q", st, c)
+	}
+	if st, c := form2("tok-1"); st != 303 || !strings.HasPrefix(c, "board_token_") {
+		t.Errorf("the right token: %d %q", st, c)
+	}
+}
+
+func TestSignOutClearsTheCookie(t *testing.T) {
+	farm := startBoard(t, "tok-1", server.Board{Name: "alpha", HomeURL: "http://localhost:8792/"})
+	cookie := server.CookieName(farm.ts.Listener.Addr().(*net.TCPAddr).Port)
+	browser := func() *http.Client {
+		jar, _ := cookiejar.New(nil)
+		return &http.Client{Jar: jar}
+	}
+	status := func(c *http.Client) int {
+		resp, err := c.Get(farm.ts.URL + "/api/state")
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	c := browser()
+	resp, err := c.Get(farm.ts.URL + "/?token=tok-1") // sign in; the 302 sets the cookie
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if status(c) != 200 {
+		t.Fatal("not signed in")
+	}
+	resp, err = c.Get(farm.ts.URL + "/signout") // the link in the header
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if status(c) != 401 {
+		t.Error("signing out left the browser signed in")
+	}
+	// what the answer says: a redirect to the front page, and both names cleared (the old name still signs in, so it must go too)
+	st, body, h := farm.get("/signout", nil) // no token needed
+	want := []string{cookie + "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0", "board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"}
+	if st != 302 || h.Get("Location") != "/" || body != "" || strings.Join(h.Values("Set-Cookie"), "|") != strings.Join(want, "|") {
+		t.Errorf("GET /signout: %d %q %q %q", st, h.Get("Location"), h.Values("Set-Cookie"), body)
+	}
+	// the board that still names its cookie board_token clears it once
+	old := startBoard(t, "tok-2", server.Board{Cookie: "board_token"})
+	if _, _, h := old.get("/signout", nil); len(h.Values("Set-Cookie")) != 1 || !strings.HasPrefix(h.Get("Set-Cookie"), "board_token=;") {
+		t.Errorf("a board with the old cookie name: %q", h.Values("Set-Cookie"))
+	}
+	// a POST is not a sign-out
+	if st, _, h := farm.ask("POST", "/signout", farm.ts.Listener.Addr().String(), "", farm.bearer()); st != 404 || len(h.Values("Set-Cookie")) != 0 {
+		t.Errorf("POST /signout: %d %q", st, h.Values("Set-Cookie"))
+	}
+	// the link: on a board a farm runs, next to All boards, when there is a token to forget
+	_, page, _ := farm.get("/", farm.bearer())
+	if !strings.Contains(page, `<div class=hl><a href="http://localhost:8792/">All boards</a><a href=/signout>Sign out</a></div>`) {
+		t.Error("the farm board has no sign-out link under its name")
+	}
+	db, err := store.Open(filepath.Join(t.TempDir(), "n.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	ts := httptest.NewServer(server.New(db, nil, server.Board{HomeURL: "http://localhost:8792/"})) // no token: nothing to sign out of
+	t.Cleanup(ts.Close)
+	resp, err = http.Get(ts.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	noAuth, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if !strings.Contains(string(noAuth), `<div class=hl><a href="http://localhost:8792/">All boards</a></div>`) || strings.Contains(string(noAuth), "signout") {
+		t.Error("a board with no token has no sign-out link")
+	}
+	plain := startBoard(t, "tok-3", server.Board{Name: "alpha"}) // no home URL: the header is what it was, and a standalone board has no link either
+	if _, page, _ := plain.get("/", plain.bearer()); strings.Contains(page, "signout") || strings.Contains(page, "class=hl") {
+		t.Error("a board with no home URL must keep its plain header")
 	}
 }
 

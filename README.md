@@ -58,8 +58,13 @@ Four settings tell the boards apart and keep them apart; each is a flag with an 
   It shows in the browser tab (`NAME - sheepdog`) and in the header, in place of "sheepdog", and on the sign-in page.
   1 to 64 characters, with no control characters and no `{` or `}`; it is HTML-escaped wherever it is shown.
   Unset, the pages look as they always did.
-- `--home-url URL` (`SHEEPDOG_HOME_URL`) adds an "All boards" link under the name, for the page that lists your boards (the farm map).
+- `--home-url URL` (`SHEEPDOG_HOME_URL`) says the board is one a farm runs, and where the farm map is: the page that lists your boards.
   An absolute `http` or `https` URL; anything else is refused at start.
+  It adds an "All boards" link under the name, with a "Sign out" link beside it when the board asks for a token.
+  A farmer opens such a board from the farm map, which signs them in, so its sign-in page says so in plain words ("To see this board, open it from the farm map.") with a button to the map, and has no token form and no talk of tokens.
+  `/?token=...` and `POST /login` still work, for the farm map and for scripts.
+  A board with no home URL is a standalone one and keeps the token form.
+  "Sign out" links to `GET /signout`, which needs no token, clears this board's sign-in cookie (and `board_token`, the name from before boards had their own, which still signs in, so leaving it would make signing out do nothing) and goes to the front page.
 - `--cookie-name NAME` (`SHEEPDOG_COOKIE`) is the name of the sign-in cookie: 1 to 64 letters, digits, `-`, `.` or `_`.
   The default is `board_token_<port>`, for example `board_token_8770`.
   A browser sends the cookies of a host to every port on it, so boards on one host that shared a name would sign each other out: the board you signed into last would replace the others' cookie.
@@ -68,7 +73,8 @@ Four settings tell the boards apart and keep them apart; each is a flag with an 
 - `--canonical-url URL` (`SHEEPDOG_CANONICAL_URL`) is the one address the board answers at, for example `http://localhost:8770`.
   An absolute `http` or `https` URL, checked like `--home-url`; only its scheme, host and port count (a path, a query or a user name in it are ignored), and the default port (80 or 443) may be left out of the `Host` header.
   Before anything else, even before a sign-in, a request whose `Host` header is not that host and port is sent there.
-  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so `http://127.0.0.1:8770/?token=...` ends up signed in on `localhost`; any other method gets 421, with the address in the message, because a client that posts to the wrong host is set up wrong, not following a link.
+  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so an old bookmark such as `http://127.0.0.1:8770/?token=...` still lands on the board, signed in on `localhost` (a link on a page of another site does not sign anyone in: the cookie is `SameSite=Strict`).
+  Any other method gets 421, with the address in the message, because a client that posts to the wrong host is set up wrong, not following a link.
   Such a request sets no cookie.
   Why: a browser sends the cookies of a host to every port on it, so a board signed in through `127.0.0.1` hands its cookie to every page the farmer opens on `127.0.0.1`, and a page there could use it.
   Keep the boards on one host name (`localhost`, say) and what you do not trust, such as pages and previews that agents wrote, on another (`127.0.0.1`).

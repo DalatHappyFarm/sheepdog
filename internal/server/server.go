@@ -53,6 +53,7 @@ var routes = []route{
 	{"POST", `/api/archive`, "archive", "hide a task from the board", nil},
 	{"GET", `/brand/(?P<name>[^/]+)`, "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in page uses them)", nil},
 	{"POST", `/login`, "login", "token form, sets the cookie", nil},
+	{"GET", `/signout`, "signout", "clears this board's sign-in cookie and goes to the front page; no token needed", nil},
 }
 
 type hookEvent struct{ name, doc string }
@@ -168,17 +169,23 @@ func New(db *store.DB, token *string, b Board) *Server {
 	if s.cookie == "" {
 		s.cookie = "board_token"
 	}
-	title, brand, home := "sheepdog", "sheepdog", ""
+	title, brand, home, signin := "sheepdog", "sheepdog", "", sheepdog.LoginFormHTML
 	if b.Name != "" {
 		brand = pyEscaper.Replace(b.Name)
 		title = brand + " - sheepdog"
 	}
-	if b.HomeURL != "" {
-		home = `<a href="` + pyEscaper.Replace(b.HomeURL) + `">All boards</a>`
+	if b.HomeURL != "" { // a board a farm runs: the farmer opens it from the farm map, so the sign-in page sends them there instead of asking for a token
+		url := pyEscaper.Replace(b.HomeURL)
+		home = `<div class=hl><a href="` + url + `">All boards</a>`
+		if token != nil {
+			home += `<a href=/signout>Sign out</a>`
+		}
+		home += `</div>`
+		signin = strings.NewReplacer("{{HOME_URL}}", url).Replace(sheepdog.LoginFarmHTML)
 	}
 	r := strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{BASE_CSS}}", sheepdog.BaseCSS, "{{TITLE}}", title, "{{BOARD}}", brand, "{{HOME}}", home)
 	s.board = []byte(r.Replace(sheepdog.BoardHTML))
-	s.login = strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{TITLE}}", title, "{{BOARD}}", brand).Replace(sheepdog.LoginHTML)
+	s.login = strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{TITLE}}", title, "{{BOARD}}", brand, "{{SIGNIN}}", signin).Replace(sheepdog.LoginHTML)
 	s.arch = strings.ReplaceAll(sheepdog.ArchHTML, "\n", "")
 	return s
 }
@@ -268,7 +275,7 @@ func (q *req) send(code int, body any, ctype string, extra ...[2]string) {
 	h["Cache-Control"] = []string{"no-store"}
 	h["X-Content-Type-Options"] = []string{"nosniff"}
 	for _, e := range extra {
-		h[e[0]] = []string{e[1]}
+		h[e[0]] = append(h[e[0]], e[1]) // a header may come twice (two Set-Cookie)
 	}
 	q.w.WriteHeader(code)
 	q.w.Write(b)
@@ -404,6 +411,10 @@ func (q *req) get() {
 		q.brand(pyUnquote(path[7:]))
 		return
 	}
+	if path == "/signout" {
+		q.signout()
+		return
+	}
 	if !q.authed() {
 		if path == "/" && strings.Contains(q.r.Header.Get("Accept"), "text/html") {
 			q.send(200, strings.Replace(s.login, "{{ERR}}", "", 1), "text/html")
@@ -457,6 +468,20 @@ func (q *req) get() {
 	case "wait":
 		q.wait()
 	}
+}
+
+// signout clears this board's sign-in cookie, and the name from before boards had their own (it still signs in, so leaving it would make signing out do nothing), then goes
+// to the front page. No token is needed: clearing a cookie is harmless.
+func (q *req) signout() {
+	names := []string{q.s.cookie}
+	if q.s.cookie != "board_token" {
+		names = append(names, "board_token")
+	}
+	extra := [][2]string{{"Location", "/"}}
+	for _, n := range names {
+		extra = append(extra, [2]string{"Set-Cookie", n + "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
+	}
+	q.send(302, []byte{}, "text/plain", extra...)
 }
 
 func isDigits(s string) bool {

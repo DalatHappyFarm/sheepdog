@@ -12,6 +12,10 @@ var (
 	BoardHTML string
 	//go:embed web/login.html
 	LoginHTML string
+	//go:embed web/login-form.html
+	LoginFormHTML string
+	//go:embed web/login-farm.html
+	LoginFarmHTML string
 	//go:embed web/arch.html
 	ArchHTML string
 	//go:embed web/arch-diagram.html

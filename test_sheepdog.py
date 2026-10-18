@@ -1210,7 +1210,7 @@ class BoardsTest(unittest.TestCase):
         auth = {"Authorization": "Bearer tok"}
         _, page, _ = self.get(port, "/", auth)
         self.assertIn("<title>%s - sheepdog</title>" % esc_name, page)
-        self.assertIn('<div class="col2"><span>%s</span><a href="%s">All boards</a></div>' % (esc_name, esc_home), page)
+        self.assertIn('<div class="col2"><span>%s</span><div class=hl><a href="%s">All boards</a><a href=/signout>Sign out</a></div></div>' % (esc_name, esc_home), page)
         self.assertNotIn('<b>"x"', page)  # escaped, never raw
         self.assertNotIn('href="' + home, page)
         for ph in ("{{TITLE}}", "{{BOARD}}", "{{HOME}}", "{{THEME_JS}}", "{{BASE_CSS}}"):
@@ -1219,13 +1219,16 @@ class BoardsTest(unittest.TestCase):
         _, login, _ = self.get(port, "/", html_)
         self.assertIn("<title>%s - sheepdog - sign in</title>" % esc_name, login)
         self.assertIn("<span>%s</span>" % esc_name, login)
-        self.assertNotIn("All boards", login)  # the sign-in page names the board; the link is for the board itself
+        self.assertIn('<a class=btn href="%s">' % esc_home, login)  # the sign-in page names the board and sends the farmer to the farm map, the address escaped
+        self.assertNotIn('href="' + home, login)
+        for ph in ("{{TITLE}}", "{{BOARD}}", "{{SIGNIN}}", "{{HOME_URL}}", "{{THEME_JS}}", "{{ERR}}"):
+            self.assertNotIn(ph, login)
         c = http.client.HTTPConnection("127.0.0.1", port)
         c.request("POST", "/login", b"token=wrong", {"Content-Type": "application/x-www-form-urlencoded"})
         r = c.getresponse()
         wrong = r.read().decode()
         self.assertEqual(r.status, 401)
-        self.assertIn("Wrong token", wrong)
+        self.assertIn("open it from the farm map", wrong)  # a farm board has no form, so no wrong-token line
         self.assertIn("<title>%s - sheepdog - sign in</title>" % esc_name, wrong)
         # nothing set: the plain pages, as before
         _, port = self.start()
@@ -1240,6 +1243,57 @@ class BoardsTest(unittest.TestCase):
         # the budget holds for a typical named board with a link, not only for the plain page
         _, port = self.start(name="so-tay-vuon", home_url="http://127.0.0.1:8792/")
         self.assertLess(len(self.get(port, "/", auth)[1].encode()), 90 * 1000)
+
+    def test_farm_sign_in_page_is_in_plain_words(self):
+        html_ = {"Accept": "text/html"}
+        _, port = self.start(name="alpha", home_url="http://localhost:8792/boards")
+        _, page, _ = self.get(port, "/", html_)
+        self.assertIn("To see this board, open it from the farm map.", page)
+        self.assertIn('<a class=btn href="http://localhost:8792/boards">Open the farm map</a>', page)
+        for jargon in ("SHEEPDOG_TOKEN", "token", "Token", ".token", "<input", "<button", "binary"):  # no jargon, and no form to fill in
+            self.assertNotIn(jargon, page)
+        _, port = self.start(name="alpha")  # no home URL: standalone, the token form stays
+        _, form, _ = self.get(port, "/", html_)
+        for want in ("<label for=t>Access token</label>", "<input id=t name=token", "SHEEPDOG_TOKEN", "<button>Sign in</button>"):
+            self.assertIn(want, form)
+        self.assertNotIn("farm map", form)
+        self.assertNotIn("btn", form)
+        _, port = self.start("tok-1", name="alpha", home_url="http://localhost:8792/boards")  # no form on the page, yet a form post still works: wrong is 401, right signs in
+        for tok, want in (("wrong", 401), ("tok-1", 303)):
+            c = http.client.HTTPConnection("127.0.0.1", port)
+            c.request("POST", "/login", ("token=" + tok).encode(), {"Content-Type": "application/x-www-form-urlencoded"})
+            r = c.getresponse()
+            r.read()
+            self.assertEqual((r.status, bool(r.getheader("Set-Cookie"))), (want, want == 303))
+
+    def test_sign_out_clears_the_cookie(self):
+        farm, port = self.start("tok-1", name="alpha", home_url="http://localhost:8792/")
+        jar = http.cookiejar.CookieJar()
+        op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+        self.sign_in(op, port, "tok-1")
+        self.assertEqual(self.status(op, port), 200)
+        page = op.open(urllib.request.Request("http://127.0.0.1:%d/signout" % port, headers={"Accept": "text/html"})).read().decode()  # the link in the header: the 302 clears the cookie, the sign-in page answers
+        self.assertIn("open it from the farm map", page)
+        self.assertEqual(self.status(op, port), 401)
+        st, body, r = self.get(port, "/signout")  # no token needed; a redirect to the front page, both names cleared (the old one still signs in)
+        self.assertEqual((st, r.getheader("Location"), body), (302, "/", ""))
+        self.assertEqual(r.getheader("Set-Cookie"), "board_token_%d=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0, board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" % port)
+        _, old_port = self.start("tok-2", cookie="board_token")  # a board that still names its cookie board_token clears it once
+        self.assertEqual(self.get(old_port, "/signout")[2].getheader("Set-Cookie"), "board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0")
+        c = http.client.HTTPConnection("127.0.0.1", port)  # a POST is not a sign-out
+        c.request("POST", "/signout", b"{}", {"Authorization": "Bearer tok-1"})
+        r = c.getresponse()
+        r.read()
+        self.assertEqual((r.status, r.getheader("Set-Cookie")), (404, None))
+        auth = {"Authorization": "Bearer tok-1"}  # the link: on a board a farm runs, next to All boards, when there is a token to forget
+        self.assertIn('<div class=hl><a href="http://localhost:8792/">All boards</a><a href=/signout>Sign out</a></div>', self.get(port, "/", auth)[1])
+        no_auth = sheepdog.board_page("alpha", "http://localhost:8792/")  # no token: nothing to sign out of
+        self.assertIn('<div class=hl><a href="http://localhost:8792/">All boards</a></div>', no_auth)
+        self.assertNotIn("signout", no_auth)
+        _, port = self.start("tok-3", name="alpha")  # no home URL: the plain header, no link
+        _, page, _ = self.get(port, "/", {"Authorization": "Bearer tok-3"})
+        self.assertNotIn("signout", page)
+        self.assertNotIn("class=hl", page)
 
     def sign_in(self, opener, port, token):
         opener.open("http://127.0.0.1:%d/?token=%s" % (port, token)).read()  # the 302 sets the cookie, the redirect target answers

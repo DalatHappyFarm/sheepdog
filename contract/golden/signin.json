@@ -1,0 +1,243 @@
+[
+ {
+  "body": {
+   "bytes": 3329,
+   "sha256": "79f77e6156ff8870d397cb37e0ae194b0134b7fb95365225928ff90f2be7f2ef"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "001-farm-sign-in-page"
+ },
+ {
+  "jargon": [],
+  "link": "http://127.0.0.1:8792/?a=1&amp;b=2",
+  "says": "To see this board, open it from the farm map.",
+  "step": "002-farm-sign-in-page-says",
+  "title": "so-tay-vuon - sheepdog - sign in",
+  "token_form": false
+ },
+ {
+  "body": {
+   "bytes": 3329,
+   "sha256": "79f77e6156ff8870d397cb37e0ae194b0134b7fb95365225928ff90f2be7f2ef"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /login",
+  "status": 401,
+  "step": "003-farm-wrong-token-form-post"
+ },
+ {
+  "jargon": [],
+  "link": "http://127.0.0.1:8792/?a=1&amp;b=2",
+  "says": "To see this board, open it from the farm map.",
+  "step": "004-farm-wrong-token-page-says",
+  "title": "so-tay-vuon - sheepdog - sign in",
+  "token_form": false
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "/",
+   "Set-Cookie": "board_token_<port>=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /login",
+  "status": 303,
+  "step": "005-farm-right-token-form-post-signs-in"
+ },
+ {
+  "body": {
+   "bytes": 89718,
+   "sha256": "1c209806e5618e698b0619e171fdf524d0814e68b3dfcd16ec3fce506f136cf9"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "006-farm-board-page"
+ },
+ {
+  "header": "<div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout>Sign out</a></div>",
+  "step": "007-farm-board-header"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "/",
+   "Set-Cookie": "board_token_<port>=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0, board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /signout",
+  "status": 302,
+  "step": "008-farm-signout-without-a-cookie"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "/",
+   "Set-Cookie": "board_token_<port>=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0, board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /signout",
+  "status": 302,
+  "step": "009-farm-signout-with-the-cookie"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "/",
+   "Set-Cookie": "board_token_<port>=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0, board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /signout?x=1",
+  "status": 302,
+  "step": "010-farm-signout-with-a-query"
+ },
+ {
+  "body": {
+   "error": "not found"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /signout",
+  "status": 404,
+  "step": "011-farm-signout-is-not-a-post"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /signout",
+  "status": 401,
+  "step": "012-farm-signout-is-not-a-post-without-a-token"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/standup?off=0",
+  "status": 401,
+  "step": "013-farm-cookie-after-signout-is-empty"
+ },
+ {
+  "body": {
+   "bytes": 3144,
+   "sha256": "63fc0731d24f62807716e56eaaf455d18aee2460809a80ee10d048de4c5f9e4c"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "014-alone-sign-in-page"
+ },
+ {
+  "jargon": [
+   "SHEEPDOG_TOKEN",
+   "token",
+   ".token"
+  ],
+  "link": null,
+  "says": null,
+  "step": "015-alone-sign-in-page-says",
+  "title": "alpha - sheepdog - sign in",
+  "token_form": true
+ },
+ {
+  "body": {
+   "bytes": 89598,
+   "sha256": "e272b98f1184455ee32a2b798fcdf5930a2482689898c21a2bf763050a8afa69"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "016-alone-board-page"
+ },
+ {
+  "header": "",
+  "step": "017-alone-board-header"
+ },
+ {
+  "body": {
+   "bytes": 89665,
+   "sha256": "aa890652fbb79673bf44ce82c9cc9090f99381bff12718df94545e6b2c7e2cf4"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "018-no-token-board-page"
+ },
+ {
+  "header": "<div class=hl><a href=\"http://127.0.0.1:8792/\">All boards</a></div>",
+  "step": "019-no-token-board-header"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "/",
+   "Set-Cookie": "board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /signout",
+  "status": 302,
+  "step": "020-old-cookie-name-signout-clears-it-once"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "/",
+   "Set-Cookie": "farm.one-1=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0, board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /signout",
+  "status": 302,
+  "step": "021-chosen-cookie-name-signout-clears-both"
+ }
+]

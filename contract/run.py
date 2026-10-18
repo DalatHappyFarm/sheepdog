@@ -761,6 +761,57 @@ def routes_stage(cmd, tmp, cli_cmd):
     return r.http_steps
 
 
+def signin_stage(cmd, tmp, cli_cmd):
+    """a board a farm runs (it has a home URL) is opened from the farm map: its sign-in page says so in plain words and links to the map, with no token form and no jargon, and its header has a
+    Sign out link next to All boards (when it asks for a token). GET /signout needs no token, clears this board's sign-in cookie and the old name (which still signs in) and goes to the front
+    page. A board with no home URL keeps the token form and has no link."""
+    r = Rec(None, cli_cmd, tmp)
+    started = []
+    form, html_ = {"Content-Type": "application/x-www-form-urlencoded"}, {"Accept": "text/html"}
+    signed = urllib.parse.quote(TOKEN)
+
+    def start(name, **kw):
+        srv = Server(cmd, os.path.join(tmp, "signin-%s.db" % name), **kw)
+        started.append(srv)
+        r.srv = srv
+        return srv
+
+    def says(page):
+        """what a person reads on the sign-in page, and whether it has a form or jargon"""
+        text = page.decode()
+        link, lead = re.search(r'<a class=btn href="([^"]*)"', text), re.search(r"<p class=lead>(.*?)</p>", text)
+        return {"title": re.search(r"<title>(.*?)</title>", text).group(1), "says": lead and lead.group(1), "link": link and link.group(1),
+                "token_form": "<input" in text and "name=token" in text, "jargon": [w for w in ("SHEEPDOG_TOKEN", "token", "Token", ".token") if w in text]}
+
+    def header(page):
+        return re.search(r'<div class="col2"><span>.*?</span>(.*?)</div></div>\n<nav', page.decode()).group(1)  # what sits under the name: nothing, or the links
+    try:
+        start("farm", args=["--name", "so-tay-vuon", "--home-url", "http://127.0.0.1:8792/?a=1&b=2"])
+        r.note("farm-sign-in-page-says", **says(r.get("farm-sign-in-page", "/", auth=False, hdr=html_)[1]))
+        r.note("farm-wrong-token-page-says", **says(r.post("farm-wrong-token-form-post", "/login", b"token=wrong", auth=False, hdr=dict(form, **html_))[1]))
+        r.post("farm-right-token-form-post-signs-in", "/login", ("token=" + signed).encode(), auth=False, hdr=form)
+        r.note("farm-board-header", header=header(r.get("farm-board-page", "/")[1]))
+        r.get("farm-signout-without-a-cookie", "/signout", auth=False)
+        r.get("farm-signout-with-the-cookie", "/signout", auth=False, hdr={"Cookie": r.cookie + "=" + signed})
+        r.get("farm-signout-with-a-query", "/signout?x=1", auth=False)
+        r.post("farm-signout-is-not-a-post", "/signout", {})
+        r.post("farm-signout-is-not-a-post-without-a-token", "/signout", {}, auth=False)
+        r.get("farm-cookie-after-signout-is-empty", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "="})
+        start("alone", args=["--name", "alpha"])
+        r.note("alone-sign-in-page-says", **says(r.get("alone-sign-in-page", "/", auth=False, hdr=html_)[1]))
+        r.note("alone-board-header", header=header(r.get("alone-board-page", "/")[1]))
+        start("noauth", no_auth=True, args=["--name", "gamma", "--home-url", "http://127.0.0.1:8792/"])
+        r.note("no-token-board-header", header=header(r.get("no-token-board-page", "/", auth=False)[1]))
+        start("oldname", args=["--cookie-name", "board_token", "--home-url", "http://127.0.0.1:8792/"])
+        r.get("old-cookie-name-signout-clears-it-once", "/signout", auth=False)
+        start("chosen", args=["--cookie-name", "farm.one-1", "--home-url", "http://127.0.0.1:8792/"])
+        r.get("chosen-cookie-name-signout-clears-both", "/signout", auth=False)
+    finally:
+        for srv in started:
+            srv.stop()
+    return r.http_steps
+
+
 PRIVACY_ENV = {"HOME": "/Users/jdoe", "USER": "jdoe", "LOGNAME": "jdoe", "SHEEPDOG_HOSTNAME": "jdoes-mbp.local", "TMPDIR": "/private/var/folders/xy/abc123/T/",
                "SHEEPDOG_ALLOW": "/Users/jdoe/dev/alpha"}
 LEAKS = ("jdoe", "jdoes-mbp", "/Users/", "/home/", "/private/var/folders", "var/folders", "/tmp/", "abc123")
@@ -854,11 +905,11 @@ def run_all(cmd, cli_cmd, tmp):
     alw, d4 = allow_stage(cmd, tmp, cli_cmd)
     prv, d5 = privacy_stage(cmd, tmp, cli_cmd)
     hkt, d6 = hook_token_stage(cmd, tmp, cli_cmd)
-    brd, rts, cnl = boards_stage(cmd, tmp, cli_cmd), routes_stage(cmd, tmp, cli_cmd), canonical_stage(cmd, tmp, cli_cmd)
+    brd, rts, cnl, sgn = boards_stage(cmd, tmp, cli_cmd), routes_stage(cmd, tmp, cli_cmd), canonical_stage(cmd, tmp, cli_cmd), signin_stage(cmd, tmp, cli_cmd)
     if (int(time.time()) + LOCAL_OFF) // 86400 != day0:
         sys.exit("the local date changed during the run (standup depends on it); run again")
     return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv, "hook-token.json": hkt,
-            "boards.json": brd, "routes.json": rts, "canonical.json": cnl}, diffs + d2 + d3 + d4 + d5 + d6
+            "boards.json": brd, "routes.json": rts, "canonical.json": cnl, "signin.json": sgn}, diffs + d2 + d3 + d4 + d5 + d6
 
 
 # ---------------------------------------------------------------- compare

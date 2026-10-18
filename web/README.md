@@ -12,7 +12,9 @@ Files are used byte for byte: a trailing newline counts, so do not let an editor
 | File | Used by | Served as |
 | --- | --- | --- |
 | `board.html` | `GET /` | the board page, filled with `THEME_JS`, `BASE_CSS`, `TITLE`, `BOARD` and `HOME` |
-| `login.html` | `GET /` without a session (when the client accepts `text/html`), `POST /login` with a wrong token (401) | the sign-in page, filled with `THEME_JS`, `TITLE` and `BOARD`, then `ERR` per request |
+| `login.html` | `GET /` without a session (when the client accepts `text/html`), `POST /login` with a wrong token (401) | the sign-in page, filled with `THEME_JS`, `TITLE`, `BOARD` and `SIGNIN`, then `ERR` per request |
+| `login-form.html` | the `SIGNIN` placeholder of `login.html` on a board with no home URL | the token form (and the one place `ERR` is), inserted verbatim |
+| `login-farm.html` | the `SIGNIN` placeholder of `login.html` on a board with a home URL (a board a farm runs) | the plain-words sign-in for a farmer, filled with `HOME_URL`: it sends them to the farm map and has no form |
 | `arch.html` | `GET /architecture` | the architecture page, filled per request |
 | `arch-diagram.html` | the `DIAGRAM` placeholder of `arch.html` | an SVG fragment, inserted verbatim |
 | `base.css` | the `BASE_CSS` placeholder of `board.html` and `arch.html` | the board's colour tokens and base type, inserted verbatim |
@@ -46,8 +48,10 @@ Go's `html.EscapeString` writes `&#34;` and `&#39;` for the last two, so use a c
 | `DIAGRAM` | `arch.html` | the content of `arch-diagram.html` | none |
 | `TITLE` | `board.html`, `login.html` | the page title: `sheepdog`, or `NAME - sheepdog` when the board has a name (`--name`); `login.html` writes ` - sign in` after it | NAME HTML-escaped |
 | `BOARD` | `board.html`, `login.html` | the text next to the logo: `sheepdog`, or the board's NAME | NAME HTML-escaped |
-| `HOME` | `board.html` | the empty string, or `<a href="URL">All boards</a>` when the board has a home URL (`--home-url`), under the name in the header | URL HTML-escaped |
-| `ERR` | `login.html` (per request) | the empty string for the sign-in page, `<p class=err>Wrong token</p>` for the 401 after a wrong token | none |
+| `HOME` | `board.html` | the empty string, or `<div class=hl><a href="URL">All boards</a><a href=/signout>Sign out</a></div>` when the board has a home URL (`--home-url`), under the name in the header; the Sign out link is left out of a board that asks for no token (`--no-auth`) | URL HTML-escaped |
+| `SIGNIN` | `login.html` | the content of `login-form.html`, or the content of `login-farm.html` (with its `HOME_URL` filled) when the board has a home URL | none (it is made of the two files) |
+| `HOME_URL` | `login-farm.html` | the board's home URL, in the button that sends the farmer to the farm map | URL HTML-escaped |
+| `ERR` | `login-form.html`, so `login.html` on a board with no home URL (per request) | the empty string for the sign-in page, `<p class=err>Wrong token</p>` for the 401 after a wrong token; a board with a home URL has no `ERR` (its page has no form) | none |
 | `NUMBERS` | `arch.html` (per request) | one `<li>TEXT</li>` per line of the Numbers list, in the order below, nothing between them | each TEXT HTML-escaped |
 | `ROUTES` | `arch.html` (per request) | one `<tr><td>METHOD</td><td><code>PATH</code></td><td>DOC</td></tr>` per route, in route table order, nothing between rows | PATH and DOC HTML-escaped |
 | `TABLES` | `arch.html` (per request) | one `<tr><td><code>NAME</code></td><td>COLUMNS</td></tr>` per table of the open database, ordered by table name, `sqlite_*` tables left out | COLUMNS HTML-escaped; NAME is a plain identifier |
@@ -56,7 +60,8 @@ Go's `html.EscapeString` writes `&#34;` and `&#39;` for the last two, so use a c
 Details that decide the bytes:
 
 - The three board values come from `--name` and `--home-url` (or `SHEEPDOG_NAME` and `SHEEPDOG_HOME_URL`), after the server has trimmed and checked them (the name: 1 to 64 characters, no control characters, no `{` or `}`; the URL: absolute http or https), and are fixed for the life of the server, so both servers fill the pages once at start.
-  With neither set, `TITLE` and `BOARD` are `sheepdog` and `HOME` is empty: the plain pages, the ones `contract/baseline-pages/` holds.
+  With neither set, `TITLE` and `BOARD` are `sheepdog`, `HOME` is empty and `SIGNIN` is the token form: the plain pages, the ones `contract/baseline-pages/` holds.
+  A home URL also turns the sign-in page into the farm one (`SIGNIN` is `login-farm.html`) and adds the links in `HOME`; `login-farm.html` carries its own `<style>`, so the plain sign-in page keeps its bytes.
   A name with braces is refused because the sign-in page is filled again per request (`ERR`): a `{{ERR}}` inside a name would be taken for the placeholder.
 - The board page's script keeps the title the server wrote (`document.title`) and puts the count of waiting tasks in front of it (`(2) NAME - sheepdog`).
 

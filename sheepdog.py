@@ -446,6 +446,7 @@ ROUTES = [
     ("POST", r"/api/archive", "archive", "hide a task from the board"),
     ("GET", r"/brand/(?P<name>[^/]+)", "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in page uses them)"),
     ("POST", r"/login", "login", "token form, sets the cookie"),
+    ("GET", r"/signout", "signout", "clears this board's sign-in cookie and goes to the front page; no token needed"),
 ]
 HOOK_EVENTS = {  # the hook events DB.ingest handles; a test keeps this in step with the code
     "SessionStart": "logged", "SessionEnd": "logged", "Stop": "turn finished, logged", "Notification": "logged",
@@ -472,7 +473,7 @@ THEME_JS = web("theme.js")  # the stored System/Light/Dark choice, applied befor
 ARCH_DIAGRAM = web("arch-diagram.html")
 ARCH_TPL = web("arch.html").replace("\n", "")  # arch.html: its newlines are formatting only, not part of the page
 BASE_CSS = web("base.css")  # the board's own tokens and base type, shared by the board and architecture pages
-BOARD_TPL, LOGIN_TPL = web("board.html"), web("login.html")
+BOARD_TPL, LOGIN_TPL, LOGIN_FORM_TPL, LOGIN_FARM_TPL = web("board.html"), web("login.html"), web("login-form.html"), web("login-farm.html")
 
 
 _URL_RE = re.compile(r"(?i:https?)://(?:([A-Za-z0-9\-._:~!$&'()*+,;=@]*)@)?([^/?#@]*)(/[^?#]*)?(?:\?[^#]*)?(?:#(.*))?")  # scheme://[user@]host[:port][/path][?query][#fragment]
@@ -530,18 +531,21 @@ def cookie_name(port):
     return "board_token_%d" % port
 
 
-def brand(name="", home_url=""):
+def brand(name="", home_url="", signout=False):
     """TITLE, BOARD and HOME of web/board.html and web/login.html (web/README.md). With no name and no home URL they are the plain sheepdog pages."""
     e = lambda s: html.escape(s, quote=True)
-    return {"TITLE": e(name) + " - sheepdog" if name else "sheepdog", "BOARD": e(name) if name else "sheepdog", "HOME": '<a href="%s">All boards</a>' % e(home_url) if home_url else ""}
+    home = '<div class=hl><a href="%s">All boards</a>%s</div>' % (e(home_url), "<a href=/signout>Sign out</a>" if signout else "") if home_url else ""
+    return {"TITLE": e(name) + " - sheepdog" if name else "sheepdog", "BOARD": e(name) if name else "sheepdog", "HOME": home}
 
 
-def board_page(name="", home_url=""):
-    return fill(BOARD_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, **brand(name, home_url))
+def board_page(name="", home_url="", signout=False):
+    return fill(BOARD_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, **brand(name, home_url, signout))
 
 
-def login_page(name=""):  # still holds {{ERR}}: "" or the wrong-token line
-    return fill(LOGIN_TPL, THEME_JS=THEME_JS, **brand(name))
+def login_page(name="", home_url=""):  # still holds {{ERR}} (not on a farm board's page): "" or the wrong-token line
+    """a board a farm runs (it has a home URL) is opened from the farm map, so its page sends the farmer there instead of asking for a token."""
+    signin = fill(LOGIN_FARM_TPL, HOME_URL=html.escape(home_url, quote=True)) if home_url else LOGIN_FORM_TPL
+    return fill(LOGIN_TPL, THEME_JS=THEME_JS, SIGNIN=signin, **brand(name))
 
 
 BRAND = {"icon-126.png", "icon-64.png", "favicon-32.png", "hero.png"}
@@ -1193,6 +1197,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(302, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(self.server.cookie, tok))])
         if u.path.startswith("/brand/"):
             return self.r_brand(qs, name=urllib.parse.unquote(u.path[7:]))
+        if u.path == "/signout":
+            return self.r_signout(qs)
         if not self.authed():
             if u.path == "/" and "text/html" in self.headers.get("Accept", ""):
                 return self.send(200, self.server.login.replace("{{ERR}}", "").encode(), "text/html")
@@ -1225,6 +1231,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
+
+    def r_signout(self, qs):
+        """clears this board's sign-in cookie, and the name from before boards had their own (it still signs in, so leaving it would make signing out do nothing), then goes to
+        the front page. No token is needed: clearing a cookie is harmless."""
+        names = [self.server.cookie] + ([] if self.server.cookie == "board_token" else ["board_token"])
+        self.send(302, b"", "text/plain", [("Location", "/")] + [("Set-Cookie", "%s=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" % n) for n in names])
 
     def r_arch(self, qs):
         self.send(200, arch_page(self.server.db, self.server.page).encode(), "text/html")
@@ -1353,7 +1365,7 @@ def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, ho
     srv.token = token
     srv.hook_token = hook_token  # a second token, accepted on POST /api/hook only (None: off)
     srv.fails = {}
-    srv.page, srv.login = board_page(name, home_url), login_page(name)  # name and home URL as check_board left them
+    srv.page, srv.login = board_page(name, home_url, token is not None), login_page(name, home_url)  # name and home URL as check_board left them
     srv.cookie = cookie or cookie_name(srv.server_address[1])  # the port it really got, also for port 0
     srv.canon = canon_of(canonical) if canonical else None  # (origin, Host values): answer only there, see Handler.parse_request; None: any host
     return srv

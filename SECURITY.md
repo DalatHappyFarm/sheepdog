@@ -31,6 +31,9 @@ We aim to acknowledge a report within 7 days.
 - The sign-in cookie is `HttpOnly` and `SameSite=Strict`, and it is named for its instance: `board_token_<port>` (the port the server listens on), or the name given with `--cookie-name` / `SHEEPDOG_COOKIE`.
   A browser sends the cookies of a host to every port on it, so boards on one host that shared a cookie name would replace each other's sign-in; with their own names each board reads only its own.
   The name before this change, `board_token`, is still read, for one release; it is compared with this board's token like any other, so another board's cookie never signs in.
+- `GET /signout` clears the board's sign-in cookie (and the old name `board_token`, which still signs in) and goes to the front page; it needs no token.
+  A page that makes the browser load it can only sign the farmer out of that board (they open it again from the farm map), never in.
+  A board with a home URL (one a farm runs) has a sign-in page with no token form, so nothing there asks a farmer to type or paste a token; `/?token=` and `POST /login` behave as before.
 - The board's name (`--name`), home URL (`--home-url`) and canonical URL (`--canonical-url`) are operator settings, checked at start (a short name with no control characters or braces; absolute `http` or `https` URLs) and HTML-escaped wherever a page shows them.
   Both servers accept exactly the same URLs, and a URL with a non-numeric port, a `%` or a `\` before its path (`http://%41.com`, `http://evil.com\@example.com`, where a browser sees host `evil.com`) is refused.
 - With `--canonical-url` a board answers only at that host and port.

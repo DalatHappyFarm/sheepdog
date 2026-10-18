@@ -13,7 +13,4 @@ input,button{font:inherit;height:36px}input{padding:0 8px;border:1px solid var(-
 button{border:0;border-radius:6px;background:var(--br);color:var(--inv);font-weight:500;cursor:pointer}button:hover{background:var(--brh)}button:active{background:var(--brp)}:focus-visible{outline:2px solid var(--fo);outline-offset:2px}
 .err{color:var(--dnt);margin:0;font-size:12px;line-height:16px}.hint{color:var(--t2);font-size:12px;line-height:16px;margin:0}</style>
 <form method=post action=/login><div class=b><img src=/brand/icon-64.png width=48 height=48 alt=""><span>{{BOARD}}</span><p class=hint>Your agents roam. Sheepdog brings them home.</p></div>
-<div class=f><label for=t>Access token</label>
-<input id=t name=token type=password autocomplete=current-password autofocus required>{{ERR}}
-<p class=hint>The token is in SHEEPDOG_TOKEN on the server (the .token file next to the sheepdog binary)</p></div>
-<button>Sign in</button></form>
+{{SIGNIN}}</form>

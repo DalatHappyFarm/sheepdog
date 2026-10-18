@@ -9,7 +9,7 @@ A safety net for porting the server: one scripted scenario, run against any impl
 | `bench.py` | the load benchmark |
 | `harness.py` | starts and stops a server process, shared by the other scripts |
 | `pages.py` | writes the four HTML pages a server sends, to a folder |
-| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json`, `boards.json`, `routes.json`, `canonical.json` |
+| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json`, `boards.json`, `routes.json`, `canonical.json`, `signin.json` |
 | `rewrite-cases.json` | inputs and answers of the path and name rewrite, checked by both the Go and the Python tests |
 | `board-cases.json` | board names, home URLs, cookie names and canonical URLs that are accepted (with what is kept after trimming) and refused, checked by both the Go and the Python tests (the URL cases are what both `IsHTTPURL` and `is_http_url` must agree on) |
 | `baseline-pages/` | the four pages as the Python server sends them (first recorded before `web/` existed; refresh with `python3 contract/pages.py contract/baseline-pages` when a page changes on purpose) |
@@ -27,7 +27,7 @@ python3 contract/bench.py --server "bin/sheepdog serve"                  # numbe
 The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them (it blanks `SHEEPDOG_HOOK_TOKEN`, `SHEEPDOG_NAME`, `SHEEPDOG_HOME_URL`, `SHEEPDOG_COOKIE` and `SHEEPDOG_CANONICAL_URL`, so a setting of yours is never the contract's).
 Wait for readiness is a TCP connect.
 The CLI (`task`, `agent`, `hook`, `brief`, `wait`, `done`, `archive`) is always a client of the server under test; `--cli` picks it, default `python3 sheepdog.py`.
-The runner runs nine stages, each with its own databases in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`), one with a hook-only token (`hook-token.json`), several boards side by side (`boards.json`), four boards that `sheepdog hook` picks between by folder (`routes.json`) and boards that answer at their canonical host only (`canonical.json`).
+The runner runs ten stages, each with its own databases in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`), one with a hook-only token (`hook-token.json`), several boards side by side (`boards.json`), four boards that `sheepdog hook` picks between by folder (`routes.json`) boards that answer at their canonical host only (`canonical.json`) and the sign-in page and Sign out link of a board a farm runs (`signin.json`).
 Nothing touches port 8787 or the live database.
 
 ## What is recorded
@@ -98,6 +98,11 @@ Every route of the `ROUTES` table (the `/architecture` page lists the same), plu
   The canonical host answers as always (the board page, `/?token=` signing in with its cookie, a host written in capitals, a default port written out or left out).
   Any other `Host` (the `127.0.0.1` address, the host name without the port, another name) is sent to the canonical URL before anything else: `GET` and `HEAD` get a 302 with the same path and query and no `Set-Cookie`, also with a valid token in the header, for the sign-in page request, the `/?token=` sign-in and a brand image; `POST` gets 421 with the address in the message, for the sign-in form, a task and a hook, and none of them stores or sets anything.
   Bad URLs (no scheme, a port out of range, a `%` in the host, not http or https) end `serve` with exit 1 before the database is created, from the flag and from the environment, and a bad flag beats a good variable.
+- Sign-in page and sign-out (`signin.json`): a board with a home URL, a standalone one with a name only, one with no token and one that names its cookie `board_token`.
+  The farm board's sign-in page (a hash, and what it says) sends the farmer to the farm map in plain words, with the link (escaped) and no token form or token jargon, also after a wrong token; the form post still answers 401 for a wrong token and signs in for the right one.
+  Its header has All boards and Sign out under the name; a board with no token has only All boards, and one with no home URL has neither.
+  `GET /signout` needs no token, goes to `/` and clears both the board's cookie and `board_token` in two `Set-Cookie` headers (once when the board's cookie is `board_token`), with or without a cookie or a query; a `POST` is not a sign-out (404 with a token, 401 without), and an emptied cookie no longer signs in.
+  The standalone board's sign-in page keeps the token form and its hint.
 - Hook routes (`routes.json`): four boards (alpha, an inner folder of alpha, beta, and the default one that `SHEEPDOG_URL` names) and a routes file; real `sheepdog hook` runs, recorded with the board each one reached.
   The longest dir wins, `/work/alpha` does not hold `/work/alphabet`, `~` is expanded, a folder no route holds goes to the default board, and so does a hook with no folder or a relative one.
   The longest route is the only one that can take the hook: when its token file cannot be used (readable by others, missing, empty, a FIFO) nothing is posted, to no board (not beta's route above it, not the default board), and the rest of beta's folder is not affected; a hook never waits for a FIFO (a run that did would time out).
