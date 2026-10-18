@@ -27,6 +27,10 @@ We aim to acknowledge a report within 7 days.
 - An optional second token (`SHEEPDOG_HOOK_TOKEN`, or `serve --hook-token`) is accepted on `POST /api/hook` only, for sessions that may report but must not decide; it must differ from the main token.
   Its holder can write events and agent rows, and create a minimal task row, from hook payloads.
   It cannot answer, claim or acknowledge a decision (a prompt hook sent with it never gets one, and never takes one from `sheepdog wait`), and it cannot call any other API: every other route answers it with 401.
+- The sign-in cookie is `HttpOnly` and `SameSite=Strict`, and it is named for its instance: `board_token_<port>` (the port the server listens on), or the name given with `--cookie-name` / `SHEEPDOG_COOKIE`.
+  A browser sends the cookies of a host to every port on it, so boards on one host that shared a cookie name would replace each other's sign-in; with their own names each board reads only its own.
+  The name before this change, `board_token`, is still read, for one release; it is compared with this board's token like any other, so another board's cookie never signs in.
+- The board's name (`--name`) and home URL (`--home-url`) are operator settings, checked at start (a short name with no control characters or braces; an absolute `http` or `https` URL) and HTML-escaped wherever a page shows them.
 - `GET /api/decisions/wait` claims decisions, so it accepts the main token in the `Authorization` header only; the sign-in cookie, which a browser sends with anything a page makes it load, is not enough.
 - Hooks are accepted only from the folders in `SHEEPDOG_ALLOW` when it is set; anything else is dropped before it is stored.
 - Secrets (tokens, passwords, keys, bearer headers) are redacted, and home, temp and root paths, the user name and the host name are rewritten, before anything is written to the database.

@@ -11,8 +11,8 @@ Files are used byte for byte: a trailing newline counts, so do not let an editor
 
 | File | Used by | Served as |
 | --- | --- | --- |
-| `board.html` | `GET /` | the board page, filled with `THEME_JS` and `BASE_CSS` |
-| `login.html` | `GET /` without a session (when the client accepts `text/html`), `POST /login` with a wrong token (401) | the sign-in page, filled with `THEME_JS`, then `ERR` per request |
+| `board.html` | `GET /` | the board page, filled with `THEME_JS`, `BASE_CSS`, `TITLE`, `BOARD` and `HOME` |
+| `login.html` | `GET /` without a session (when the client accepts `text/html`), `POST /login` with a wrong token (401) | the sign-in page, filled with `THEME_JS`, `TITLE` and `BOARD`, then `ERR` per request |
 | `arch.html` | `GET /architecture` | the architecture page, filled per request |
 | `arch-diagram.html` | the `DIAGRAM` placeholder of `arch.html` | an SVG fragment, inserted verbatim |
 | `base.css` | the `BASE_CSS` placeholder of `board.html` and `arch.html` | the board's colour tokens and base type, inserted verbatim |
@@ -44,6 +44,9 @@ Go's `html.EscapeString` writes `&#34;` and `&#39;` for the last two, so use a c
 | `THEME_JS` | `board.html`, `login.html`, `arch.html` | the content of `theme.js`; every page wraps it as `<script>{{THEME_JS}}</script>` | none |
 | `BASE_CSS` | `board.html`, `arch.html` | the content of `base.css`, which ends with a newline | none |
 | `DIAGRAM` | `arch.html` | the content of `arch-diagram.html` | none |
+| `TITLE` | `board.html`, `login.html` | the page title: `sheepdog`, or `NAME - sheepdog` when the board has a name (`--name`); `login.html` writes ` - sign in` after it | NAME HTML-escaped |
+| `BOARD` | `board.html`, `login.html` | the text next to the logo: `sheepdog`, or the board's NAME | NAME HTML-escaped |
+| `HOME` | `board.html` | the empty string, or `<a href="URL">All boards</a>` when the board has a home URL (`--home-url`), under the name in the header | URL HTML-escaped |
 | `ERR` | `login.html` (per request) | the empty string for the sign-in page, `<p class=err>Wrong token</p>` for the 401 after a wrong token | none |
 | `NUMBERS` | `arch.html` (per request) | one `<li>TEXT</li>` per line of the Numbers list, in the order below, nothing between them | each TEXT HTML-escaped |
 | `ROUTES` | `arch.html` (per request) | one `<tr><td>METHOD</td><td><code>PATH</code></td><td>DOC</td></tr>` per route, in route table order, nothing between rows | PATH and DOC HTML-escaped |
@@ -51,6 +54,11 @@ Go's `html.EscapeString` writes `&#34;` and `&#39;` for the last two, so use a c
 | `EVENTS` | `arch.html` (per request) | one `<tr><td><code>EVENT</code></td><td>DESCRIPTION</td></tr>` per hook event the server handles, in table order | DESCRIPTION HTML-escaped |
 
 Details that decide the bytes:
+
+- The three board values come from `--name` and `--home-url` (or `SHEEPDOG_NAME` and `SHEEPDOG_HOME_URL`), after the server has trimmed and checked them (the name: 1 to 64 characters, no control characters, no `{` or `}`; the URL: absolute http or https), and are fixed for the life of the server, so both servers fill the pages once at start.
+  With neither set, `TITLE` and `BOARD` are `sheepdog` and `HOME` is empty: the plain pages, the ones `contract/baseline-pages/` holds.
+  A name with braces is refused because the sign-in page is filled again per request (`ERR`): a `{{ERR}}` inside a name would be taken for the placeholder.
+- The board page's script keeps the title the server wrote (`document.title`) and puts the count of waiting tasks in front of it (`(2) NAME - sheepdog`).
 
 - `PATH` is the route's pattern with each named group `(?P<key>[^/]+)` written as `<key>`, then escaped, so it reads `/api/task/&lt;key&gt;/events`.
   The route table is the one in `sheepdog.py` (`ROUTES`); the Go server needs the same method, path text and doc text for each route, in the same order.

@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/DalatHappyFarm/sheepdog"
 	"github.com/DalatHappyFarm/sheepdog/internal/store"
@@ -69,26 +71,67 @@ func init() {
 	}
 }
 
+// Board is what tells one board from another when several run on one host. All of it is optional.
+type Board struct {
+	Name    string // shown in the page title and the header; empty keeps the plain sheepdog look
+	HomeURL string // an "All boards" link in the header (http or https); empty: no link
+	Cookie  string // the sign-in cookie's name; empty: board_token, the name from before boards had their own
+}
+
+var cookieRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
+
+// CheckBoard trims and validates a Board; the error says what is wrong.
+func CheckBoard(b Board) (Board, error) {
+	trim := func(s string) string { return strings.Trim(s, " \t\r\n") }
+	b.Name, b.HomeURL, b.Cookie = trim(b.Name), trim(b.HomeURL), trim(b.Cookie)
+	// braces: the sign-in page is filled again per request
+	if n := b.Name; n != "" && (utf8.RuneCountInString(n) > 64 || !utf8.ValidString(n) || strings.ContainsAny(n, "{}") || strings.IndexFunc(n, unicode.IsControl) >= 0) {
+		return b, errors.New("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
+	}
+	if b.HomeURL != "" && !store.IsHTTPURL(b.HomeURL) {
+		return b, errors.New("the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL")
+	}
+	if b.Cookie != "" && !cookieRe.MatchString(b.Cookie) {
+		return b, errors.New("the cookie name (--cookie-name or SHEEPDOG_COOKIE) must be 1 to 64 letters, digits, - . or _")
+	}
+	return b, nil
+}
+
+// CookieName is the sign-in cookie of the board listening on port: browsers share cookies across ports, so boards on one host need names of their own.
+func CookieName(port int) string { return "board_token_" + strconv.Itoa(port) }
+
 // Server is the HTTP handler of one board.
 type Server struct {
 	DB        *store.DB
 	Token     *string // nil: no auth
 	HookToken *string // nil: off; a second token that is accepted on POST /api/hook only (for sessions that may report but not decide)
 
-	board []byte // the filled pages, built once
-	login string // still holds {{ERR}}
-	arch  string // template, newlines dropped
+	cookie string // the sign-in cookie's name
+	board  []byte // the filled pages, built once
+	login  string // still holds {{ERR}}
+	arch   string // template, newlines dropped
 
 	failMu sync.Mutex
 	fails  map[string][]time.Time // wrong-token attempts per remote address; in memory, resets on restart
 }
 
-// New builds the handler: it fills the page files once.
-func New(db *store.DB, token *string) *Server {
-	s := &Server{DB: db, Token: token, fails: map[string][]time.Time{}}
-	r := strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{BASE_CSS}}", sheepdog.BaseCSS)
+// New builds the handler: it fills the page files once. b is as CheckBoard returned it.
+func New(db *store.DB, token *string, b Board) *Server {
+	s := &Server{DB: db, Token: token, cookie: b.Cookie, fails: map[string][]time.Time{}}
+	if s.cookie == "" {
+		s.cookie = "board_token"
+	}
+	title, brand, home := "sheepdog", "sheepdog", ""
+	if b.Name != "" {
+		brand = pyEscaper.Replace(b.Name)
+		title = brand + " - sheepdog"
+	}
+	if b.HomeURL != "" {
+		home = `<a href="` + pyEscaper.Replace(b.HomeURL) + `">All boards</a>`
+	}
+	r := strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{BASE_CSS}}", sheepdog.BaseCSS, "{{TITLE}}", title, "{{BOARD}}", brand, "{{HOME}}", home)
 	s.board = []byte(r.Replace(sheepdog.BoardHTML))
-	s.login = strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS).Replace(sheepdog.LoginHTML)
+	s.login = strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{TITLE}}", title, "{{BOARD}}", brand).Replace(sheepdog.LoginHTML)
 	s.arch = strings.ReplaceAll(sheepdog.ArchHTML, "\n", "")
 	return s
 }
@@ -140,8 +183,8 @@ func first(qs map[string][]string, k, def string) string {
 	return def
 }
 
-func cookie(tok string) string {
-	return "board_token=" + store.Quote(tok) + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000"
+func (s *Server) setCookie(tok string) string {
+	return s.cookie + "=" + store.Quote(tok) + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000"
 }
 
 var pyEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#x27;")
@@ -203,7 +246,7 @@ func (q *req) authed() bool {
 	}
 	for _, part := range strings.Split(q.r.Header.Get("Cookie"), ";") {
 		k, v, _ := strings.Cut(strings.TrimSpace(part), "=")
-		if k == "board_token" && eq(pyUnquote(v), *q.s.Token) {
+		if (k == q.s.cookie || k == "board_token") && eq(pyUnquote(v), *q.s.Token) { // ponytail: "board_token" is the name before boards had their own; read it for one release, then drop it
 			return true
 		}
 	}
@@ -284,7 +327,7 @@ func (q *req) get() {
 	q.qs = parseQS(rawq)
 	s := q.s
 	if path == "/" && s.Token != nil && len(q.qs["token"]) > 0 && eq(q.qs["token"][0], *s.Token) {
-		q.send(302, []byte{}, "text/plain", [2]string{"Location", "/"}, [2]string{"Set-Cookie", cookie(*s.Token)})
+		q.send(302, []byte{}, "text/plain", [2]string{"Location", "/"}, [2]string{"Set-Cookie", s.setCookie(*s.Token)})
 		return
 	}
 	if strings.HasPrefix(path, "/brand/") {
@@ -444,7 +487,7 @@ func (q *req) login() {
 	body, _ := io.ReadAll(io.LimitReader(q.r.Body, n))
 	tok := first(parseQS(strings.ToValidUTF8(string(body), "�")), "token", "")
 	if s.Token != nil && eq(tok, *s.Token) {
-		q.send(303, []byte{}, "text/plain", [2]string{"Location", "/"}, [2]string{"Set-Cookie", cookie(*s.Token)})
+		q.send(303, []byte{}, "text/plain", [2]string{"Location", "/"}, [2]string{"Set-Cookie", s.setCookie(*s.Token)})
 		return
 	}
 	s.failMu.Lock()

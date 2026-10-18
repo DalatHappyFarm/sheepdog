@@ -470,6 +470,47 @@ THEME_JS = web("theme.js")  # the stored System/Light/Dark choice, applied befor
 ARCH_DIAGRAM = web("arch-diagram.html")
 ARCH_TPL = web("arch.html").replace("\n", "")  # arch.html: its newlines are formatting only, not part of the page
 BASE_CSS = web("base.css")  # the board's own tokens and base type, shared by the board and architecture pages
+BOARD_TPL, LOGIN_TPL = web("board.html"), web("login.html")
+
+
+def is_http_url(u):
+    """an absolute http or https URL with a host, at most 2048 characters, no spaces or control characters."""
+    try:
+        s = urllib.parse.urlsplit(u)
+        return s.scheme in ("http", "https") and bool(s.hostname) and len(u) <= 2048 and not re.search(r"[\x00-\x20\x7f]", u)
+    except ValueError:
+        return False
+
+
+def check_board(name, home_url, cookie):
+    """the board's name, home URL and sign-in cookie name, trimmed and validated; "" means not set. ValueError says what is wrong."""
+    name, home_url, cookie = ((x or "").strip(" \t\r\n") for x in (name, home_url, cookie))
+    if name and not re.fullmatch(r"[^\x00-\x1f\x7f-\x9f{}\ud800-\udfff]{1,64}", name):  # braces: the sign-in page is filled again per request
+        raise ValueError("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
+    if home_url and not is_http_url(home_url):
+        raise ValueError("the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL")
+    if cookie and not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", cookie):
+        raise ValueError("the cookie name (--cookie-name or SHEEPDOG_COOKIE) must be 1 to 64 letters, digits, - . or _")
+    return name, home_url, cookie
+
+
+def cookie_name(port):
+    """the sign-in cookie of the board on this port: browsers share cookies across ports, so boards on one host need names of their own."""
+    return "board_token_%d" % port
+
+
+def brand(name="", home_url=""):
+    """TITLE, BOARD and HOME of web/board.html and web/login.html (web/README.md). With no name and no home URL they are the plain sheepdog pages."""
+    e = lambda s: html.escape(s, quote=True)
+    return {"TITLE": e(name) + " - sheepdog" if name else "sheepdog", "BOARD": e(name) if name else "sheepdog", "HOME": '<a href="%s">All boards</a>' % e(home_url) if home_url else ""}
+
+
+def board_page(name="", home_url=""):
+    return fill(BOARD_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, **brand(name, home_url))
+
+
+def login_page(name=""):  # still holds {{ERR}}: "" or the wrong-token line
+    return fill(LOGIN_TPL, THEME_JS=THEME_JS, **brand(name))
 
 
 BRAND = {"icon-126.png", "icon-64.png", "favicon-32.png", "hero.png"}
@@ -482,8 +523,9 @@ def hook_json(decisions):
                                               "additionalContext": "Board decisions waiting for you:\n\n" + "\n\n".join(map(decision_block, decisions))}})
 
 
-def arch_page(db):
-    """GET /architecture: a hand-written diagram and prose, plus parts generated from ROUTES, the live tables and HOOK_EVENTS."""
+def arch_page(db, page=None):
+    """GET /architecture: a hand-written diagram and prose, plus parts generated from ROUTES, the live tables and HOOK_EVENTS. `page` is the board page the server serves."""
+    page = page or PAGE
     e = html.escape
     show = lambda rx: re.sub(r"\(\?P<(\w+)>[^)]*\)", r"<\1>", rx)
     routes = "".join("<tr><td>%s</td><td><code>%s</code></td><td>%s</td></tr>" % (m, e(show(rx)), e(doc)) for m, rx, _n, doc in ROUTES)
@@ -491,8 +533,8 @@ def arch_page(db):
         tabs = [r["name"] for r in db.q("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
         tables = "".join("<tr><td><code>%s</code></td><td>%s</td></tr>" % (t, e(", ".join(c["name"] for c in db.q("PRAGMA table_info(%s)" % t)))) for t in tabs)
     events = "".join("<tr><td><code>%s</code></td><td>%s</td></tr>" % (k, e(v)) for k, v in HOOK_EVENTS.items())
-    poll = (re.search(r"setTimeout\(loop,(\d+)\)", PAGE) or [0, 0])[1]
-    nums = ["board page %.1f KB of the 90 KB budget" % (len(PAGE.encode()) / 1000), "page polls /api/state every %g s" % (int(poll) / 1000),
+    poll = (re.search(r"setTimeout\(loop,(\d+)\)", page) or [0, 0])[1]
+    nums = ["board page %.1f KB of the 90 KB budget" % (len(page.encode()) / 1000), "page polls /api/state every %g s" % (int(poll) / 1000),
             "board state: cached per revision, rebuilt after a write or after 2 s",
             "hook: curl gives up after 2 s (sheepdog hook: 1 s); the reply is empty unless decisions wait",
             "request bodies: %d MB on /api/hook, %d MB elsewhere" % (HOOK_MAX >> 20, BODY_MAX >> 20), "long-poll: at most %d s per call" % WAIT_MAX,
@@ -1042,11 +1084,8 @@ def _eq(a, b):
     return hmac.compare_digest(a.encode(), b.encode())
 
 
-LOGIN = fill(web("login.html"), THEME_JS=THEME_JS)  # still holds {{ERR}}: "" or the wrong-token line
-
-
-def _cookie(tok):
-    return "board_token=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000" % urllib.parse.quote(tok, safe="")
+def _cookie(name, tok):
+    return "%s=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000" % (name, urllib.parse.quote(tok, safe=""))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1069,7 +1108,7 @@ class Handler(BaseHTTPRequestHandler):
         tok = self.server.token
         for part in self.headers.get("Cookie", "").split(";"):
             k, _, v = part.strip().partition("=")
-            if k == "board_token" and _eq(urllib.parse.unquote(v), tok):
+            if k in (self.server.cookie, "board_token") and _eq(urllib.parse.unquote(v), tok):  # ponytail: "board_token" is the name before boards had their own; read it for one release, then drop it
                 return True
         return False
 
@@ -1096,12 +1135,12 @@ class Handler(BaseHTTPRequestHandler):
         qs = urllib.parse.parse_qs(u.query)
         tok = self.server.token
         if u.path == "/" and tok is not None and "token" in qs and _eq(qs["token"][0], tok):
-            return self.send(302, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(tok))])
+            return self.send(302, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(self.server.cookie, tok))])
         if u.path.startswith("/brand/"):
             return self.r_brand(qs, name=urllib.parse.unquote(u.path[7:]))
         if not self.authed():
             if u.path == "/" and "text/html" in self.headers.get("Accept", ""):
-                return self.send(200, LOGIN.replace("{{ERR}}", "").encode(), "text/html")
+                return self.send(200, self.server.login.replace("{{ERR}}", "").encode(), "text/html")
             return self.send(401, {"error": "unauthorized"} if u.path != "/" else b"unauthorized: open /?token=<SHEEPDOG_TOKEN> once",
                              "application/json" if u.path != "/" else "text/plain")
         fn, g = self.find("GET", u.path)
@@ -1119,7 +1158,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- GET handlers: (self, query string dict, **path groups); each sends its own reply
     def r_page(self, qs):
-        self.send(200, PAGE.encode(), "text/html")
+        self.send(200, self.server.page.encode(), "text/html")
 
     def r_brand(self, qs, name):
         if name not in BRAND:  # a fixed list, so no path can leave the folder
@@ -1133,7 +1172,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def r_arch(self, qs):
-        self.send(200, arch_page(self.server.db).encode(), "text/html")
+        self.send(200, arch_page(self.server.db, self.server.page).encode(), "text/html")
 
     def r_standup(self, qs):
         o = qs.get("off", [""])[0]
@@ -1179,9 +1218,9 @@ class Handler(BaseHTTPRequestHandler):
         n = min(int(self.headers.get("Content-Length") or 0), 4096)
         tok = urllib.parse.parse_qs(self.rfile.read(n).decode("utf-8", "replace")).get("token", [""])[0]
         if self.server.token is not None and _eq(tok, self.server.token):
-            return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(self.server.token))])
+            return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(self.server.cookie, self.server.token))])
         fails[ip].append(now)
-        self.send(401, LOGIN.replace("{{ERR}}", "<p class=err>Wrong token</p>").encode(), "text/html")
+        self.send(401, self.server.login.replace("{{ERR}}", "<p class=err>Wrong token</p>").encode(), "text/html")
 
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
@@ -1254,7 +1293,7 @@ class Server(ThreadingHTTPServer):
             self.db.close()
 
 
-def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None):
+def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None, name="", home_url="", cookie=None):
     srv = Server((host, port), Handler)
     srv.db = DB(db_path)
     srv.db.allow = list(allow or [])
@@ -1262,6 +1301,8 @@ def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, ho
     srv.token = token
     srv.hook_token = hook_token  # a second token, accepted on POST /api/hook only (None: off)
     srv.fails = {}
+    srv.page, srv.login = board_page(name, home_url), login_page(name)  # name and home URL as check_board left them
+    srv.cookie = cookie or cookie_name(srv.server_address[1])  # the port it really got, also for port 0
     return srv
 
 
@@ -1272,9 +1313,13 @@ def cmd_serve(a):
     hook_token = a.hook_token or os.environ.get("SHEEPDOG_HOOK_TOKEN") or None
     if hook_token and hook_token == token:  # a hook-only token that equals the main token would let a hook-only session decide
         sys.exit("SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
+    try:
+        name, home_url, cookie = check_board(a.name or os.environ.get("SHEEPDOG_NAME"), a.home_url or os.environ.get("SHEEPDOG_HOME_URL"), a.cookie_name or os.environ.get("SHEEPDOG_COOKIE"))
+    except ValueError as e:
+        sys.exit("sheepdog: %s" % e)
     dbp = a.db or env("SHEEPDOG_DB", "BOARD_DB") or data_db()
     allow = parse_allow(os.environ.get("SHEEPDOG_ALLOW"), a.allow)
-    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token)
+    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token, name, home_url, cookie)
     srv.db.prune()
     stop = threading.Event()
 
@@ -1387,7 +1432,7 @@ def main():
         cmd_hook()
         sys.exit(0)
     ap = argparse.ArgumentParser(description="sheepdog: tiny task board for AI agent workflows",
-                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped; the old BOARD_* names still work)" % os.pathsep)
+                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE (server: see serve --help; the old BOARD_* names still work)" % os.pathsep)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the server")
     s.add_argument("--db", help="database file (default: $SHEEPDOG_DB, else ~/.local/share/sheepdog/board.db)")
@@ -1396,6 +1441,9 @@ def main():
     s.add_argument("--no-auth", action="store_true", help="no token (local dev only)")
     s.add_argument("--hook-token", metavar="TOKEN", help="a second token accepted only on POST /api/hook (default: $SHEEPDOG_HOOK_TOKEN; must differ from the main token)")
     s.add_argument("--allow", action="append", default=[], metavar="DIR", help="accept hooks only from DIR and below (repeatable; adds to $SHEEPDOG_ALLOW; none = every folder)")
+    s.add_argument("--name", help="the board's name, shown in the page title and the header (default: $SHEEPDOG_NAME)")
+    s.add_argument("--home-url", metavar="URL", help='an "All boards" link in the header, an http or https URL (default: $SHEEPDOG_HOME_URL)')
+    s.add_argument("--cookie-name", metavar="NAME", help="the sign-in cookie's name (default: $SHEEPDOG_COOKIE, else board_token_<port>: boards on one host must not share it)")
     t = sub.add_parser("task", help="create or update a task")
     t.add_argument("key")
     t.add_argument("--title")
@@ -1451,7 +1499,7 @@ def main():
 
 
 # ---------------------------------------------------------------- the page (web/board.html)
-PAGE = fill(web("board.html"), THEME_JS=THEME_JS, BASE_CSS=BASE_CSS)
+PAGE = board_page()  # the page with no name and no home link; each server fills its own (make_server)
 
 if __name__ == "__main__":
     main()

@@ -1,8 +1,8 @@
 [
  {
   "body": {
-   "bytes": 89668,
-   "sha256": "473ca4bdee05dc675c683da8e6e61c59ce33aa23b3f73a9c12939cf9cfbdf751"
+   "bytes": 89866,
+   "sha256": "45f7ed2c23d878d1258c4cd03b51f7827d922782f23d08f71e689c926a59b91c"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -15,8 +15,8 @@
  },
  {
   "body": {
-   "bytes": 3108,
-   "sha256": "d0ad1573392123a56facc4ab6325ee81d2235e9ee8515d45bb6e6a81328fca1d"
+   "bytes": 3139,
+   "sha256": "169e8ff830623b7f23a2b1bba6440d3406545bf70157bca7454c1837eddef004"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -83,7 +83,7 @@
   "headers": {
    "Cache-Control": "no-store",
    "Location": "/",
-   "Set-Cookie": "board_token=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
+   "Set-Cookie": "board_token_<port>=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /?token=contract-token-0123456789",
@@ -103,8 +103,8 @@
  },
  {
   "body": {
-   "bytes": 3108,
-   "sha256": "d0ad1573392123a56facc4ab6325ee81d2235e9ee8515d45bb6e6a81328fca1d"
+   "bytes": 3139,
+   "sha256": "169e8ff830623b7f23a2b1bba6440d3406545bf70157bca7454c1837eddef004"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -169,8 +169,8 @@
  },
  {
   "body": {
-   "bytes": 15401,
-   "sha256": "722da9b8b72c2a193466ce905f8cbb3a15a2641723009ed642ad1f063457e94a"
+   "bytes": 15638,
+   "sha256": "2bd346ab973dbb0708da4c1ab6aef49a3820094a22e1bac2a2037085413d3fd6"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -344,8 +344,8 @@
  },
  {
   "body": {
-   "bytes": 3136,
-   "sha256": "72bc51571b1280e3668f124970e2acedb2c084fec41b7875aa6dc0d8a44bb801"
+   "bytes": 3167,
+   "sha256": "54a9807900699319c0d96e28124319e4b87946d18524bb5830d0c75bdc22750f"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -358,8 +358,8 @@
  },
  {
   "body": {
-   "bytes": 3136,
-   "sha256": "72bc51571b1280e3668f124970e2acedb2c084fec41b7875aa6dc0d8a44bb801"
+   "bytes": 3167,
+   "sha256": "54a9807900699319c0d96e28124319e4b87946d18524bb5830d0c75bdc22750f"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -376,7 +376,7 @@
   "headers": {
    "Cache-Control": "no-store",
    "Location": "/",
-   "Set-Cookie": "board_token=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
+   "Set-Cookie": "board_token_<port>=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /login",
@@ -12349,8 +12349,8 @@
  },
  {
   "body": {
-   "bytes": 15401,
-   "sha256": "722da9b8b72c2a193466ce905f8cbb3a15a2641723009ed642ad1f063457e94a"
+   "bytes": 15638,
+   "sha256": "2bd346ab973dbb0708da4c1ab6aef49a3820094a22e1bac2a2037085413d3fd6"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -15435,8 +15435,8 @@
  },
  {
   "body": {
-   "bytes": 3136,
-   "sha256": "72bc51571b1280e3668f124970e2acedb2c084fec41b7875aa6dc0d8a44bb801"
+   "bytes": 3167,
+   "sha256": "54a9807900699319c0d96e28124319e4b87946d18524bb5830d0c75bdc22750f"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -15449,8 +15449,8 @@
  },
  {
   "body": {
-   "bytes": 3136,
-   "sha256": "72bc51571b1280e3668f124970e2acedb2c084fec41b7875aa6dc0d8a44bb801"
+   "bytes": 3167,
+   "sha256": "54a9807900699319c0d96e28124319e4b87946d18524bb5830d0c75bdc22750f"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -15463,8 +15463,8 @@
  },
  {
   "body": {
-   "bytes": 3136,
-   "sha256": "72bc51571b1280e3668f124970e2acedb2c084fec41b7875aa6dc0d8a44bb801"
+   "bytes": 3167,
+   "sha256": "54a9807900699319c0d96e28124319e4b87946d18524bb5830d0c75bdc22750f"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {

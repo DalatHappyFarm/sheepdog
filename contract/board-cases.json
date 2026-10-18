@@ -1,0 +1,67 @@
+{
+ "name": {
+  "ok": [
+   ["alpha", "alpha"],
+   ["so-tay-vuon", "so-tay-vuon"],
+   ["  padded \t\r\n", "padded"],
+   ["Qu\u00e1n 7 - \u0110\u00e0 L\u1ea1t", "Qu\u00e1n 7 - \u0110\u00e0 L\u1ea1t"],
+   ["<b>\"x\" & 'y'</b>", "<b>\"x\" & 'y'</b>"],
+   ["", ""],
+   [" \t ", ""]
+  ],
+  "bad": [
+   "x{y",
+   "x}y",
+   "{{ERR}}",
+   "a\nb",
+   "a\tb",
+   "a\u0007b",
+   "a\u007fb",
+   "a\u0085b"
+  ]
+ },
+ "home_url": {
+  "ok": [
+   ["http://127.0.0.1:8792/", "http://127.0.0.1:8792/"],
+   ["https://farm.example.com/boards?x=1&y=2#top", "https://farm.example.com/boards?x=1&y=2#top"],
+   ["HTTP://Farm.Example.com", "HTTP://Farm.Example.com"],
+   ["http://[::1]:8792/", "http://[::1]:8792/"],
+   ["  http://127.0.0.1:8792  ", "http://127.0.0.1:8792"],
+   ["", ""]
+  ],
+  "bad": [
+   "javascript:alert(1)",
+   "ftp://example.com/",
+   "//example.com/",
+   "/boards",
+   "example.com",
+   "http://",
+   "http:///boards",
+   "http://:8792/",
+   "http://exa mple.com/",
+   "http://example.com/a b",
+   "http://example.com/\u0000",
+   "mailto:a@example.com",
+   "data:text/html,x",
+   "https:"
+  ]
+ },
+ "cookie": {
+  "ok": [
+   ["board_token", "board_token"],
+   ["farm.alpha-1", "farm.alpha-1"],
+   ["a", "a"],
+   ["  x  ", "x"],
+   ["", ""]
+  ],
+  "bad": [
+   "bad name",
+   "a;b",
+   "a=b",
+   "a,b",
+   "a\nb",
+   "\u00e9",
+   "x\u0000"
+  ]
+ }
+}

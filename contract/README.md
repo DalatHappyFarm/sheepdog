@@ -9,8 +9,9 @@ A safety net for porting the server: one scripted scenario, run against any impl
 | `bench.py` | the load benchmark |
 | `harness.py` | starts and stops a server process, shared by the other scripts |
 | `pages.py` | writes the four HTML pages a server sends, to a folder |
-| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json` |
+| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json`, `boards.json` |
 | `rewrite-cases.json` | inputs and answers of the path and name rewrite, checked by both the Go and the Python tests |
+| `board-cases.json` | board names, home URLs and cookie names that are accepted (with what is kept after trimming) and refused, checked by both the Go and the Python tests |
 | `baseline-pages/` | the four pages as the Python server sends them (first recorded before `web/` existed; refresh with `python3 contract/pages.py contract/baseline-pages` when a page changes on purpose) |
 | `bench-python.txt` | benchmark numbers for the Python server |
 
@@ -23,10 +24,10 @@ python3 contract/run.py --server "bin/sheepdog serve" --cli bin/sheepdog   # the
 python3 contract/bench.py --server "bin/sheepdog serve"                  # numbers: bench-python.txt and bench-go.txt
 ```
 
-The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them.
+The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them (it blanks `SHEEPDOG_HOOK_TOKEN`, `SHEEPDOG_NAME`, `SHEEPDOG_HOME_URL` and `SHEEPDOG_COOKIE`, so a setting of yours is never the contract's).
 Wait for readiness is a TCP connect.
 The CLI (`task`, `agent`, `hook`, `brief`, `wait`, `done`, `archive`) is always a client of the server under test; `--cli` picks it, default `python3 sheepdog.py`.
-The runner runs six stages, one server after the other (the last one starts two), each with its own database in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`) and one with a hook-only token (`hook-token.json`).
+The runner runs seven stages, each with its own databases in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`), one with a hook-only token (`hook-token.json`) and several boards side by side (`boards.json`).
 Nothing touches port 8787 or the live database.
 
 ## What is recorded
@@ -55,6 +56,7 @@ Nothing else is changed.
    Status and shape still compare.
    Every other error text is the server's own and compares exactly.
 5. Temp paths: the temp folder in CLI arguments is written `<tmp>`.
+6. Cookie names: a server names its sign-in cookie after its port, which differs on every run, so `board_token_<port>` is written `board_token_<port>` in the recorded `Set-Cookie` (the runner sends the real name).
 
 The fixture is built relative to the build moment (the server judges stale agents and the 24 hour failure window against the real clock), through a patched clock, so the shape is the same on every run and only the timestamps differ, which rule 1 hides.
 The standup steps use `?off=0` or the server's default zone with `TZ=UTC`, and the fixture's "last working day" task is dated with the same rule the server uses, so the answers do not depend on the weekday.
@@ -64,7 +66,7 @@ The runner aborts if the UTC date changes while it runs.
 
 Every route of the `ROUTES` table (the `/architecture` page lists the same), plus the CLI, the auth cases and the error cases:
 
-- Pages and auth: board page, sign-in page (with and without `Accept: text/html`), no token, bad token, lowercase `bearer`, `/?token=` sign-in (302 and cookie), wrong `?token=`, valid and invalid cookie, POST without token, `/login` (wrong, JSON body, right, throttled after five failures, right token while throttled), `/architecture` with and without token.
+- Pages and auth: board page, sign-in page (with and without `Accept: text/html`), no token, bad token, lowercase `bearer`, `/?token=` sign-in (302 and cookie), wrong `?token=`, valid and invalid cookie (the cookie of this board, the old name `board_token`, another board's name), POST without token, `/login` (wrong, JSON body, right, throttled after five failures, right token while throttled), `/architecture` with and without token.
 - `/brand/`: the four files without a token, with a token, an unknown name, a real file that is not on the list, three traversal forms, an empty name.
 - Reads: `/api/state` (full, empty delta, garbage and negative `since`, delta after changes), `/api/standup` (`off=0`, default zone, garbage `off`), `/api/task/<key>/events` (fixture, hook-created, unknown, escaped key).
 - Wrong method or route: GET on a POST route, POST on a GET route, POST on `/`, unknown paths.
@@ -86,6 +88,11 @@ Every route of the `ROUTES` table (the `/architecture` page lists the same), plu
   A wrong or missing token gets 401 on `/api/hook`, the main token keeps working, and the state delta shows that only the two accepted hooks changed anything.
   It is report only: once the farmer has answered the card, a forged `UserPromptSubmit` from the card's folder sent with the hook-only token gets the empty reply and the decision stays pending, so the waiter (main token) still gets it.
   The same server shows that `GET /api/decisions/wait` needs the token as a header: the sign-in cookie alone gets 401 and claims nothing.
+- Boards (`boards.json`): servers started with a name and a home URL by flag, by environment and by both (the flag wins).
+  Their board page, sign-in page and wrong-token page are recorded as hashes (so Go must produce the same bytes) with the `<title>` and the header's brand block beside them: the name and the link, escaped (a name and an address full of `<`, `&` and quotes).
+  The sign-in cookie is named `board_token_<port>` by default, and by `--cookie-name` or `SHEEPDOG_COOKIE` when given (the flag wins); the old name still signs in, another name does not.
+  Two boards with the default names and one browser (a jar that sends every cookie to every board): both stay signed in; with `--cookie-name board_token` on both, the later sign-in signs the earlier board out.
+  Bad settings (a name with a brace or over 64 characters, a home URL that is not http or https or has no host, a cookie name with a space, the same from the environment, a bad flag over a good variable) end `serve` with exit 1 and the same message in both servers, before the database is created.
 - Migration (`migrate.json`): an old `tasks` table gets its added columns, `done_at` is backfilled from `updated_at`, and the final schema and rows are compared.
 
 Not covered, and why:

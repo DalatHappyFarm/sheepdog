@@ -43,7 +43,7 @@ func newEnvHook(t *testing.T, hook *string) *env {
 		t.Fatal(err)
 	}
 	tok := token
-	srv := server.New(db, &tok)
+	srv := server.New(db, &tok, server.Board{})
 	srv.HookToken = hook
 	ts := httptest.NewServer(srv)
 	t.Cleanup(func() { ts.Close(); db.Close() })
@@ -412,7 +412,7 @@ func TestWaitWithoutAuthNeedsNoHeader(t *testing.T) { // --no-auth: there is no 
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(server.New(db, nil))
+	ts := httptest.NewServer(server.New(db, nil, server.Board{}))
 	t.Cleanup(func() { ts.Close(); db.Close() })
 	resp, err := http.Get(ts.URL + "/api/decisions/wait?cwd=/work&timeout=0")
 	if err != nil {

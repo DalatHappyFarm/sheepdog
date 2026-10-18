@@ -15,6 +15,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import shlex
 import shutil
 import sqlite3
@@ -26,7 +27,7 @@ import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from harness import LOCAL_OFF, ROOT, TOKEN, Server  # noqa: E402
+from harness import LOCAL_OFF, ROOT, TOKEN, Server, free_port  # noqa: E402
 import fixture  # noqa: E402
 
 TS_KEYS = {"ts", "created_at", "updated_at", "started_at", "ended_at", "last_event_at", "done_at", "brief_at", "delivered_at", "end_at"}
@@ -63,6 +64,15 @@ class Rec:
         self.n += 1
         return "%03d-%s" % (self.n, name)
 
+    @property
+    def cookie(self):
+        """the sign-in cookie of the server under test: named after its port, which differs on every run"""
+        return "board_token_%d" % self.srv.port
+
+    def note(self, name, **facts):
+        """a step that records facts about what a page holds (a title, a link), for pages that are otherwise only recorded as a hash"""
+        self.http_steps.append(dict(step=self.name(name), **facts))
+
     # -- HTTP
     def h(self, name, method, path, body=None, auth=True, hdr=None, page=None, syntax=False, token=TOKEN):
         headers = dict(hdr or {})
@@ -94,9 +104,10 @@ class Rec:
         else:
             parsed = data.decode("utf-8", "replace")
             shown = parsed
+        self.last = r  # for a stage that needs a header the record leaves out (the value of a Set-Cookie)
         # the zone shift (LOCAL_OFF) is not part of the contract: it is recorded as off=0
         step = {"step": self.name(name), "request": ("%s %s" % (method, path)).replace("off=%d" % LOCAL_OFF, "off=0"), "status": r.status, "content_type": ct,
-                "headers": {k: r.getheader(k) for k in KEEP_HEADERS if r.getheader(k) is not None}, "body": shown}
+                "headers": {k: r.getheader(k).replace(self.cookie, "board_token_<port>") for k in KEEP_HEADERS if r.getheader(k) is not None}, "body": shown}
         self.http_steps.append(step)
         return r.status, parsed
 
@@ -142,8 +153,8 @@ def scenario(r):
     r.get("token-query-signs-in", "/?token=" + TOKEN, auth=False)
     r.get("token-query-wrong", "/?token=wrong", auth=False)
     r.get("token-query-wrong-html", "/?token=wrong", auth=False, hdr={"Accept": "text/html"}, page="login.html")
-    r.get("cookie-ok", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Cookie": "other=1; board_token=" + urllib.parse.quote(TOKEN)})
-    r.get("cookie-bad", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Cookie": "board_token=wrong"})
+    r.get("cookie-ok", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Cookie": "other=1; %s=%s" % (r.cookie, urllib.parse.quote(TOKEN))})
+    r.get("cookie-bad", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Cookie": r.cookie + "=wrong"})
     r.post("post-no-token", "/api/task", {"key": "X"}, auth=False)
     r.post("post-unknown-no-token", "/api/nope", auth=False)
     r.get("architecture", "/architecture", page="architecture.html")
@@ -494,7 +505,8 @@ def hook_token_stage(cmd, tmp, cli_cmd):
             r.post(name + "-with-hook-token-401", path, body, token=HOOK_TOKEN)
         r.get("token-query-with-hook-token-does-not-sign-in", "/?token=" + HOOK_TOKEN, auth=False)
         r.post("login-with-hook-token-does-not-sign-in", "/login", ("token=" + HOOK_TOKEN).encode(), auth=False, hdr=dict(form, Accept="text/html"), page="login-error.html")
-        r.post("cookie-never-carries-the-hook-token", "/api/hook", hook(hook_event_name="Stop"), auth=False, hdr={"Cookie": "board_token=" + HOOK_TOKEN})
+        for name, cookie in (("cookie-never-carries-the-hook-token", r.cookie), ("old-cookie-name-never-carries-the-hook-token", "board_token")):
+            r.post(name, "/api/hook", hook(hook_event_name="Stop"), auth=False, hdr={"Cookie": cookie + "=" + HOOK_TOKEN})
         r.post("hook-with-wrong-token-401", "/api/hook", hook(hook_event_name="Stop"), token="wrong")
         r.post("hook-with-no-token-401", "/api/hook", hook(hook_event_name="Stop"), auth=False)
         r.post("hook-with-main-token", "/api/hook", hook(cwd="/work/k1", hook_event_name="Stop"))
@@ -504,7 +516,8 @@ def hook_token_stage(cmd, tmp, cli_cmd):
         r.post("decision-with-main-token", "/api/task/K1/decision", {"action": "option", "option": "ship"})
         r.post("prompt-hook-with-hook-token-delivers-nothing", "/api/hook", hook(sid="forged", cwd="/work/k1", hook_event_name="UserPromptSubmit", prompt="forged"), token=HOOK_TOKEN)
         r.get("state-decision-still-pending", "/api/state")
-        r.get("wait-with-cookie-only-401", "/api/decisions/wait?cwd=/work/k1&timeout=0", auth=False, hdr={"Cookie": "board_token=" + urllib.parse.quote(TOKEN)})
+        for name, cookie in (("wait-with-cookie-only-401", r.cookie), ("wait-with-old-cookie-only-401", "board_token")):
+            r.get(name, "/api/decisions/wait?cwd=/work/k1&timeout=0", auth=False, hdr={"Cookie": cookie + "=" + urllib.parse.quote(TOKEN)})
         r.get("wait-with-main-token-still-gets-the-decision", "/api/decisions/wait?cwd=/work/k1&timeout=0")
     finally:
         srv.stop()
@@ -517,6 +530,91 @@ def hook_token_stage(cmd, tmp, cli_cmd):
     finally:
         srv.stop()
     return {"steps": r.http_steps, "db": dump_db(db)}, r.page_diffs
+
+
+def page_facts(page):
+    """what is recorded about a board page or a sign-in page besides its hash: the <title>, and the brand block of the header (the name, and the link home)"""
+    text = page.decode()
+    brand = re.search(r'<div class="brand">.*?</div></div>', text) or re.search(r"<div class=b>.*?</span>", text)
+    return {"title": re.search(r"<title>(.*?)</title>", text).group(1), "brand": brand and brand.group(0)}
+
+
+def boards_stage(cmd, tmp, cli_cmd):
+    """a farm runs one board per project, side by side on one host: the board's name (page title and header, escaped), a link home, and a sign-in cookie of its own
+    (named after the port, or chosen) so that signing into one board does not sign the others out. A flag beats the environment. Bad settings are refused before the
+    database is opened. The old cookie name is still read."""
+    r = Rec(None, cli_cmd, tmp)
+    started = []
+    form, html_ = {"Content-Type": "application/x-www-form-urlencoded"}, {"Accept": "text/html"}
+    signed = urllib.parse.quote(TOKEN)
+
+    def start(name, **kw):
+        srv = Server(cmd, os.path.join(tmp, "boards-%s.db" % name), **kw)
+        started.append(srv)
+        r.srv = srv
+        return srv
+    try:
+        start("named", env={"SHEEPDOG_NAME": "from the environment", "SHEEPDOG_HOME_URL": "http://127.0.0.1:1/"}, args=["--name", "so-tay-vuon", "--home-url", "http://127.0.0.1:8792/?a=1&b=2"])
+        page = r.get("named-board-page", "/")[1]
+        r.note("named-board-page-facts", under_90000_bytes=len(page) < 90000, **page_facts(page))  # the budget holds for a board with a name and a link, not only for the plain page
+        r.note("named-login-page-facts", **page_facts(r.get("named-login-page", "/", auth=False, hdr=html_)[1]))
+        r.note("named-login-wrong-facts", **page_facts(r.post("named-login-wrong", "/login", b"token=wrong", auth=False, hdr=dict(form, **html_))[1]))
+        r.get("named-token-query-signs-in", "/?token=" + TOKEN, auth=False)
+        r.post("named-login-signs-in", "/login", ("token=" + signed).encode(), auth=False, hdr=form)
+        r.get("named-cookie-ok", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=" + signed})
+        r.get("named-old-cookie-name-still-read", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=" + signed})  # for one release
+        r.get("named-old-cookie-name-wrong-value", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=wrong"})
+        r.get("named-cookie-of-another-board-is-not-read", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token_1=" + signed})
+        start("escaped", args=["--name", "<b>\"x\" & 'y'</b>", "--home-url", 'http://127.0.0.1:8792/?a=1&b="2"'])
+        r.note("escaped-board-page-facts", **page_facts(r.get("escaped-board-page", "/")[1]))
+        r.note("escaped-login-page-facts", **page_facts(r.get("escaped-login-page", "/", auth=False, hdr=html_)[1]))
+        start("env", env={"SHEEPDOG_NAME": "from-env", "SHEEPDOG_HOME_URL": "https://farm.example.com/boards", "SHEEPDOG_COOKIE": "from.env"})
+        r.note("env-board-page-facts", **page_facts(r.get("env-board-page", "/")[1]))
+        r.get("env-token-query-sets-the-chosen-cookie", "/?token=" + TOKEN, auth=False)
+        r.get("env-chosen-cookie-ok", "/api/standup?off=0", auth=False, hdr={"Cookie": "from.env=" + signed})
+        r.get("env-default-cookie-name-is-not-read", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=" + signed})
+        r.get("env-old-cookie-name-still-read", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=" + signed})
+        start("flag", env={"SHEEPDOG_COOKIE": "from.env"}, args=["--cookie-name", "from-flag"])
+        r.get("flag-token-query-sets-the-cookie-of-the-flag", "/?token=" + TOKEN, auth=False)
+        r.get("flag-cookie-ok", "/api/standup?off=0", auth=False, hdr={"Cookie": "from-flag=" + signed})
+        r.get("flag-cookie-of-the-environment-is-not-read", "/api/standup?off=0", auth=False, hdr={"Cookie": "from.env=" + signed})
+        # two boards on one host, one browser: a cookie jar keys by host and ignores the port, so every cookie it holds goes to every board
+        t1, t2 = "board-one-token-0123456789", "board-two-token-9876543210"
+
+        def browse(label, servers, tokens, names=None):
+            jar = {}
+            for i, (srv, tok) in enumerate(zip(servers, tokens)):
+                r.srv = srv
+                r.get("%s-sign-in-%d" % (label, i + 1), "/?token=" + tok, auth=False)
+                name, _, rest = r.last.getheader("Set-Cookie").partition("=")
+                jar[name] = rest.split(";")[0]
+            r.note(label + "-cookies-in-the-jar", names=sorted(k.replace(str(servers[0].port), "<port 1>").replace(str(servers[1].port), "<port 2>") for k in jar))
+            for i, srv in enumerate(servers):
+                r.srv = srv
+                r.get("%s-board-%d-with-the-whole-jar" % (label, i + 1), "/api/standup?off=0", auth=False, hdr={"Cookie": "; ".join("%s=%s" % kv for kv in jar.items())})
+        browse("own-names", [start("one", token=t1), start("two", token=t2)], [t1, t2])
+        browse("shared-name", [start("old1", token=t1, args=["--cookie-name", "board_token"]), start("old2", token=t2, args=["--cookie-name", "board_token"])], [t1, t2])  # the later sign-in replaces the earlier
+    finally:
+        for srv in started:
+            srv.stop()
+
+    def refuse(name, args, env=None):
+        db = os.path.join(tmp, "boards-refused-%s.db" % name)
+        e = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", TZ="UTC")
+        e.update(env or {})
+        p = subprocess.run(shlex.split(cmd) + ["--host", "127.0.0.1", "--port", str(free_port()), "--db", db] + args, cwd=ROOT, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+        r.http_steps.append({"step": r.name("refused-" + name), "args": " ".join(args), "env": sorted((env or {}).items()), "exit": p.returncode, "stdout": p.stdout.strip(), "stderr": p.stderr.strip(),
+                             "database_created": os.path.exists(db)})
+    refuse("name-flag", ["--name", "x{y"])
+    refuse("name-too-long", ["--name", "n" * 65])
+    refuse("home-url-flag", ["--home-url", "javascript:alert(1)"])
+    refuse("home-url-no-host", ["--home-url", "http:///boards"])
+    refuse("cookie-name-flag", ["--cookie-name", "a b"])
+    refuse("name-env", [], {"SHEEPDOG_NAME": "x}y"})
+    refuse("home-url-env", [], {"SHEEPDOG_HOME_URL": "ftp://example.com/"})
+    refuse("cookie-name-env", [], {"SHEEPDOG_COOKIE": "a;b"})
+    refuse("bad-flag-over-a-good-env", ["--name", "tab\there"], {"SHEEPDOG_NAME": "fine"})
+    return r.http_steps
 
 
 PRIVACY_ENV = {"HOME": "/Users/jdoe", "USER": "jdoe", "LOGNAME": "jdoe", "SHEEPDOG_HOSTNAME": "jdoes-mbp.local", "TMPDIR": "/private/var/folders/xy/abc123/T/",
@@ -612,9 +710,11 @@ def run_all(cmd, cli_cmd, tmp):
     alw, d4 = allow_stage(cmd, tmp, cli_cmd)
     prv, d5 = privacy_stage(cmd, tmp, cli_cmd)
     hkt, d6 = hook_token_stage(cmd, tmp, cli_cmd)
+    brd = boards_stage(cmd, tmp, cli_cmd)
     if (int(time.time()) + LOCAL_OFF) // 86400 != day0:
         sys.exit("the local date changed during the run (standup depends on it); run again")
-    return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv, "hook-token.json": hkt}, diffs + d2 + d3 + d4 + d5 + d6
+    return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv, "hook-token.json": hkt,
+            "boards.json": brd}, diffs + d2 + d3 + d4 + d5 + d6
 
 
 # ---------------------------------------------------------------- compare
@@ -661,7 +761,7 @@ def main():
             with open(os.path.join(a.golden, fn), "w") as f:
                 json.dump(doc, f, indent=1, sort_keys=True, ensure_ascii=False)
                 f.write("\n")
-        steps = sum(len(v) for k, v in results.items() if k in ("http.json", "cli.json")) + len(results["alt-server.json"]["steps"]) + len(results["migrate.json"]["steps"]) + len(results["allow.json"]["steps"]) + len(results["privacy.json"]["steps"]) + len(results["hook-token.json"]["steps"])
+        steps = sum(len(v) if isinstance(v, list) else len(v["steps"]) for k, v in results.items() if k != "db.json")
         print("recorded %d files in %s (%d steps)" % (len(results), a.golden, steps))
         print("\n".join(page_diffs))
         return 1 if page_diffs else 0

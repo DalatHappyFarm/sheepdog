@@ -43,11 +43,30 @@ SHEEPDOG_TOKEN=change-me sheepdog serve                    # http://127.0.0.1:87
 sheepdog serve --no-auth --db /tmp/board.db                # local dev only, no token
 ```
 
-Open `http://127.0.0.1:8787/?token=change-me` once; the token moves into an HttpOnly SameSite=Strict cookie.
+Open `http://127.0.0.1:8787/?token=change-me` once; the token moves into an HttpOnly SameSite=Strict cookie (`board_token_8787`, see Several boards).
 API clients send `Authorization: Bearer <token>`.
-Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access).
+Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access), `--name NAME`, `--home-url URL` and `--cookie-name NAME` (see Several boards).
 Events older than 30 days and anything beyond 200k rows are pruned on start and hourly.
 The old `BOARD_TOKEN`, `BOARD_URL`, `BOARD_DB` and `BOARD_TOOL_EVENTS` names still work while the `SHEEPDOG_*` one is unset.
+
+## Several boards
+
+One board per project is a normal setup: run one `sheepdog serve` per project, each with its own port, database, tokens and `--allow` folders.
+Three settings tell the boards apart; each is a flag with an environment variable (the flag wins), and none is needed for a single board.
+
+- `--name NAME` (`SHEEPDOG_NAME`) is the board's name.
+  It shows in the browser tab (`NAME - sheepdog`) and in the header, in place of "sheepdog", and on the sign-in page.
+  1 to 64 characters, with no control characters and no `{` or `}`; it is HTML-escaped wherever it is shown.
+  Unset, the pages look as they always did.
+- `--home-url URL` (`SHEEPDOG_HOME_URL`) adds an "All boards" link under the name, for the page that lists your boards (the farm map).
+  An absolute `http` or `https` URL; anything else is refused at start.
+- `--cookie-name NAME` (`SHEEPDOG_COOKIE`) is the name of the sign-in cookie: 1 to 64 letters, digits, `-`, `.` or `_`.
+  The default is `board_token_<port>`, for example `board_token_8770`.
+  A browser sends the cookies of a host to every port on it, so boards on one host that shared a name would sign each other out: the board you signed into last would replace the others' cookie.
+  The port keeps the names apart; choose a name yourself only where two boards can share a port number, behind different proxies.
+  Boards before this change used `board_token`; a board still accepts that cookie, for one release, so nobody has to sign in again at once.
+
+A wrong value stops `sheepdog serve` before it opens the database.
 
 ## Hooks
 

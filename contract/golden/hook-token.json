@@ -531,8 +531,8 @@
   },
   {
    "body": {
-    "bytes": 3136,
-    "sha256": "72bc51571b1280e3668f124970e2acedb2c084fec41b7875aa6dc0d8a44bb801"
+    "bytes": 3167,
+    "sha256": "54a9807900699319c0d96e28124319e4b87946d18524bb5830d0c75bdc22750f"
    },
    "content_type": "text/html; charset=utf-8",
    "headers": {
@@ -567,7 +567,7 @@
    },
    "request": "POST /api/hook",
    "status": 401,
-   "step": "021-hook-with-wrong-token-401"
+   "step": "021-old-cookie-name-never-carries-the-hook-token"
   },
   {
    "body": {
@@ -580,7 +580,20 @@
    },
    "request": "POST /api/hook",
    "status": 401,
-   "step": "022-hook-with-no-token-401"
+   "step": "022-hook-with-wrong-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 401,
+   "step": "023-hook-with-no-token-401"
   },
   {
    "body": "",
@@ -591,7 +604,7 @@
    },
    "request": "POST /api/hook",
    "status": 200,
-   "step": "023-hook-with-main-token"
+   "step": "024-hook-with-main-token"
   },
   {
    "body": {
@@ -635,7 +648,7 @@
    },
    "request": "GET /api/state?since=4",
    "status": 200,
-   "step": "024-state-delta-only-the-hooks-changed-anything"
+   "step": "025-state-delta-only-the-hooks-changed-anything"
   },
   {
    "body": {
@@ -746,7 +759,7 @@
    },
    "request": "GET /api/state",
    "status": 200,
-   "step": "025-state-with-main-token"
+   "step": "026-state-with-main-token"
   },
   {
    "body": {
@@ -807,7 +820,7 @@
    },
    "request": "POST /api/task/K1/decision",
    "status": 200,
-   "step": "026-decision-with-main-token"
+   "step": "027-decision-with-main-token"
   },
   {
    "body": "",
@@ -818,7 +831,7 @@
    },
    "request": "POST /api/hook",
    "status": 200,
-   "step": "027-prompt-hook-with-hook-token-delivers-nothing"
+   "step": "028-prompt-hook-with-hook-token-delivers-nothing"
   },
   {
    "body": {
@@ -972,7 +985,7 @@
    },
    "request": "GET /api/state",
    "status": 200,
-   "step": "028-state-decision-still-pending"
+   "step": "029-state-decision-still-pending"
   },
   {
    "body": {
@@ -985,7 +998,20 @@
    },
    "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
    "status": 401,
-   "step": "029-wait-with-cookie-only-401"
+   "step": "030-wait-with-cookie-only-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
+   "status": 401,
+   "step": "031-wait-with-old-cookie-only-401"
   },
   {
    "body": [
@@ -1011,7 +1037,7 @@
    },
    "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
    "status": 200,
-   "step": "030-wait-with-main-token-still-gets-the-decision"
+   "step": "032-wait-with-main-token-still-gets-the-decision"
   },
   {
    "body": "",
@@ -1022,7 +1048,7 @@
    },
    "request": "POST /api/hook",
    "status": 200,
-   "step": "031-flag-hook-with-hook-token"
+   "step": "033-flag-hook-with-hook-token"
   },
   {
    "body": {
@@ -1035,7 +1061,7 @@
    },
    "request": "GET /api/state",
    "status": 401,
-   "step": "032-flag-state-with-hook-token-401"
+   "step": "034-flag-state-with-hook-token-401"
   },
   {
    "body": {
@@ -1066,7 +1092,7 @@
    },
    "request": "GET /api/state",
    "status": 200,
-   "step": "033-flag-state-with-main-token"
+   "step": "035-flag-state-with-main-token"
   }
  ]
 }

@@ -32,7 +32,7 @@ def main():
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     port = free_port()
     with tempfile.TemporaryDirectory() as tmp:
-        env = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_DB=os.path.join(tmp, "p.db"))
+        env = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_DB=os.path.join(tmp, "p.db"), SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="")  # the plain pages, whatever the caller has set
         p = subprocess.Popen(shlex.split(a.server) + ["--port", str(port)], cwd=here, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             for _ in range(100):

@@ -1,4 +1,5 @@
 import http.client
+import http.cookiejar
 import json
 import os
 import shutil
@@ -10,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 import urllib.request
 
 import sheepdog
@@ -563,10 +565,11 @@ class BoardTest(unittest.TestCase):
             r = c.getresponse()
             return r.status, json.loads(r.read())
         wait = "/api/decisions/wait?cwd=/work/wc&timeout=0"
-        for headers in ({"Cookie": "board_token=" + TOKEN}, {"Cookie": "board_token=" + TOKEN, "Authorization": "Bearer wrong"}, {}, {"Cookie": "board_token=wrong"}):
+        cookie = self.srv.cookie + "=" + TOKEN
+        for headers in ({"Cookie": cookie}, {"Cookie": cookie, "Authorization": "Bearer wrong"}, {}, {"Cookie": self.srv.cookie + "=wrong"}, {"Cookie": "board_token=" + TOKEN}):
             self.assertEqual(get(wait, headers), (401, {"error": "unauthorized"}), headers)
         self.assertEqual(self.srv.db.q1("SELECT status FROM decisions WHERE task_key='WC'")["status"], "pending")  # nothing was claimed
-        self.assertEqual(get("/api/state", {"Cookie": "board_token=" + TOKEN})[0], 200)  # the board itself keeps working on the cookie
+        self.assertEqual(get("/api/state", {"Cookie": cookie})[0], 200)  # the board itself keeps working on the cookie
         st, got = get(wait, {"Authorization": "bearer " + TOKEN})  # any case of "bearer"
         self.assertEqual((st, [(d["task_key"], d["delivered_to"]) for d in got]), (200, [("WC", "waiter")]))
 
@@ -901,7 +904,8 @@ class HookTokenTest(unittest.TestCase):
         self.assertEqual((st, r.getheader("Set-Cookie")), (401, None))
         st, _, r = self.req(port, "POST", "/login", None, b"token=" + HOOK_TOKEN.encode(), {"Content-Type": "application/x-www-form-urlencoded"})
         self.assertEqual((st, r.getheader("Set-Cookie")), (401, None))
-        self.assertEqual(self.req(port, "POST", "/api/hook", None, {}, {"Cookie": "board_token=" + HOOK_TOKEN})[0], 401)  # a cookie never carries it
+        for name in (srv.cookie, "board_token"):
+            self.assertEqual(self.req(port, "POST", "/api/hook", None, {}, {"Cookie": name + "=" + HOOK_TOKEN})[0], 401)  # a cookie never carries it, under either name
         self.assertEqual((db.state(0)["cursor"], db.get_task("HK1")["brief"], db.q1("SELECT COUNT(*) n FROM decisions")["n"]), (rev, brief, 0))  # the refused calls changed nothing
         self.assertEqual(self.req(port, "GET", "/api/state", TOKEN)[0], 200)  # the main token keeps working everywhere
         self.assertEqual(self.req(port, "POST", "/api/hook", TOKEN, {"hook_event_name": "Stop", "session_id": "m"})[0], 200)
@@ -987,7 +991,8 @@ class HookTokenTest(unittest.TestCase):
                     p.communicate(timeout=10)
 
 
-CORPUS = json.load(open(os.path.join(HERE, "contract", "rewrite-cases.json")))
+with open(os.path.join(HERE, "contract", "rewrite-cases.json")) as _f:
+    CORPUS = json.load(_f)
 
 
 def fake_scrubber():
@@ -1163,6 +1168,167 @@ class PrivacyTest(unittest.TestCase):
         self.assertEqual([d["task_key"] for d in json.loads(body)], ["D1"])
         self.assertTrue(self.srv.db.waiter_for("alpha:app"))
 
+class BoardsTest(unittest.TestCase):
+    """one farm, one board per project: the board's name, a link to the farm map, and a sign-in cookie of its own."""
+
+    def start(self, token="tok", **board):
+        tmp = tempfile.TemporaryDirectory()
+        srv = sheepdog.make_server(os.path.join(tmp.name, "b.db"), "127.0.0.1", 0, token, **board)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        for undo in (tmp.cleanup, srv.server_close, srv.shutdown):  # last in, first out: stop, close the database, remove its folder
+            self.addCleanup(undo)
+        return srv, srv.server_address[1]
+
+    def get(self, port, path, headers=None):
+        c = http.client.HTTPConnection("127.0.0.1", port)
+        c.request("GET", path, headers=headers or {})
+        r = c.getresponse()
+        return r.status, r.read().decode(), r
+
+    def test_check_board_matches_the_go_server(self):
+        with open(os.path.join(HERE, "contract", "board-cases.json")) as f:
+            cases = json.load(f)  # the Go tests read the same file
+        long, url = "a" * 64, "http://example.com/"
+        cases["name"]["ok"].append([long, long]), cases["name"]["bad"].append(long + "a")  # 64 characters, not 65
+        cases["cookie"]["ok"].append([long, long]), cases["cookie"]["bad"].append(long + "a")
+        cases["home_url"]["ok"].append([url + "x" * (2048 - len(url))] * 2), cases["home_url"]["bad"].append(url + "x" * (2049 - len(url)))  # 2048 characters, not 2049
+        pick = {"name": lambda v: sheepdog.check_board(v, "", "")[0], "home_url": lambda v: sheepdog.check_board("", v, "")[1], "cookie": lambda v: sheepdog.check_board("", "", v)[2]}
+        for field, c in cases.items():
+            for raw, want in c["ok"]:
+                self.assertEqual(pick[field](raw), want, (field, raw))
+            for raw in c["bad"]:
+                with self.assertRaises(ValueError, msg=(field, raw)):
+                    pick[field](raw)
+        self.assertEqual(sheepdog.check_board(None, None, None), ("", "", ""))  # nothing set
+
+    def test_name_and_home_link_are_in_the_pages_escaped(self):
+        name, home = '<b>"x" & \'y\'</b>', 'http://127.0.0.1:8792/?a=1&b="2"'
+        esc_name, esc_home = "&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;", "http://127.0.0.1:8792/?a=1&amp;b=&quot;2&quot;"
+        _, port = self.start(name=name, home_url=home)
+        auth = {"Authorization": "Bearer tok"}
+        _, page, _ = self.get(port, "/", auth)
+        self.assertIn("<title>%s - sheepdog</title>" % esc_name, page)
+        self.assertIn('<div class="col2"><span>%s</span><a href="%s">All boards</a></div>' % (esc_name, esc_home), page)
+        self.assertNotIn('<b>"x"', page)  # escaped, never raw
+        self.assertNotIn('href="' + home, page)
+        for ph in ("{{TITLE}}", "{{BOARD}}", "{{HOME}}", "{{THEME_JS}}", "{{BASE_CSS}}"):
+            self.assertNotIn(ph, page)
+        html_ = {"Accept": "text/html"}
+        _, login, _ = self.get(port, "/", html_)
+        self.assertIn("<title>%s - sheepdog - sign in</title>" % esc_name, login)
+        self.assertIn("<span>%s</span>" % esc_name, login)
+        self.assertNotIn("All boards", login)  # the sign-in page names the board; the link is for the board itself
+        c = http.client.HTTPConnection("127.0.0.1", port)
+        c.request("POST", "/login", b"token=wrong", {"Content-Type": "application/x-www-form-urlencoded"})
+        r = c.getresponse()
+        wrong = r.read().decode()
+        self.assertEqual(r.status, 401)
+        self.assertIn("Wrong token", wrong)
+        self.assertIn("<title>%s - sheepdog - sign in</title>" % esc_name, wrong)
+        # nothing set: the plain pages, as before
+        _, port = self.start()
+        _, plain, _ = self.get(port, "/", auth)
+        _, plain_login, _ = self.get(port, "/", html_)
+        self.assertEqual(plain, sheepdog.PAGE)
+        self.assertIn("<title>sheepdog</title>", plain)
+        self.assertIn('<div class="col2"><span>sheepdog</span></div>', plain)
+        self.assertNotIn("All boards", plain)
+        self.assertIn("<title>sheepdog - sign in</title>", plain_login)
+        self.assertIn("<span>sheepdog</span>", plain_login)
+        # the budget holds for a typical named board with a link, not only for the plain page
+        _, port = self.start(name="so-tay-vuon", home_url="http://127.0.0.1:8792/")
+        self.assertLess(len(self.get(port, "/", auth)[1].encode()), 90 * 1000)
+
+    def sign_in(self, opener, port, token):
+        opener.open("http://127.0.0.1:%d/?token=%s" % (port, token)).read()  # the 302 sets the cookie, the redirect target answers
+
+    def status(self, opener, port):
+        try:
+            return opener.open("http://127.0.0.1:%d/api/state" % port).status
+        except urllib.error.HTTPError as e:
+            e.close()
+            return e.code
+
+    def test_sign_in_cookies_of_boards_on_one_host_do_not_sign_each_other_out(self):
+        def browser():  # a cookie jar keys cookies by host and ignores the port, like a browser
+            jar = http.cookiejar.CookieJar()
+            return jar, urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+        (a, pa), (b, pb) = self.start("tok-a"), self.start("tok-b")
+        jar, op = browser()
+        self.sign_in(op, pa, "tok-a")
+        self.sign_in(op, pb, "tok-b")
+        self.assertEqual((self.status(op, pa), self.status(op, pb)), (200, 200))  # both stay signed in
+        self.assertEqual(sorted(c.name for c in jar), sorted(["board_token_%d" % pa, "board_token_%d" % pb]))
+        self.assertEqual((a.cookie, b.cookie), ("board_token_%d" % pa, "board_token_%d" % pb))  # named after the port it really got
+        # without names of their own the later sign-in replaces the earlier one: the bug this prevents
+        (o1, p1), (o2, p2) = self.start("tok-a", cookie="board_token"), self.start("tok-b", cookie="board_token")
+        jar, op = browser()
+        self.sign_in(op, p1, "tok-a")
+        self.sign_in(op, p2, "tok-b")
+        self.assertEqual((self.status(op, p1), self.status(op, p2)), (401, 200))
+        # the form sets the same named cookie
+        c = http.client.HTTPConnection("127.0.0.1", pa)
+        c.request("POST", "/login", b"token=tok-a", {"Content-Type": "application/x-www-form-urlencoded"})
+        r = c.getresponse()
+        self.assertEqual((r.status, r.getheader("Set-Cookie").startswith("board_token_%d=" % pa)), (303, True))
+
+    def test_cookie_name_can_be_chosen_and_the_old_name_still_signs_in(self):
+        _, port = self.start("tok-a", cookie="farm.one-1")
+        st, _, r = self.get(port, "/?token=tok-a")
+        cookie = r.getheader("Set-Cookie")
+        self.assertTrue(cookie.startswith("farm.one-1=tok-a;") and "HttpOnly" in cookie and "SameSite=Strict" in cookie, cookie)
+        for name, c in (("its own name", "farm.one-1=tok-a"), ("the name from before boards had their own", "board_token=tok-a"), ("among others", "x=1; farm.one-1=tok-a; y=2")):
+            self.assertEqual(self.get(port, "/api/state", {"Cookie": c})[0], 200, name)
+        for name, c in (("another board's name", "board_token_1=tok-a"), ("a wrong value", "farm.one-1=nope"), ("a wrong value, old name", "board_token=nope"),
+                        ("another name", "other=tok-a"), ("no value", "farm.one-1=")):
+            self.assertEqual(self.get(port, "/api/state", {"Cookie": c})[0], 401, name)
+        for c in ("farm.one-1=tok-a", "board_token=tok-a"):  # the wait route claims decisions: a cookie, whatever its name, is never enough
+            self.assertEqual(self.get(port, "/api/decisions/wait?cwd=/work&timeout=0", {"Cookie": c})[0], 401, c)
+        _, port = self.start("tok-main", cookie="farm.one-1", hook_token="tok-hook-only")  # the hook-only token never rides a cookie, under either name
+        for name in ("farm.one-1", "board_token"):
+            c = http.client.HTTPConnection("127.0.0.1", port)
+            c.request("POST", "/api/hook", b"{}", {"Cookie": name + "=tok-hook-only"})
+            self.assertEqual(c.getresponse().status, 401, name)
+
+    def serve_cmd(self, *args, **env):
+        e = {k: v for k, v in os.environ.items() if not k.startswith(("SHEEPDOG_", "BOARD_"))}
+        e.update(SHEEPDOG_TOKEN="a-token", **env)
+        return [sys.executable, os.path.join(HERE, "sheepdog.py"), "serve", "--port", "0"] + list(args), e
+
+    def test_serve_refuses_bad_board_settings(self):
+        for args, env in ((["--name", "x{y"], {}), (["--home-url", "javascript:alert(1)"], {}), (["--cookie-name", "a b"], {}), ([], {"SHEEPDOG_NAME": "x}y"}),
+                          ([], {"SHEEPDOG_HOME_URL": "ftp://example.com/"}), ([], {"SHEEPDOG_COOKIE": "a;b"}), (["--name", "tab\there"], {"SHEEPDOG_NAME": "fine"})):
+            with tempfile.TemporaryDirectory() as tmp:
+                db = os.path.join(tmp, "x.db")
+                cmd, env = self.serve_cmd("--db", db, *args, **env)
+                r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=20)
+                self.assertEqual(r.returncode, 1, (args, env, r.stderr))
+                self.assertIn("sheepdog: the ", r.stderr)
+                self.assertFalse(os.path.exists(db), "the refusal must come before the database is opened")
+
+    def test_serve_takes_the_settings_from_flags_and_environment(self):
+        def run(*args, **env):
+            tmp = tempfile.TemporaryDirectory()
+            self.addCleanup(tmp.cleanup)
+            cmd, env = self.serve_cmd("--db", os.path.join(tmp.name, "s.db"), *args, **env)
+            p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            for undo in (p.stdout.close, p.wait, p.terminate):  # last in, first out: stop it, wait for it, close its pipe
+                self.addCleanup(undo)
+            port = int(p.stdout.readline().split("http://127.0.0.1:")[1].split()[0])  # "sheepdog on http://127.0.0.1:PORT (db ..."
+            _, page, _ = self.get(port, "/", {"Authorization": "Bearer a-token"})
+            return port, page, self.get(port, "/?token=a-token")[2].getheader("Set-Cookie")
+        port, page, cookie = run("--name", "from flag", "--home-url", "http://127.0.0.1:1/", SHEEPDOG_NAME="from env", SHEEPDOG_HOME_URL="http://127.0.0.1:2/")  # a flag beats the environment
+        self.assertIn("<title>from flag - sheepdog</title>", page)
+        self.assertIn('<a href="http://127.0.0.1:1/">All boards</a>', page)
+        self.assertTrue(cookie.startswith("board_token_%d=" % port), cookie)  # the default: named after the port
+        port, page, cookie = run(SHEEPDOG_NAME="from env", SHEEPDOG_HOME_URL="http://127.0.0.1:2/", SHEEPDOG_COOKIE="from.env")
+        self.assertIn("<title>from env - sheepdog</title>", page)
+        self.assertIn('<a href="http://127.0.0.1:2/">All boards</a>', page)
+        self.assertTrue(cookie.startswith("from.env="), cookie)
+        port, page, cookie = run("--cookie-name", "from-flag", SHEEPDOG_COOKIE="from.env")
+        self.assertTrue(cookie.startswith("from-flag="), cookie)
+        self.assertIn("<title>sheepdog</title>", page)  # nothing set: the plain page
+
 
 def span(s):  # Python twin of the page's span(): compact units
     s = max(0, int(s))
@@ -1191,11 +1357,11 @@ CHROME = next(filter(os.path.exists, ["/Applications/Google Chrome.app/Contents/
 class PageSmokeTest(unittest.TestCase):
     """runs the real page JS headless: catches errors no Python test sees (e.g. const reassignment)"""
 
-    def dom(self, mangle=None, hash="", seed=None):
+    def dom(self, mangle=None, hash="", seed=None, board=None):
         with tempfile.TemporaryDirectory() as tmp:
-            srv = sheepdog.make_server(os.path.join(tmp, "t.db"), "127.0.0.1", 0, None)
+            srv = sheepdog.make_server(os.path.join(tmp, "t.db"), "127.0.0.1", 0, None, **(board or {}))
             if mangle:
-                sheepdog.PAGE, orig = mangle(sheepdog.PAGE), sheepdog.PAGE
+                srv.page = mangle(srv.page)
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             url = "http://127.0.0.1:%d" % srv.server_address[1]
             env = dict(os.environ, SHEEPDOG_URL=url)
@@ -1235,12 +1401,10 @@ class PageSmokeTest(unittest.TestCase):
                 return subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--user-data-dir=" + tmp + "/c",
                                        "--dump-dom", url + ("#" + hash if hash else "")], capture_output=True, text=True, timeout=60).stdout
             finally:
-                if mangle:
-                    sheepdog.PAGE = orig
                 srv.shutdown()
                 srv.server_close()
 
-    def probe(self, js, hash="", seed=None, w=400, h=844):
+    def probe(self, js, hash="", seed=None, w=400, h=844, board=None):
         """run js (a function body that returns JSON) inside a w x h frame of the page once it has rendered, and return its answer.
         A frame, because headless Chrome will not make a window narrower than 500 px. The body sees w (the frame's window) and d (its document)."""
         import html
@@ -1248,7 +1412,7 @@ class PageSmokeTest(unittest.TestCase):
         hook = ("const f=document.createElement('iframe');f.style.cssText='position:fixed;left:0;top:0;border:0;width:%dpx;height:%dpx';f.src=location.href;"
                 "f.onload=()=>setTimeout(()=>{let r;try{const w=f.contentWindow,d=f.contentDocument;r=(()=>{%s})()}catch(e){r='ERR '+e}document.body.dataset.probe=JSON.stringify(r)},1500);"
                 "document.body.append(f);loop();\n</script></body></html>") % (w, h, js)
-        dom = self.dom(mangle=lambda page: page.replace("loop();\n</script></body></html>", hook), hash=hash, seed=seed)
+        dom = self.dom(mangle=lambda page: page.replace("loop();\n</script></body></html>", hook), hash=hash, seed=seed, board=board)
         found = re.search(r'data-probe="([^"]*)"', dom)
         self.assertTrue(found, "the probe never answered")
         return json.loads(html.unescape(found.group(1)))
@@ -1363,7 +1527,7 @@ class PageSmokeTest(unittest.TestCase):
 
     def test_css_colors_live_only_in_root_tokens(self):
         import re
-        for name, src in (("page", sheepdog.PAGE), ("login", sheepdog.LOGIN), ("architecture", None)):
+        for name, src in (("page", sheepdog.PAGE), ("login", sheepdog.login_page()), ("architecture", None)):
             if src is None:
                 tmp = tempfile.TemporaryDirectory()
                 self.addCleanup(tmp.cleanup)
@@ -1412,6 +1576,21 @@ class PageSmokeTest(unittest.TestCase):
         self.assertTrue(r["fit"])  # the chips wrap; none is cut off with no cue
         self.assertNotEqual(r["chip"], r["clear"])  # "N need you" is a filled chip, the loudest on the row
         self.assertNotEqual(r["dot"], r["behind"])  # and its dot can be seen on it (it was white on white)
+
+    def test_header_of_a_named_board_fits_a_phone_like_the_plain_one(self):
+        import re
+        read = """const q=s=>d.querySelector(s),box=s=>q(s).getBoundingClientRect(),n=q('.brand span'),a=q('.brand a'),row=box('#attn').top;
+            return{h:box('header').height,title:d.title,name:n.textContent,link:a&&a.getAttribute('href'),cut:n.scrollWidth>n.clientWidth,ell:[w.getComputedStyle(n).overflowX,w.getComputedStyle(n).textOverflow],wide:d.documentElement.scrollWidth>w.innerWidth,
+                   first:[box('.brand').top<row,box('.lv').top<row,box('.hb').top<row],w:w.innerWidth}"""
+        plain = self.probe(read)
+        self.assertEqual((plain["w"], plain["name"], plain["link"], plain["cut"], plain["wide"], plain["first"]), (400, "sheepdog", None, False, False, [True] * 3))
+        self.assertRegex(plain["title"], r"^(\(\d+\) )?sheepdog$")
+        named = self.probe(read, board=dict(name="alpha", home_url="http://127.0.0.1:1/"))  # the frame is 400 px wide with a scrollbar: 385 px of page
+        self.assertEqual((named["name"], named["link"], named["cut"], named["wide"], named["first"]), ("alpha", "http://127.0.0.1:1/", False, False, [True] * 3))
+        self.assertRegex(named["title"], r"^(\(\d+\) )?alpha - sheepdog$")  # the script only adds the count in front of the title the server wrote
+        self.assertEqual(named["h"], plain["h"])  # the name and the link under it fit the row: the header is no taller than the plain one
+        long = self.probe(read, board=dict(name="x" * 64, home_url="http://127.0.0.1:1/"))
+        self.assertEqual((long["cut"], long["ell"], long["wide"], long["first"], long["h"]), (True, ["hidden", "ellipsis"], False, [True] * 3, plain["h"]))  # a long name is cut with an ellipsis, it never pushes the buttons down
 
     def phone_card(self):
         """seed for a card the way the farm posts them: a tall phone screenshot (400 x 800, served from loopback like the farm's), a checks table, the decision text last"""

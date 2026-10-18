@@ -66,7 +66,8 @@ kbd{font:11px/16px var(--mono);padding:0 6px;border:1px solid var(--bd);border-r
 .sg [aria-pressed=true]{background:var(--sel);color:var(--br);font-weight:500}
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--bd)}
 .hr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px var(--pg);min-height:56px}
-.brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;color:var(--tx);white-space:nowrap}.brand img{width:28px;height:28px;border-radius:7px;box-shadow:0 0 0 1px var(--bd)}
+.brand{display:flex;align-items:center;gap:8px;max-width:min(14em,100% - 244px);font-size:16px;font-weight:600;color:var(--tx);white-space:nowrap}.brand img{width:28px;height:28px;border-radius:7px;box-shadow:0 0 0 1px var(--bd)}
+.brand span{overflow:hidden;text-overflow:ellipsis;line-height:18px}.brand a{font-size:12px;font-weight:400;line-height:14px}
 #attn{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .bg{--bt:var(--neu);--bi:var(--tx);--bb:var(--bdb);display:inline-flex;align-items:center;justify-content:center;gap:4px;height:20px;padding:0 4px;border:1px solid var(--bb);border-radius:4px;background:var(--bt);color:var(--bi);font-size:12px;line-height:1;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;max-width:100%;text-decoration:none}
 .bg.warn{--bt:var(--wnbg);--bi:var(--wntx);--bb:var(--wnbd)}.bg.hot{--bt:var(--br);--bi:var(--inv);--bb:var(--br)}.bg.bad{--bt:var(--dnbg);--bi:var(--dntx);--bb:var(--dnbd)}.bg.info{--bt:var(--inbg);--bi:var(--intx);--bb:var(--inbd)}.bg.ok{--bt:var(--okbg);--bi:var(--oktx);--bb:var(--okbd)}.bg.st{--bt:var(--sb);--bi:var(--sx);--bb:var(--sd)}
@@ -248,7 +249,7 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 <div id="app">
 <header>
 <div class="hr">
-<div class="brand"><img src="/brand/icon-64.png" width="28" height="28" alt=""><span>sheepdog</span></div>
+<div class="brand"><img src="/brand/icon-64.png" width="28" height="28" alt=""><div class="col2"><span>sheepdog</span></div></div>
 <nav id="attn" aria-label="Attention"></nav>
 <div class="sp"></div>
 <div class="srch"><label><i data-i="search"></i><input id="q" type="search" role="combobox" aria-controls="res" aria-autocomplete="list" aria-label="Search tasks" placeholder="Search tasks" autocomplete="off"><kbd>/</kbd></label><div id="res" role="listbox" hidden></div></div>
@@ -313,6 +314,7 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 <div id="ts" aria-live="polite"></div>
 <script>
 const oe=m=>{document.body.dataset.err=(document.body.dataset.err||'')+m+';'};onerror=(m)=>oe(m);onunhandledrejection=e=>oe(e.reason);
+const T=document.title;
 const S=['planned','analysing','building','review','testing','blocked','done'];
 const ST={planned:['Planned','ring'],analysing:['Analysing','half'],building:['Building','dot'],review:['Review','diamond'],testing:['Testing','tri'],blocked:['Blocked','square'],done:['Done','check']};
 const WT={me:'Me',agent:'Agent',qc:'QC (tester)',po:'PO (product owner)',none:'Nobody','':'Unset'};
@@ -436,7 +438,7 @@ function render(){
   const fl=events.filter(e=>cmdFail(e)&&e.ts>now()-86400),nf=fl.length,ags={};F={};for(const e of fl)F[e.task_key||'']=(F[e.task_key||'']||0)+1;
   for(const a of A)if(a.task_key)(ags[a.task_key]||(ags[a.task_key]=[])).push(a);
   for(const k in ags)ags[k].sort((a,b)=>b.started_at-a.started_at);
-  document.title=(need.length?'('+need.length+') ':'')+'sheepdog';
+  document.title=(need.length?'('+need.length+') ':'')+T;
   document.body.classList.toggle('cmp',dens==='compact');
   document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dens));
   const ac=(k,n,text,tone,tip,m)=>'<button type="button" class="bg'+(n?' '+tone:'')+'" id="at-'+k+'" data-at="'+k+'" aria-pressed="'+(filter===k)+'"'+(n?'':' disabled')+' title="'+tip+'">'+(n?m:'')+'<span>'+text+'</span></button>';

@@ -53,7 +53,7 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
-		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0 (the old BOARD_* names still work)")
+		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE (server: see serve --name, --home-url, --cookie-name; the old BOARD_* names still work)")
 		return
 	}
 	os.Exit(cli.Run(os.Args[1:]))
@@ -106,6 +106,7 @@ func dataDB() string {
 func serve(args []string) int {
 	host, port, dbPath, hookTok, noAuth := "127.0.0.1", 8787, "", "", false
 	var allow []string
+	var board server.Board
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		name, val, hasVal := strings.Cut(a, "=")
@@ -136,6 +137,12 @@ func serve(args []string) int {
 			allow = append(allow, next())
 		case "--hook-token":
 			hookTok = next()
+		case "--name":
+			board.Name = next()
+		case "--home-url":
+			board.HomeURL = next()
+		case "--cookie-name":
+			board.Cookie = next()
 		case "--no-auth":
 			noAuth = true
 		default:
@@ -153,6 +160,16 @@ func serve(args []string) int {
 	}
 	if hookTok != "" && hookTok == tok { // a hook-only token that equals the main token would let a hook-only session decide
 		fmt.Fprintln(os.Stderr, "SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
+		return 1
+	}
+	for setting, envName := range map[*string]string{&board.Name: "SHEEPDOG_NAME", &board.HomeURL: "SHEEPDOG_HOME_URL", &board.Cookie: "SHEEPDOG_COOKIE"} { // a flag beats the environment
+		if *setting == "" {
+			*setting = os.Getenv(envName)
+		}
+	}
+	board, err := server.CheckBoard(board)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "sheepdog:", err)
 		return 1
 	}
 	if dbPath == "" {
@@ -184,13 +201,16 @@ func serve(args []string) int {
 		fmt.Fprintln(os.Stderr, "sheepdog:", err)
 		return 1
 	}
+	if board.Cookie == "" {
+		board.Cookie = server.CookieName(ln.Addr().(*net.TCPAddr).Port) // the port it really got, also for --port 0
+	}
 	debug.SetGCPercent(25) // a small steady heap: the board is a few MB of live data
 	go func() {
 		for range time.Tick(time.Hour) {
 			_ = db.Prune(30, 200000)
 		}
 	}()
-	h := server.New(db, token)
+	h := server.New(db, token, board)
 	h.HookToken = hookToken
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 	auth := "token"
