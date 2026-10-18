@@ -61,6 +61,7 @@ Four settings tell the boards apart and keep them apart; each is a flag with an 
 - `--home-url URL` (`SHEEPDOG_HOME_URL`) says the board is one a farm runs, and where the farm map is: the page that lists your boards.
   An absolute `http` or `https` URL; anything else is refused at start.
   It adds an "All boards" link under the name, with a "Sign out" link beside it when the board asks for a token.
+  On a phone the "All boards" link is a 44 px tall tap target and the header is no taller for it.
   A farmer opens such a board from the farm map, which signs them in, so its sign-in page says so in plain words ("To see this board, open it from the farm map.") with a button to the map, and has no token form and no talk of tokens.
   `/?token=...` and `POST /login` still work, for the farm map and for scripts.
   A board with no home URL is a standalone one and keeps the token form.

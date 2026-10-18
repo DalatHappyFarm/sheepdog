@@ -1728,9 +1728,10 @@ CHROME = next(filter(os.path.exists, ["/Applications/Google Chrome.app/Contents/
 class PageSmokeTest(unittest.TestCase):
     """runs the real page JS headless: catches errors no Python test sees (e.g. const reassignment)"""
 
-    def dom(self, mangle=None, hash="", seed=None, board=None, empty=False):
+    def dom(self, mangle=None, hash="", seed=None, board=None, empty=False, token=None):
+        """the page as the headless browser sees it. With a token the server asks for one, and the browser is let in by /?token= (only for a board that is not populated: the helpers do not send it)."""
         with tempfile.TemporaryDirectory() as tmp:
-            srv = sheepdog.make_server(os.path.join(tmp, "t.db"), "127.0.0.1", 0, None, **(board or {}))
+            srv = sheepdog.make_server(os.path.join(tmp, "t.db"), "127.0.0.1", 0, token, **(board or {}))
             if mangle:
                 srv.page = mangle(srv.page)
             threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -1743,7 +1744,7 @@ class PageSmokeTest(unittest.TestCase):
                 seed(url, cli)
             try:
                 return subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--user-data-dir=" + tmp + "/c",
-                                       "--dump-dom", url + ("#" + hash if hash else "")], capture_output=True, text=True, timeout=60).stdout
+                                       "--dump-dom", url + ("/?token=" + token if token else "") + ("#" + hash if hash else "")], capture_output=True, text=True, timeout=60).stdout
             finally:
                 srv.shutdown()
                 srv.server_close()
@@ -1779,7 +1780,7 @@ class PageSmokeTest(unittest.TestCase):
             urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps(dict(base, hook_event_name=ev, error="boom")).encode(),
                                                           {"Content-Type": "application/json"})).read()
 
-    def probe(self, js, hash="", seed=None, w=400, h=844, board=None, empty=False):
+    def probe(self, js, hash="", seed=None, w=400, h=844, board=None, empty=False, token=None):
         """run js (a function body that returns JSON) inside a w x h frame of the page once it has rendered, and return its answer.
         A frame, because headless Chrome will not make a window narrower than 500 px. The body sees w (the frame's window) and d (its document)."""
         import html
@@ -1787,7 +1788,7 @@ class PageSmokeTest(unittest.TestCase):
         hook = ("const f=document.createElement('iframe');f.style.cssText='position:fixed;left:0;top:0;border:0;width:%dpx;height:%dpx';f.src=location.href;"
                 "f.onload=()=>setTimeout(()=>{let r;try{const w=f.contentWindow,d=f.contentDocument;r=(()=>{%s})()}catch(e){r='ERR '+e}document.body.dataset.probe=JSON.stringify(r)},1500);"
                 "document.body.append(f);loop();\n</script></body></html>") % (w, h, js)
-        dom = self.dom(mangle=lambda page: page.replace("loop();\n</script></body></html>", hook), hash=hash, seed=seed, board=board, empty=empty)
+        dom = self.dom(mangle=lambda page: page.replace("loop();\n</script></body></html>", hook), hash=hash, seed=seed, board=board, empty=empty, token=token)
         found = re.search(r'data-probe="([^"]*)"', dom)
         self.assertTrue(found, "the probe never answered")
         return json.loads(html.unescape(found.group(1)))
@@ -1957,6 +1958,8 @@ class PageSmokeTest(unittest.TestCase):
         read = """const q=s=>d.querySelector(s),box=s=>q(s).getBoundingClientRect(),n=q('.brand span'),a=q('.brand a'),row=box('#attn').top;
             return{h:box('header').height,title:d.title,name:n.textContent,link:a&&a.getAttribute('href'),cut:n.scrollWidth>n.clientWidth,ell:[w.getComputedStyle(n).overflowX,w.getComputedStyle(n).textOverflow],wide:d.documentElement.scrollWidth>w.innerWidth,
                    first:[box('.brand').top<row,box('.lv').top<row,box('.hb').top<row],w:w.innerWidth}"""
+        links = """const q=s=>d.querySelector(s),box=e=>e.getBoundingClientRect(),[all,out]=d.querySelectorAll('.hl a'),n=box(q('.brand span')),row=box(q('#attn')).top,a=box(all),o=box(out),at=(x,y)=>{const e=d.elementFromPoint(x,y);return e&&e.closest('a')};
+            return{a:[a.height,a.top,a.bottom<=row,at(a.left+8,a.top+2)===all,at(a.left+8,a.bottom-2)===all],o:[o.height>=24,o.bottom<=row,at(o.left+8,o.bottom-2)===out],tap:[o.left>=a.right-0.5,!at(n.right-3,n.top+n.height/2)],text:[all.textContent,out.textContent],h:box(q('header')).height,wide:d.documentElement.scrollWidth>w.innerWidth}"""
         plain = self.probe(read)
         self.assertEqual((plain["w"], plain["name"], plain["link"], plain["cut"], plain["wide"], plain["first"]), (400, "sheepdog", None, False, False, [True] * 3))
         self.assertRegex(plain["title"], r"^(\(\d+\) )?sheepdog$")
@@ -1966,6 +1969,16 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(named["h"], plain["h"])  # the name and the link under it fit the row: the header is no taller than the plain one
         long = self.probe(read, board=dict(name="x" * 64, home_url="http://127.0.0.1:1/"))
         self.assertEqual((long["cut"], long["ell"], long["wide"], long["first"], long["h"]), (True, ["hidden", "ellipsis"], False, [True] * 3, plain["h"]))  # a long name is cut with an ellipsis, it never pushes the buttons down
+        # the links under the name: All boards is a 44 px tall tap target that grows into the room above it (the name) and not into the chips below, and the header stays as tall as it was
+        # (named["h"] == plain["h"] above); Sign out sits beside it with a target of its own that does not reach the name, so a tap on the name cannot sign anyone out
+        both = self.probe(links, board=dict(name="so-tay-vuon", home_url="http://127.0.0.1:1/"), empty=True, token="tok")  # a board that asks for a token has both links
+        self.assertEqual(both["text"], ["All boards", "Sign out"])
+        a, o = both["a"], both["o"]
+        self.assertEqual((a[0], a[2], a[3], a[4]), (44, True, True, True))  # 44 px tall, ends where the chips begin, and both its top and its bottom edge are the link
+        self.assertGreaterEqual(a[1], 0)  # and it does not leave the page
+        self.assertEqual(o, [True, True, True])  # Sign out is at least 24 px tall, stops above the chips and is hit at its bottom edge
+        self.assertEqual(both["tap"], [True, True])  # the two targets do not overlap, and a tap on the middle of the name is no link at all
+        self.assertEqual((both["h"], both["wide"]), (plain["h"], False))  # with both links the header is still as tall as the plain one
 
     def phone_card(self):
         """seed for a card the way the farm posts them: a tall phone screenshot (400 x 800, served from loopback like the farm's), a checks table, the decision text last"""
@@ -2012,6 +2025,28 @@ class PageSmokeTest(unittest.TestCase):
         self.assertLess(r["head"], 0.13 * r["vh"])  # the header (a two-line title, branch and worktree) was 17% of the phone
         self.assertLess(r["actions"], 0.2 * r["vh"])  # the stack of three answers and Reply was 30%
         self.assertEqual(r["kh"], "none")  # no keyboard hints on a phone
+
+    def test_phone_titles_and_hints_get_two_lines_before_they_are_cut(self):
+        two = "Sheepdog board polish: attention chips and the review dialog"  # 60 characters: two lines at 400 px
+        three = two + " and the sign-in page and everything else the farmer reported"  # three lines: cut after the second
+        hint2, hint3 = "Merge into main and restart the service", "Send it back with comments for the agent to fix first, then ask the tester to look at the phone layout again"
+
+        def seed(url, cli):
+            cli("task", "L1", "--title", two, "--status", "review", "--waiting", "me")
+            cli("task", "L2", "--title", three, "--status", "review", "--waiting", "me")
+            cli("task", "L3", "--title", two, "--status", "done")
+            cli("task", "L4", "--title", three, "--status", "done", "--mr", "https://git.example.com/a/b/-/merge_requests/41")
+            md = os.path.join(os.path.dirname(os.path.abspath(__file__)), "README.md")  # any markdown will do
+            cli("brief", "L1", "--file", md, "--option", "a|Approve and merge|" + hint2, "--option", "b|Ask for changes|" + hint3, "--cwd", "/l1")
+        r = self.probe("""const q=s=>d.querySelector(s),cs=e=>w.getComputedStyle(e),lines=e=>Math.round(e.getBoundingClientRect().height/parseFloat(cs(e).lineHeight)),cut=e=>e.scrollHeight>e.clientHeight+1,
+            read=e=>[lines(e),cut(e),cs(e).webkitLineClamp,cs(e).whiteSpace],o={w:w.innerWidth};
+            o.need=['L1','L2'].map(k=>read(q('#n-'+k+' .tt')));
+            w.setTab('today');o.done=['L3','L4'].map(k=>read(q('#d-'+k+' .t1')));o.agent=cs(q('.ag .t1')||d.body).whiteSpace;  // an agent's name stays on one line
+            w.openPanel('L1');o.hint=[...d.querySelectorAll('#rv-opts .ob small')].map(read);return o""", seed=seed)
+        self.assertEqual(r["w"], 400)
+        self.assertEqual(r["need"], [[2, False, "2", "normal"], [2, True, "2", "normal"]])  # Needs you: a title that needs two lines shows all of them (it was cut after one), a longer one is cut after two
+        self.assertEqual(r["done"], [[2, False, "2", "normal"], [2, True, "2", "normal"]])  # and so does Finished
+        self.assertEqual(r["hint"], [[2, False, "2", "normal"], [2, True, "2", "normal"]])  # an option's hint wraps to two lines (it was cut after one)
 
     def test_an_empty_board_says_something_a_farmer_understands(self):
         read = """const e=d.getElementById('fr0');w.setTab('board');return{hidden:e.hidden,shown:e.getBoundingClientRect().height>0,text:e.innerText.trim(),developer:e.querySelectorAll('code,h3').length}"""
