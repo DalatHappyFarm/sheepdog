@@ -1439,43 +1439,53 @@ def reduce_hook(p, cut=True):
     return out
 
 
-def read_token(path):
-    """the token in a file; "" for a file that is not a plain file only its owner can read (a token that others can read is not a secret)."""
-    with open(path, "rb") as f:
-        st = os.fstat(f.fileno())
-        return "" if not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077 else f.read(4096).decode("utf-8", "replace").strip()
+def read_plain(path, limit, owner_only=False):
+    """up to `limit` bytes of a plain file; OSError for anything else (a folder, a device, a FIFO; with owner_only, a file group or others can access). It never waits: a FIFO with
+    no writer would block open() for ever and a hook must not hold Claude up, so the file is opened non-blocking and refused unless it is regular."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or (owner_only and st.st_mode & 0o077):
+            raise OSError("not a plain file%s: %s" % (" only its owner can read" if owner_only else "", path))
+        with os.fdopen(fd, "rb", closefd=False) as f:
+            return f.read(limit)
+    finally:
+        os.close(fd)
 
 
 def hook_route(cwd):
-    """SHEEPDOG_ROUTES names a JSON file, [{"dir": "/abs/path", "url": "http://127.0.0.1:8770", "token_file": "/abs/token"}, ...]. A hook from cwd goes to the route
-    whose dir is the longest prefix of cwd (folder boundaries; ~ expanded, symlinks resolved, like the allowlist): returns (url, token), else None. A route whose
-    token file is missing, empty or readable by group or others counts as no route; a broken file is no routes at all. Never raises."""
+    """SHEEPDOG_ROUTES names a JSON file, [{"dir": "/abs/path", "url": "http://127.0.0.1:8770", "token_file": "/abs/token"}, ...]. A hook from cwd belongs to the route whose dir is the
+    longest prefix of cwd (folder boundaries; ~ expanded, symlinks resolved, like the allowlist; a tie goes to the first in the file), and to that one only. Returns None when no route
+    holds cwd (no file, a broken one, no dir above cwd): the hook goes where it always went. Else (url, token) of that route, or ("", "") when it cannot be used: a url that is not
+    http or https, a token_file that is not an absolute path, or a file that is missing, empty, not a plain file or readable by group or others. The hook then posts nothing, to no
+    board: the folder belongs to that board and no other may get what its sessions say. Never raises, never waits."""
     try:
         path = os.path.expanduser(os.environ.get("SHEEPDOG_ROUTES") or "")
         if not path or not isinstance(cwd, str) or not cwd.startswith("/"):
             return None
-        with open(path, encoding="utf-8") as f:
-            routes = json.loads(f.read(1 << 20))
-        real, hits = os.path.realpath(cwd), []
+        routes, real, hits = json.loads(read_plain(path, 1 << 20).decode("utf-8")), os.path.realpath(cwd), []
         for r in routes:
             try:
-                d, url, tf = (os.path.expanduser(r[k]) for k in ("dir", "url", "token_file"))
-                if d.startswith("/") and tf.startswith("/") and is_http_url(url):
+                d = os.path.expanduser(r["dir"])
+                if d.startswith("/"):
                     d = os.path.realpath(d)
                     if under(real, d):
-                        hits.append((len(d), url.rstrip("/"), tf))
-            except (KeyError, TypeError, ValueError, AttributeError):  # an entry that is not an object, lacks a field, or holds a NUL
+                        hits.append((len(d), r))
+            except (KeyError, TypeError, ValueError, AttributeError):  # an entry that is not an object, or has no usable dir
                 pass
-        for _n, url, tf in sorted(hits, key=lambda h: -h[0]):  # the longest dir first; a tie keeps file order
-            try:
-                tok = read_token(tf)
-            except (OSError, ValueError):
-                continue
-            if tok:
-                return url, tok
+        if not hits:
+            return None
+        r = max(hits, key=lambda h: h[0])[1]  # the longest dir; max() keeps the first of equals, so a tie keeps file order
     except Exception:  # noqa: BLE001
+        return None
+    try:
+        tf = os.path.expanduser(r["token_file"])
+        tok = read_plain(tf, 4096, owner_only=True).decode("utf-8", "replace").strip() if tf.startswith("/") and is_http_url(r["url"]) else ""
+        if tok:
+            return r["url"].rstrip("/"), tok
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
         pass
-    return None
+    return "", ""
 
 
 def cmd_hook():
@@ -1486,7 +1496,11 @@ def cmd_hook():
         url = env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/")
         h = {"Content-Type": "application/json"}
         tok = env("SHEEPDOG_TOKEN", "BOARD_TOKEN") or os.environ.get("SHEEPDOG_HOOK_TOKEN")  # the main token when set (a normal session keeps getting decisions on its prompts), else the hook-only one: a spawned session holds only that
-        url, tok = hook_route(p.get("cwd")) or (url, tok)  # the board of the folder, when SHEEPDOG_ROUTES names one for it
+        route = hook_route(p.get("cwd"))  # SHEEPDOG_ROUTES gives the folder a board, and that board alone
+        if route:
+            if not route[1]:  # whose token cannot be used: post nothing, and not to another board
+                return
+            url, tok = route
         if tok:
             h["Authorization"] = "Bearer " + tok
         resp = urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps(p).encode(), h), timeout=1).read()

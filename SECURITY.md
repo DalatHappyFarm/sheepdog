@@ -41,7 +41,10 @@ We aim to acknowledge a report within 7 days.
   The redirect only ever points at the canonical origin, so it cannot be turned into an open redirect, and the token in a `/?token=` query travels to the same machine.
 - `sheepdog hook` can send a session's hooks to the board of its folder (`SHEEPDOG_ROUTES`, a JSON file of folder, URL and token file).
   The token is read from the route's file on every hook and sent only to that route's URL, which must be `http` or `https`.
-  A token file that group or others can read is refused (the route counts as no route, silently), and a broken file means no routes; the command still exits 0 and prints nothing but a decision.
+  The route whose folder is the longest that holds the session's is the route, and the only one: when it cannot be used (its token file is missing, empty, readable by group or others, not an absolute path or not a plain file, or its URL is not http or https) the hook posts nothing, silently, and never to a shorter route's board or to the default board.
+  Falling back would put one project's prompts, commands and paths on another project's board.
+  A folder no route holds goes to the default board, and a broken routes file means no routes; the command still exits 0 and prints nothing but a decision.
+  The hook never waits for a file: the routes file and the token files are opened without blocking and refused unless they are plain files, so a FIFO cannot hang it (it runs on every event of a Claude session).
   The routes file says where tokens are sent, so keep it private.
 - `GET /api/decisions/wait` claims decisions, so it accepts the main token in the `Authorization` header only; the sign-in cookie, which a browser sends with anything a page makes it load, is not enough.
 - Hooks are accepted only from the folders in `SHEEPDOG_ALLOW` when it is set; anything else is dropped before it is stored.

@@ -1496,33 +1496,47 @@ class RoutesTest(unittest.TestCase):
         os.environ["SHEEPDOG_ROUTES"] = "~/routes.json"  # and in the name of the routes file
         self.assertEqual(sheepdog.hook_route(os.path.join(real, "src")), want)
 
-    def test_route_with_an_unusable_token_file_counts_as_no_route(self):
+    def test_the_longest_route_takes_the_hook_whatever_its_token_file_is(self):
         outer, secret = self.dir("outer"), self.dir("outer/secret")
         good = self.token("good.token", "tok-outer", 0o600)
         cwd = os.path.join(secret, "x")
         for name, tf in (("group-readable", self.token("g.token", "tok-g", 0o640)), ("world-readable", self.token("w.token", "tok-w", 0o604)),
                          ("group-writable", self.token("gw.token", "tok-gw", 0o620)), ("empty", self.token("e.token", "", 0o600)), ("blank", self.token("b.token", " \n", 0o600)),
-                         ("missing", os.path.join(self.root, "missing.token")), ("a folder", self.dir("tokendir")), ("relative", "good.token")):
-            self.routes([self.route(outer, "http://127.0.0.1:8770", good), self.route(secret, "http://127.0.0.1:8771", tf)])
-            self.assertEqual(sheepdog.hook_route(cwd), ("http://127.0.0.1:8770", "tok-outer"), name)  # the more specific route is dropped; the shorter one still applies
-            self.routes([self.route(secret, "http://127.0.0.1:8771", tf)])
-            self.assertIsNone(sheepdog.hook_route(cwd), name + " alone")
+                         ("missing", os.path.join(self.root, "missing.token")), ("a folder", self.dir("tokendir")), ("relative", "good.token"), ("not a string", 7)):
+            inner = self.route(secret, "http://127.0.0.1:8771", tf)
+            self.routes([self.route(outer, "http://127.0.0.1:8770", good), inner])
+            self.assertEqual(sheepdog.hook_route(cwd), ("", ""), name)  # the inner route is THE route of its folder: the outer one, which could read this token file, does not take over ...
+            self.assertEqual(sheepdog.hook_route(os.path.join(outer, "x")), ("http://127.0.0.1:8770", "tok-outer"), name)  # ... and still serves the rest of its own folder
+            self.routes([inner])
+            self.assertEqual(sheepdog.hook_route(cwd), ("", ""), name + " alone")  # alone, too: a folder that has a board never falls back to the default one
+            self.assertIsNone(sheepdog.hook_route(os.path.join(self.root, "elsewhere")), name)
+        self.routes([self.route(outer, "http://127.0.0.1:8770", good), self.route(secret, "ftp://127.0.0.1:8771", good)])  # a url that is not http or https is no better
+        self.assertEqual(sheepdog.hook_route(cwd), ("", ""))
+        self.routes([self.route(secret, "http://127.0.0.1:8771", os.path.join(self.root, "missing.token")), self.route(secret, "http://127.0.0.1:9999", good)])  # the same folder twice: the first is THE route
+        self.assertEqual(sheepdog.hook_route(cwd), ("", ""))
+        self.routes([self.route(secret, "http://127.0.0.1:9999", good), self.route(secret, "http://127.0.0.1:8771", os.path.join(self.root, "missing.token"))])
+        self.assertEqual(sheepdog.hook_route(cwd), ("http://127.0.0.1:9999", "tok-outer"))
 
     def test_broken_routes_files_and_entries_are_no_routes(self):
         a = self.dir("a")
         tok = self.token("a.token", "tok-a", 0o600)
         cwd = os.path.join(a, "x")
         good = self.route(a, "http://127.0.0.1:8770", tok)
-        bad = {"empty file": "", "not json": "not json", "an object": '{"dir":"x"}', "a string": '"x"', "null": "null", "trailing garbage": "[] x", "truncated": '[{"dir":',
-               "entries that are not objects": [1, "x", None, []], "no dir": [{"url": "http://127.0.0.1:8770", "token_file": tok}], "no url": [{"dir": a, "token_file": tok}],
-               "no token_file": [{"dir": a, "url": "http://127.0.0.1:8770"}], "fields of the wrong type": [{"dir": 1, "url": [], "token_file": True}],
-               "relative dir": [self.route("a", "http://127.0.0.1:8770", tok)], "empty dir": [self.route("", "http://127.0.0.1:8770", tok)],
-               "relative token file": [self.route(a, "http://127.0.0.1:8770", "a.token")], "a url that is not http": [self.route(a, "ftp://127.0.0.1:8770", tok)],
-               "a file url": [self.route(a, "file:///etc/hosts", tok)], "a url with no host": [self.route(a, "http://", tok)], "a javascript url": [self.route(a, "javascript:alert(1)", tok)],
-               "a url with a space": [self.route(a, "http://127.0.0.1:8770/a b", tok)]}
-        for name, raw in bad.items():
+        none = {"empty file": "", "not json": "not json", "an object": '{"dir":"x"}', "a string": '"x"', "null": "null", "trailing garbage": "[] x", "truncated": '[{"dir":',
+                "entries that are not objects": [1, "x", None, []], "no dir": [{"url": "http://127.0.0.1:8770", "token_file": tok}],
+                "fields of the wrong type": [{"dir": 1, "url": [], "token_file": True}], "relative dir": [self.route("a", "http://127.0.0.1:8770", tok)],
+                "empty dir": [self.route("", "http://127.0.0.1:8770", tok)]}
+        for name, raw in none.items():  # no route holds the folder: the hook goes where it always went
             self.routes(raw)
             self.assertIsNone(sheepdog.hook_route(cwd), name)
+        blocked = {"no url": [{"dir": a, "token_file": tok}], "no token_file": [{"dir": a, "url": "http://127.0.0.1:8770"}], "relative token file": [self.route(a, "http://127.0.0.1:8770", "a.token")],
+                   "a url that is not http": [self.route(a, "ftp://127.0.0.1:8770", tok)], "a file url": [self.route(a, "file:///etc/hosts", tok)], "a url with no host": [self.route(a, "http://", tok)],
+                   "a javascript url": [self.route(a, "javascript:alert(1)", tok)], "a url with a space": [self.route(a, "http://127.0.0.1:8770/a b", tok)],
+                   "a url with a bad port": [self.route(a, "http://127.0.0.1:abc", tok)], "a url with an escape": [self.route(a, "http://127.0.0.%31:8770", tok)]}
+        for name, raw in blocked.items():  # an entry whose dir holds the folder is its route, however broken the rest of it is: the hook posts nothing
+            self.routes(raw)
+            self.assertEqual(sheepdog.hook_route(cwd), ("", ""), name)
+            self.assertIsNone(sheepdog.hook_route(os.path.join(self.root, "elsewhere")), name)
         self.routes([1, "x", None, {"dir": 1}, self.route("a", "x", "y"), good])  # one good entry among broken ones still works
         self.assertEqual(sheepdog.hook_route(cwd), ("http://127.0.0.1:8770", "tok-a"))
         self.routes([good, self.route(a, "http://127.0.0.1:9999", tok)])  # the same dir twice: the first wins
@@ -1551,7 +1565,7 @@ class RoutesTest(unittest.TestCase):
         os.symlink(a, os.path.join(self.root, "link"))
         secret = self.dir("work/b/secret")
         self.routes([self.route(a, url("a"), self.token("a.token", "tok-a\n", 0o600)), self.route(inner, url("inner"), self.token("inner.token", "tok-inner", 0o600)),
-                     self.route(b, url("b"), self.token("b.token", "tok-b", 0o600)), self.route(secret, url("default"), self.token("secret.token", "tok-default", 0o644)),  # readable by others: no route, so work/b's applies
+                     self.route(b, url("b"), self.token("b.token", "tok-b", 0o600)), self.route(secret, url("default"), self.token("secret.token", "tok-default", 0o644)),  # readable by others: that route cannot be used, and work/b's does not take its place
                      self.route("~/proj", url("home"), self.token("home.token", "tok-home", 0o600))])
         routes_file = os.environ["SHEEPDOG_ROUTES"]
         env = {k: v for k, v in os.environ.items() if not k.startswith(("SHEEPDOG_", "BOARD_"))}
@@ -1565,13 +1579,13 @@ class RoutesTest(unittest.TestCase):
                                env=env, capture_output=True, text=True, timeout=20)
             self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
             return sorted(name for name, srv in boards.items() if any(marker in e["summary"] for e in srv.db.state(0)["events"]))
-        for cwd, want in ((os.path.join(a, "src"), "a"), (a, "a"), (os.path.join(inner, "deep"), "inner"),  # the longest dir wins
-                          (os.path.join(self.root, "work", "ab"), "default"),  # /work/a is not a prefix of /work/ab
-                          (os.path.join(b, "x"), "b"), (os.path.join(secret, "x"), "b"),  # an open token file: the route is dropped, the shorter one applies
-                          (os.path.join(self.root, "link", "src"), "a"),  # through a symlink
-                          (os.path.join(self.root, "proj", "x"), "home"),  # ~ in the routes file
-                          (os.path.join(self.root, "elsewhere"), "default"), ("/", "default")):
-            self.assertEqual(send(cwd), [want], cwd)
+        for cwd, want in ((os.path.join(a, "src"), ["a"]), (a, ["a"]), (os.path.join(inner, "deep"), ["inner"]),  # the longest dir wins
+                          (os.path.join(self.root, "work", "ab"), ["default"]),  # /work/a is not a prefix of /work/ab
+                          (os.path.join(b, "x"), ["b"]), (os.path.join(secret, "x"), []),  # an open token file: the folder belongs to that route, so nothing is posted, to no board (not b, not default)
+                          (os.path.join(self.root, "link", "src"), ["a"]),  # through a symlink
+                          (os.path.join(self.root, "proj", "x"), ["home"]),  # ~ in the routes file
+                          (os.path.join(self.root, "elsewhere"), ["default"]), ("/", ["default"])):
+            self.assertEqual(send(cwd), want, cwd)
         for name, raw in (("a broken routes file", "{not json"), ("an empty one", ""), ("no routes", "[]")):  # the hook still reaches the default board, quietly
             with open(routes_file, "w") as f:
                 f.write(raw)
@@ -1579,6 +1593,58 @@ class RoutesTest(unittest.TestCase):
         os.remove(routes_file)  # a missing file
         self.assertEqual(send(os.path.join(a, "src")), ["default"], "a missing routes file")
         self.assertEqual(send(os.path.join(a, "src"), env=dict(env, SHEEPDOG_ROUTES="")), ["default"], "SHEEPDOG_ROUTES unset")
+
+    def fifo(self, name):
+        """a named pipe nobody writes to: opening it for reading waits for ever"""
+        p = os.path.join(self.root, name)
+        os.mkfifo(p, 0o600)
+        self.addCleanup(lambda: os.close(os.open(p, os.O_RDWR)))  # frees whatever is stuck opening it, so a failing test leaves no thread behind
+        return p
+
+    def test_a_fifo_never_holds_the_hook_up(self):
+        a = self.dir("a")
+        cwd = os.path.join(a, "x")
+        boards = {}
+        for n in ("default", "routed"):
+            db = tempfile.TemporaryDirectory()
+            self.addCleanup(db.cleanup)
+            srv = sheepdog.make_server(os.path.join(db.name, "b.db"), "127.0.0.1", 0, "tok-" + n)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            for undo in (srv.server_close, srv.shutdown):
+                self.addCleanup(undo)
+            boards[n] = srv
+        url = lambda n: "http://127.0.0.1:%d" % boards[n].server_address[1]
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("SHEEPDOG_", "BOARD_"))}
+        env.update(SHEEPDOG_URL=url("default"), SHEEPDOG_TOKEN="tok-default")
+        n = [0]
+
+        def send(routes):
+            n[0] += 1
+            marker = "marker-%d" % n[0]
+            if isinstance(routes, str):  # the path of the routes file itself
+                os.environ["SHEEPDOG_ROUTES"] = routes
+            else:
+                self.routes(routes)
+            t0 = time.time()
+            r = subprocess.run([sys.executable, os.path.join(HERE, "sheepdog.py"), "hook"], input=json.dumps({"hook_event_name": "Notification", "session_id": "s", "cwd": cwd, "message": marker}),
+                               env=dict(env, SHEEPDOG_ROUTES=os.environ["SHEEPDOG_ROUTES"]), capture_output=True, text=True, timeout=10)
+            self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+            self.assertLess(time.time() - t0, 3, "the hook waited for a FIFO")
+            return sorted(name for name, srv in boards.items() if any(marker in e["summary"] for e in srv.db.state(0)["events"]))
+        self.assertEqual(send(self.fifo("routes.fifo")), ["default"])  # a routes file that is a FIFO is no routes: the hook goes where it always went
+        self.assertEqual(send([self.route(a, url("routed"), self.fifo("token.fifo"))]), [])  # a token file that is a FIFO is a route that cannot be used: nothing is posted
+        os.symlink(os.path.join(self.root, "token.fifo"), os.path.join(self.root, "link.token"))  # a link to a FIFO is a FIFO
+        self.assertEqual(send([self.route(a, url("routed"), os.path.join(self.root, "link.token"))]), [])
+        self.assertEqual(send([self.route(a, url("routed"), self.token("a.token", "tok-routed", 0o600))]), ["routed"])  # and a good one still works
+        os.environ["SHEEPDOG_ROUTES"] = os.path.join(self.root, "routes.fifo")  # the function itself, not only the command around it
+        t = threading.Thread(target=lambda: sheepdog.hook_route(cwd), daemon=True)
+        t.start()
+        t.join(3)
+        self.assertFalse(t.is_alive(), "hook_route waited for a FIFO")
+        with self.assertRaises(OSError):  # the helper refuses anything that is not a plain file, at once
+            sheepdog.read_plain(os.path.join(self.root, "token.fifo"), 10)
+        with self.assertRaises(OSError):
+            sheepdog.read_plain(self.root, 10)
 
 
 def span(s):  # Python twin of the page's span(): compact units

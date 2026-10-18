@@ -60,10 +60,8 @@
   "exit": 0,
   "stderr": "",
   "stdout": "",
-  "step": "006-a-token-file-others-can-read-is-no-route",
-  "went_to": [
-   "beta"
-  ]
+  "step": "006-a-token-file-others-can-read-posts-nothing",
+  "went_to": []
  },
  {
   "cwd": "/elsewhere",
@@ -191,6 +189,55 @@
   "stderr": "",
   "stdout": "",
   "step": "018-routes-unset",
+  "went_to": [
+   "default"
+  ]
+ },
+ {
+  "cwd": "/work/beta/gone/x",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "019-a-token-file-that-is-missing-posts-nothing",
+  "went_to": []
+ },
+ {
+  "cwd": "/work/beta/empty/x",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "020-an-empty-token-file-posts-nothing",
+  "went_to": []
+ },
+ {
+  "cwd": "/work/beta/pipe/x",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "021-a-token-file-that-is-a-fifo-posts-nothing-and-does-not-wait",
+  "went_to": []
+ },
+ {
+  "cwd": "/work/beta/other",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "022-the-rest-of-beta-is-not-affected",
+  "went_to": [
+   "beta"
+  ]
+ },
+ {
+  "cwd": "/work/alpha/src",
+  "event": "Notification",
+  "exit": 0,
+  "stderr": "",
+  "stdout": "",
+  "step": "023-a-routes-file-that-is-a-fifo-is-no-routes-and-does-not-wait",
   "went_to": [
    "default"
   ]

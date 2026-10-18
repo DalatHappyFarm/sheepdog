@@ -305,7 +305,7 @@ func TestHookRoutesPostToTheBoardOfTheFolder(t *testing.T) {
 		route(a, boards["a"], tokenFile("a.token", boards["a"].tok+"\n", 0o600)),
 		route(inner, boards["inner"], tokenFile("inner.token", boards["inner"].tok, 0o600)),
 		route(b, boards["b"], tokenFile("b.token", boards["b"].tok, 0o600)),
-		route(secret, boards["default"], tokenFile("secret.token", boards["default"].tok, 0o644)), // readable by others: no route, so work/b's applies
+		route(secret, boards["default"], tokenFile("secret.token", boards["default"].tok, 0o644)), // readable by others: that route cannot be used, and work/b's does not take its place
 		route("~/proj", boards["home"], tokenFile("home.token", boards["home"].tok, 0o600)),
 	}
 	rawRoutes, _ := json.Marshal(routes)
@@ -339,8 +339,8 @@ func TestHookRoutesPostToTheBoardOfTheFolder(t *testing.T) {
 	}
 	for _, c := range []struct{ cwd, board string }{
 		{filepath.Join(a, "src"), "a"}, {a, "a"}, {filepath.Join(inner, "deep"), "inner"}, // the longest dir wins
-		{filepath.Join(root, "work", "ab"), "default"},                  // /work/a is not a prefix of /work/ab
-		{filepath.Join(b, "x"), "b"}, {filepath.Join(secret, "x"), "b"}, // an open token file: the route is dropped, the shorter one applies
+		{filepath.Join(root, "work", "ab"), "default"},                 // /work/a is not a prefix of /work/ab
+		{filepath.Join(b, "x"), "b"}, {filepath.Join(secret, "x"), ""}, // an open token file: the folder belongs to that route, so nothing is posted, to no board (not b, not default)
 		{filepath.Join(root, "link", "src"), "a"},  // through a symlink
 		{filepath.Join(root, "proj", "x"), "home"}, // ~ in the routes file
 		{filepath.Join(root, "elsewhere"), "default"}, {"/", "default"},

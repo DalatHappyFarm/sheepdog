@@ -225,13 +225,18 @@ Point `SHEEPDOG_ROUTES` at a JSON file in the environment Claude runs in (for ex
 ```
 
 - A hook goes to the route whose `dir` is the longest folder that holds the hook's folder: `~/work/alpha/app/src` goes to alpha, and `~/work/alphabet` goes to neither (folders match whole, so `/a/b` does not hold `/a/bc`).
-  `~` is expanded and symlinks are resolved on both sides, like the allowlist; `dir` and `token_file` must be absolute after that.
+  `~` is expanded and symlinks are resolved on both sides, like the allowlist; `dir` must be absolute after that.
+  That route is the only one that can take the hook: if two routes name the same folder, the first in the file is the route.
 - The token is read from the route's `token_file` on every hook, and sent as that board's `SHEEPDOG_TOKEN`: use the main token, so the session keeps getting decisions on its prompts.
-  The file must be readable by its owner only (`chmod 600`).
-  A route whose token file is missing, empty or readable by group or others counts as no route, silently, and a shorter route (or the fallback) may take the hook.
+  `token_file` must be an absolute path (after `~`) to a plain file with the token in it, readable by its owner only (`chmod 600`).
 - `url` must be an `http` or `https` address.
-- A hook that no route holds goes where it always went: `SHEEPDOG_URL` with `SHEEPDOG_TOKEN`, or with `SHEEPDOG_HOOK_TOKEN` when that is all there is.
-- A missing or broken routes file means no routes.
+- A folder that has a route belongs to that board.
+  When the route cannot be used, the hook posts nothing, silently, and exits 0: it does not fall back to a shorter route, to `SHEEPDOG_URL` or to any other board, because what the sessions of one project say must not land on another project's board.
+  A route cannot be used when its token file is missing, empty, readable by group or others, not an absolute path, or not a plain file (a folder, a FIFO), or when its `url` is not `http` or `https`.
+  The other folders of the shorter route are not affected.
+- A hook that no route's `dir` holds goes where it always went: `SHEEPDOG_URL` with `SHEEPDOG_TOKEN`, or with `SHEEPDOG_HOOK_TOKEN` when that is all there is.
+- A missing or broken routes file means no routes (a routes file that is not a plain file counts as broken).
+  The hook never waits for a file: the routes file and the token files are opened without blocking and refused unless they are plain files, so a FIFO cannot hold Claude up.
   The command stays quick and silent and exits 0 in every case, even when the routed board is down (it does not fall back to another board then).
 - The routes file says where tokens are sent, so keep it as private as your settings.
 

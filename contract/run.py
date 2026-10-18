@@ -674,9 +674,10 @@ def canonical_stage(cmd, tmp, cli_cmd):
 
 
 def routes_stage(cmd, tmp, cli_cmd):
-    """SHEEPDOG_ROUTES: `sheepdog hook` posts to the board whose dir is the longest prefix of the session's folder (whole folders, ~ expanded), with that board's token; with no such
-    route it posts to SHEEPDOG_URL; a route whose token file others can read is no route; a broken or missing routes file is no routes at all; whatever happens the hook exits 0
-    and prints nothing but a decision. The folders are made up (/work/...): a folder under the temp dir would be rewritten before the board compares it with a card's."""
+    """SHEEPDOG_ROUTES: `sheepdog hook` posts to the board whose dir is the longest prefix of the session's folder (whole folders, ~ expanded), with that board's token. That route is the
+    only one that can take the hook: when its token file cannot be used (others can read it, it is missing, it is a FIFO) the hook posts nothing, to no board, and never waits. With no
+    route that holds the folder it posts to SHEEPDOG_URL; a broken, missing or FIFO routes file is no routes at all; whatever happens the hook exits 0 and prints nothing but a
+    decision. The folders are made up (/work/...): a folder under the temp dir would be rewritten before the board compares it with a card's."""
     root = os.path.realpath(tmp) + "/routes"
 
     def token_file(name, content, mode):
@@ -685,6 +686,11 @@ def routes_stage(cmd, tmp, cli_cmd):
         with open(p, "w") as f:
             f.write(content)
         os.chmod(p, mode)
+        return p
+    def fifo(name):
+        p = os.path.join(root, name)
+        os.makedirs(root, exist_ok=True)
+        os.mkfifo(p, 0o600)
         return p
     toks = {"alpha": "token-alpha-0123456789", "inner": "token-inner-0123456789", "beta": "token-beta-0123456789", "default": TOKEN}
     boards = {n: Server(cmd, os.path.join(tmp, "routes-%s.db" % n), token=t) for n, t in toks.items()}
@@ -700,18 +706,21 @@ def routes_stage(cmd, tmp, cli_cmd):
         routes = [{"dir": "/work/alpha", "url": boards["alpha"].url, "token_file": token_file("alpha.token", toks["alpha"] + "\n", 0o600)},
                   {"dir": "~/alpha/inner", "url": boards["inner"].url + "/", "token_file": token_file("inner.token", toks["inner"], 0o600)},  # ~ is /work below
                   {"dir": "/work/beta", "url": boards["beta"].url, "token_file": token_file("beta.token", toks["beta"], 0o400)},
-                  {"dir": "/work/beta/secret", "url": boards["default"].url, "token_file": token_file("open.token", toks["default"], 0o644)}]  # readable by others: no route, so beta's applies
+                  {"dir": "/work/beta/secret", "url": boards["default"].url, "token_file": token_file("open.token", toks["default"], 0o644)},  # readable by others: that route cannot be used, and beta's does not take its place
+                  {"dir": "/work/beta/gone", "url": boards["default"].url, "token_file": os.path.join(root, "missing.token")},  # a token file that is not there
+                  {"dir": "/work/beta/empty", "url": boards["default"].url, "token_file": token_file("empty.token", "", 0o600)},
+                  {"dir": "/work/beta/pipe", "url": boards["default"].url, "token_file": fifo("token.fifo")}]  # a FIFO: opening it would wait for ever
         routes_file = os.path.join(root, "routes.json")
         with open(routes_file, "w") as f:
             json.dump(routes, f)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("SHEEPDOG_", "BOARD_"))}
         env.update(HOME="/work", TZ="UTC", SHEEPDOG_URL=boards["default"].url, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_ROUTES=routes_file)  # where the hook goes when no route applies
 
-        def send(name, cwd, event="Notification", env=env, **extra):
+        def send(name, cwd, event="Notification", env=env, timeout=60, **extra):
             payload = dict({"hook_event_name": event, "session_id": "s-" + name, "message": "marker-" + name, "prompt": "marker-" + name}, **extra)  # the marker is what the board stores of it
             if cwd is not None:
                 payload["cwd"] = cwd
-            p = subprocess.run(cli_cmd + ["hook"], input=json.dumps(payload), env=env, capture_output=True, text=True, timeout=60)
+            p = subprocess.run(cli_cmd + ["hook"], input=json.dumps(payload), env=env, capture_output=True, text=True, timeout=timeout)  # a hook that waits for a FIFO times out and fails the run
             went = sorted(n for n in boards if boards[n].p.poll() is None and "marker-" + name in json.dumps(api(n, "GET", "/api/state")["events"]))
             r.http_steps.append({"step": r.name(name), "cwd": cwd, "event": event, "exit": p.returncode, "stdout": p.stdout, "stderr": p.stderr, "went_to": went})
         send("alpha-subfolder", "/work/alpha/src")
@@ -719,7 +728,7 @@ def routes_stage(cmd, tmp, cli_cmd):
         send("the-longest-dir-wins", "/work/alpha/inner/deep/er")
         send("alpha-is-not-a-prefix-of-alphabet", "/work/alphabet")
         send("beta", "/work/beta/x")
-        send("a-token-file-others-can-read-is-no-route", "/work/beta/secret/x")
+        send("a-token-file-others-can-read-posts-nothing", "/work/beta/secret/x")
         send("elsewhere", "/elsewhere")
         send("the-root-folder", "/")
         send("no-folder-at-all", None)
@@ -740,6 +749,12 @@ def routes_stage(cmd, tmp, cli_cmd):
         with open(routes_file, "w") as f:
             json.dump(routes, f)
         send("routes-unset", "/work/alpha/src", env=dict(env, SHEEPDOG_ROUTES=""))
+        # a route that cannot be used takes the folder and posts nothing, to no board; a hook never waits for a FIFO
+        send("a-token-file-that-is-missing-posts-nothing", "/work/beta/gone/x")
+        send("an-empty-token-file-posts-nothing", "/work/beta/empty/x")
+        send("a-token-file-that-is-a-fifo-posts-nothing-and-does-not-wait", "/work/beta/pipe/x", timeout=5)
+        send("the-rest-of-beta-is-not-affected", "/work/beta/other")
+        send("a-routes-file-that-is-a-fifo-is-no-routes-and-does-not-wait", "/work/alpha/src", env=dict(env, SHEEPDOG_ROUTES=fifo("routes.fifo")), timeout=5)
     finally:
         for b in boards.values():
             b.stop()

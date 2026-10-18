@@ -403,7 +403,10 @@ func Hook(stdin io.Reader) {
 	}
 	b, _ := json.Marshal(store.ReduceHookFields(m))
 	base, tok := baseURL(), hookToken()
-	if u, t, ok := routeFor(str(m["cwd"])); ok { // the board of this folder, when SHEEPDOG_ROUTES names one for it
+	if u, t, matched := routeFor(str(m["cwd"])); matched { // SHEEPDOG_ROUTES gives this folder a board, and that board alone
+		if t == "" { // whose token cannot be used: post nothing, and not to another board
+			return
+		}
 		base, tok = u, t
 	}
 	req, err := http.NewRequest("POST", base+"/api/hook", bytes.NewReader(b))
