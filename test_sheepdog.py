@@ -1674,7 +1674,7 @@ CHROME = next(filter(os.path.exists, ["/Applications/Google Chrome.app/Contents/
 class PageSmokeTest(unittest.TestCase):
     """runs the real page JS headless: catches errors no Python test sees (e.g. const reassignment)"""
 
-    def dom(self, mangle=None, hash="", seed=None, board=None):
+    def dom(self, mangle=None, hash="", seed=None, board=None, empty=False):
         with tempfile.TemporaryDirectory() as tmp:
             srv = sheepdog.make_server(os.path.join(tmp, "t.db"), "127.0.0.1", 0, None, **(board or {}))
             if mangle:
@@ -1683,35 +1683,8 @@ class PageSmokeTest(unittest.TestCase):
             url = "http://127.0.0.1:%d" % srv.server_address[1]
             env = dict(os.environ, SHEEPDOG_URL=url)
             cli = lambda *a: subprocess.run([sys.executable, os.path.join(HERE, "sheepdog.py")] + list(a), env=env, check=True, capture_output=True)
-            cli("task", "S1", "--title", "needs", "--status", "review", "--waiting", "me")
-            cli("task", "S2", "--title", "building", "--status", "building")
-            cli("task", "S3", "--title", "finished", "--status", "done")
-            cli("agent", "a1", "--name", "Runner", "--task", "S2", "--status", "running")
-            cli("agent", "a3", "--name", "Finisher", "--task", "S3", "--status", "done")
-            for aid in ("a1", "a3"):  # one failed shell command on an active task and one on a done task
-                urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps({
-                    "hook_event_name": "PostToolUseFailure", "session_id": "s", "cwd": "/x", "agent_id": aid, "tool_name": "Bash",
-                    "tool_input": {"command": "rg nothing"}, "error": "Exit code 1"}).encode(), {"Content-Type": "application/json"})).read()
-            cli("task", "S4", "--title", "big task")  # a parent with one done and one open sub-task
-            cli("task", "S5", "--title", "open piece", "--status", "building", "--waiting", "me", "--parent", "S4")
-            cli("task", "S6", "--title", "done piece", "--status", "done", "--parent", "S4")
-            md = os.path.join(tmp, "brief.md")
-            with open(md, "w") as fh:  # hostile markdown: the page must escape it and link only http(s); images are served by this very server, nothing leaves the machine
-                fh.write("## Check\nA <script>alert(1)</script> [bad](javascript:alert(1)) [ok](https://example.com/x)\n\n"
-                         "![shot](%(u)s/brand/icon-64.png) ![](%(u)s/brand/favicon-32.png) ![x\" onerror=\"alert(1)](%(u)s/brand/icon-126.png)\n"
-                         "![bad](javascript:alert(1)) ![d](data:image/png;base64,AAAA) ![rel](/brand/icon-64.png)\n\n"
-                         "![far](https://example.com/far.png) ![](https://example.net/blank.png) ![near](http://localhost:9/near.png)\n"
-                         "![a](https://x.example/y**.png) and **b**, [c](https://x.example/y**z) and **d**, **[e](https://x.example/e)**\n\n"
-                         "- [ ] item **bold**\n\n| a | b |\n|---|---|\n| 1 | 2 |\n" % {"u": url})
-            cli("brief", "S1", "--file", md, "--option", "merge|Approve and merge|ships it", "--option", "hold|Hold", "--primary", "merge", "--cwd", "/x")
-            cli("task", "S7", "--title", "card that starts with a picture", "--status", "review", "--waiting", "me")
-            with open(md, "w") as fh:
-                fh.write("![Settings page](%s/brand/icon-64.png)\nThe rest of the card.\n" % url)
-            cli("brief", "S7", "--file", md, "--option", "ok|Looks good", "--cwd", "/x7")
-            base = {"session_id": "s", "cwd": "/x", "tool_name": "Agent", "tool_use_id": "t1", "tool_input": {"description": "Doomed"}}
-            for ev in ("PreToolUse", "PostToolUseFailure"):
-                urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps(dict(base, hook_event_name=ev, error="boom")).encode(),
-                                                              {"Content-Type": "application/json"})).read()
+            if not empty:  # a board a farm has not given anything yet shows its empty state
+                self.populate(tmp, url, cli)
             if seed:
                 seed(url, cli)
             try:
@@ -1721,7 +1694,38 @@ class PageSmokeTest(unittest.TestCase):
                 srv.shutdown()
                 srv.server_close()
 
-    def probe(self, js, hash="", seed=None, w=400, h=844, board=None):
+    def populate(self, tmp, url, cli):
+        cli("task", "S1", "--title", "needs", "--status", "review", "--waiting", "me")
+        cli("task", "S2", "--title", "building", "--status", "building")
+        cli("task", "S3", "--title", "finished", "--status", "done")
+        cli("agent", "a1", "--name", "Runner", "--task", "S2", "--status", "running")
+        cli("agent", "a3", "--name", "Finisher", "--task", "S3", "--status", "done")
+        for aid in ("a1", "a3"):  # one failed shell command on an active task and one on a done task
+            urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps({
+                "hook_event_name": "PostToolUseFailure", "session_id": "s", "cwd": "/x", "agent_id": aid, "tool_name": "Bash",
+                "tool_input": {"command": "rg nothing"}, "error": "Exit code 1"}).encode(), {"Content-Type": "application/json"})).read()
+        cli("task", "S4", "--title", "big task")  # a parent with one done and one open sub-task
+        cli("task", "S5", "--title", "open piece", "--status", "building", "--waiting", "me", "--parent", "S4")
+        cli("task", "S6", "--title", "done piece", "--status", "done", "--parent", "S4")
+        md = os.path.join(tmp, "brief.md")
+        with open(md, "w") as fh:  # hostile markdown: the page must escape it and link only http(s); images are served by this very server, nothing leaves the machine
+            fh.write("## Check\nA <script>alert(1)</script> [bad](javascript:alert(1)) [ok](https://example.com/x)\n\n"
+                     "![shot](%(u)s/brand/icon-64.png) ![](%(u)s/brand/favicon-32.png) ![x\" onerror=\"alert(1)](%(u)s/brand/icon-126.png)\n"
+                     "![bad](javascript:alert(1)) ![d](data:image/png;base64,AAAA) ![rel](/brand/icon-64.png)\n\n"
+                     "![far](https://example.com/far.png) ![](https://example.net/blank.png) ![near](http://localhost:9/near.png)\n"
+                     "![a](https://x.example/y**.png) and **b**, [c](https://x.example/y**z) and **d**, **[e](https://x.example/e)**\n\n"
+                     "- [ ] item **bold**\n\n| a | b |\n|---|---|\n| 1 | 2 |\n" % {"u": url})
+        cli("brief", "S1", "--file", md, "--option", "merge|Approve and merge|ships it", "--option", "hold|Hold", "--primary", "merge", "--cwd", "/x")
+        cli("task", "S7", "--title", "card that starts with a picture", "--status", "review", "--waiting", "me")
+        with open(md, "w") as fh:
+            fh.write("![Settings page](%s/brand/icon-64.png)\nThe rest of the card.\n" % url)
+        cli("brief", "S7", "--file", md, "--option", "ok|Looks good", "--cwd", "/x7")
+        base = {"session_id": "s", "cwd": "/x", "tool_name": "Agent", "tool_use_id": "t1", "tool_input": {"description": "Doomed"}}
+        for ev in ("PreToolUse", "PostToolUseFailure"):
+            urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps(dict(base, hook_event_name=ev, error="boom")).encode(),
+                                                          {"Content-Type": "application/json"})).read()
+
+    def probe(self, js, hash="", seed=None, w=400, h=844, board=None, empty=False):
         """run js (a function body that returns JSON) inside a w x h frame of the page once it has rendered, and return its answer.
         A frame, because headless Chrome will not make a window narrower than 500 px. The body sees w (the frame's window) and d (its document)."""
         import html
@@ -1729,7 +1733,7 @@ class PageSmokeTest(unittest.TestCase):
         hook = ("const f=document.createElement('iframe');f.style.cssText='position:fixed;left:0;top:0;border:0;width:%dpx;height:%dpx';f.src=location.href;"
                 "f.onload=()=>setTimeout(()=>{let r;try{const w=f.contentWindow,d=f.contentDocument;r=(()=>{%s})()}catch(e){r='ERR '+e}document.body.dataset.probe=JSON.stringify(r)},1500);"
                 "document.body.append(f);loop();\n</script></body></html>") % (w, h, js)
-        dom = self.dom(mangle=lambda page: page.replace("loop();\n</script></body></html>", hook), hash=hash, seed=seed, board=board)
+        dom = self.dom(mangle=lambda page: page.replace("loop();\n</script></body></html>", hook), hash=hash, seed=seed, board=board, empty=empty)
         found = re.search(r'data-probe="([^"]*)"', dom)
         self.assertTrue(found, "the probe never answered")
         return json.loads(html.unescape(found.group(1)))
@@ -1954,6 +1958,11 @@ class PageSmokeTest(unittest.TestCase):
         self.assertLess(r["head"], 0.13 * r["vh"])  # the header (a two-line title, branch and worktree) was 17% of the phone
         self.assertLess(r["actions"], 0.2 * r["vh"])  # the stack of three answers and Reply was 30%
         self.assertEqual(r["kh"], "none")  # no keyboard hints on a phone
+
+    def test_an_empty_board_says_something_a_farmer_understands(self):
+        read = """const e=d.getElementById('fr0');w.setTab('board');return{hidden:e.hidden,shown:e.getBoundingClientRect().height>0,text:e.innerText.trim(),developer:e.querySelectorAll('code,h3').length}"""
+        self.assertEqual(self.probe(read, empty=True), {"hidden": False, "shown": True, "text": "Nothing yet. Cards from the farm appear here.", "developer": 0})
+        self.assertTrue(self.probe(read)["hidden"])  # with cards on the board it is not there
 
     def test_decision_line_says_sent_until_the_agent_acknowledges(self):
         long_reply = "".join(chr(97 + i % 26) for i in range(100))
