@@ -672,3 +672,70 @@ func TestRewriteComesBeforeTheCuts(t *testing.T) {
 		t.Errorf("title tail: %q", title[max(0, len(title)-30):])
 	}
 }
+
+func TestSessionsIdleExpiryAndRefresh(t *testing.T) {
+	db := open(t)
+	last := func(h string) int64 {
+		r := db.Q("SELECT last_used FROM sessions WHERE hash=?", h)
+		if len(r) == 0 {
+			return -1
+		}
+		return ri(r[0], "last_used")
+	}
+	const day = 24 * 3600
+	if db.SessionUse("h1", day) {
+		t.Fatal("a session that was never stored is good")
+	}
+	if err := db.SessionNew("h1", day); err != nil {
+		t.Fatal(err)
+	}
+	if !db.SessionUse("h1", day) {
+		t.Fatal("a new session is refused")
+	}
+	// a use refreshes the last-use time at most once a minute: 30 s old is left alone, 61 s old is refreshed
+	n := time.Now().Unix()
+	db.X("UPDATE sessions SET last_used=? WHERE hash='h1'", n-30)
+	db.SessionUse("h1", day)
+	if got := last("h1"); got != n-30 {
+		t.Errorf("a use 30 s after the last one wrote the row (%d, want %d)", got, n-30)
+	}
+	db.X("UPDATE sessions SET last_used=? WHERE hash='h1'", n-61)
+	db.SessionUse("h1", day)
+	if got := last("h1"); got < n {
+		t.Errorf("a use 61 s after the last one left the row at %d (now %d)", got, n)
+	}
+	// idle for longer than the idle time: refused, and the row is deleted when it is met
+	db.X("UPDATE sessions SET last_used=? WHERE hash='h1'", n-day-5)
+	if db.SessionUse("h1", day) || last("h1") != -1 {
+		t.Error("an expired session is good or was kept")
+	}
+	// an idle time of a few seconds (a test's) is refreshed under use, or the session would run out while it is used
+	if err := db.SessionNew("h2", 4); err != nil {
+		t.Fatal(err)
+	}
+	db.X("UPDATE sessions SET last_used=? WHERE hash='h2'", n-3)
+	if !db.SessionUse("h2", 4) || last("h2") < n {
+		t.Error("a short-lived session in use was not refreshed")
+	}
+	// a new session clears the expired ones away, and end / revoke delete
+	db.X("INSERT INTO sessions(hash,created_at,last_used) VALUES('old',1,1)")
+	if err := db.SessionNew("h3", day); err != nil {
+		t.Fatal(err)
+	}
+	if last("old") != -1 {
+		t.Error("an expired session survived a new one")
+	}
+	db.SessionEnd("h3")
+	if last("h3") != -1 || last("h2") == -1 {
+		t.Error("SessionEnd must delete that session only")
+	}
+	if err := db.SessionNew("h4", day); err != nil {
+		t.Fatal(err)
+	}
+	if got := db.SessionsRevoke(); got != 2 {
+		t.Errorf("revoked %d, want 2 (h2 and h4)", got)
+	}
+	if got := db.SessionsRevoke(); got != 0 || db.SessionUse("h2", day) {
+		t.Errorf("a second revoke: %d", got)
+	}
+}

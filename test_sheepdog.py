@@ -1720,6 +1720,42 @@ class TotalTimeTest(unittest.TestCase):
             self.assertIsNone(r["end_at"])  # running: the page computes now - created_at
 
 
+class SessionsStoreTest(unittest.TestCase):
+    """a browser session is stored as a hash and lives until it has been idle for longer than the idle time (the Go store has the same test)"""
+
+    def test_sessions_live_until_idle_and_are_refreshed_at_most_once_a_minute(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = sheepdog.DB(os.path.join(tmp, "t.db"))
+            self.addCleanup(db.close)
+            last = lambda h: (db.q1("SELECT last_used FROM sessions WHERE hash=?", (h,)) or {"last_used": -1})["last_used"]
+            day = 24 * 3600
+            self.assertFalse(db.session_use("h1", day))  # never stored
+            db.session_new("h1", day)
+            self.assertTrue(db.session_use("h1", day))
+            n = int(time.time())
+            db.c.execute("UPDATE sessions SET last_used=? WHERE hash='h1'", (n - 30,))
+            db.session_use("h1", day)
+            self.assertEqual(last("h1"), n - 30)  # 30 s after the last use: left alone
+            db.c.execute("UPDATE sessions SET last_used=? WHERE hash='h1'", (n - 61,))
+            db.session_use("h1", day)
+            self.assertGreaterEqual(last("h1"), n)  # 61 s after: refreshed
+            db.c.execute("UPDATE sessions SET last_used=? WHERE hash='h1'", (n - day - 5,))
+            self.assertFalse(db.session_use("h1", day))  # idle for longer than the idle time ...
+            self.assertEqual(last("h1"), -1)  # ... and deleted when met
+            db.session_new("h2", 4)
+            db.c.execute("UPDATE sessions SET last_used=? WHERE hash='h2'", (n - 3,))
+            self.assertTrue(db.session_use("h2", 4))
+            self.assertGreaterEqual(last("h2"), n)  # a short idle time is refreshed under use, or the session would run out while it is used
+            db.c.execute("INSERT INTO sessions(hash,created_at,last_used) VALUES('old',1,1)")
+            db.session_new("h3", day)
+            self.assertEqual(last("old"), -1)  # a new session clears the expired ones away
+            db.session_end("h3")
+            self.assertEqual((last("h3"), last("h2") != -1), (-1, True))  # session_end deletes that one only
+            db.session_new("h4", day)
+            self.assertEqual(db.sessions_revoke(), 2)  # h2 and h4
+            self.assertEqual((db.sessions_revoke(), db.session_use("h2", day)), (0, False))
+
+
 CHROME = next(filter(os.path.exists, ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]), None) \
     or next(filter(None, map(shutil.which, ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"])), None)
 

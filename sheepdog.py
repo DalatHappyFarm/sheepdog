@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS decisions(
   id INTEGER PRIMARY KEY AUTOINCREMENT, task_key TEXT NOT NULL, option_id TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '',
   text TEXT NOT NULL DEFAULT '', cwd TEXT NOT NULL DEFAULT '', created_at INTEGER, status TEXT NOT NULL DEFAULT 'pending',
   delivered_at INTEGER, delivered_to TEXT, done_at INTEGER, rev INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS sessions(
+  hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, last_used INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS decisions_status ON decisions(status);
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 CREATE INDEX IF NOT EXISTS events_rev ON events(rev);
@@ -1112,6 +1114,38 @@ class DB:
             mx = self.q1("SELECT MAX(id) m FROM events")["m"]
             if mx:
                 self.c.execute("DELETE FROM events WHERE id<=?", (mx - cap,))
+
+    # -- browser sessions: only the SHA-256 of a session is stored, never the session itself
+    def session_new(self, h, idle):
+        """store a new session (by its hash); sessions that have been idle for longer than `idle` seconds go with it."""
+        now = int(time.time())
+        with self.tx():
+            self.c.execute("DELETE FROM sessions WHERE last_used<?", (now - idle,))
+            self.c.execute("INSERT INTO sessions(hash,created_at,last_used) VALUES(?,?,?)", (h, now, now))
+
+    def session_use(self, h, idle):
+        """is this a good session: stored, and idle for at most `idle` seconds? A good one gets its last use refreshed, at most once a minute; an expired one is deleted when met."""
+        now = int(time.time())
+        with self.lock:
+            r = self.q1("SELECT last_used FROM sessions WHERE hash=?", (h,))
+            if not r:
+                return False
+            age = now - r["last_used"]
+            if age > idle:
+                self.c.execute("DELETE FROM sessions WHERE hash=?", (h,))
+                return False
+            if age >= min(60, idle // 4):  # an idle time under four minutes (a test's) refreshes more often, or a session in use would run out
+                self.c.execute("UPDATE sessions SET last_used=? WHERE hash=?", (now, h))
+            return True
+
+    def session_end(self, h):
+        with self.lock:
+            self.c.execute("DELETE FROM sessions WHERE hash=?", (h,))
+
+    def sessions_revoke(self):
+        """delete every browser session; how many there were."""
+        with self.lock:
+            return self.c.execute("DELETE FROM sessions").rowcount
 
 
 # ---------------------------------------------------------------- http server
