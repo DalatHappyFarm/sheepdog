@@ -26,7 +26,9 @@ We aim to acknowledge a report within 7 days.
 
 - Credentials are `Authorization: Bearer <x>` and nothing else; no cookie authenticates anything.
   The main token (`SHEEPDOG_TOKEN`) is for API clients and the farm, and is accepted everywhere.
-  A browser session (below) is accepted everywhere the main token is, except `GET /api/decisions/wait`, `POST /api/tickets` and `POST /api/sessions/revoke`, which take the main token only.
+  A browser session (below) is accepted on the routes the page calls and on no other: `GET /api/state`, `GET /api/standup`, `GET /api/task/<key>/events`, `POST /api/task`, `POST /api/task/<key>/decision`, `POST /api/archive` and `POST /api/logout`.
+  Every other route takes the main token (and `POST /api/hook` also the hook-only token).
+  A session cannot call `POST /api/hook`, because a `UserPromptSubmit` there with a `cwd` claims the pending decisions of that folder (the same reason `wait` refuses sessions), and it cannot post a brief, an agent or an acknowledgement, or make and end credentials.
   The server binds to 127.0.0.1 by default.
   Every route needs one of them except the public brand images, the board page (`GET /`), the architecture page (`GET /architecture`) and `POST /api/session` (the way in).
   The two pages hold no board data: the board page is the same bytes for everyone (the name, the home link, the code that signs in), and the architecture page lists routes, table columns and numbers about the code, never the board's contents.

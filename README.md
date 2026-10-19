@@ -74,7 +74,9 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
   `POST /api/sessions/revoke` does the same without a restart.
 - Sign out (the link under the board's name) ends the session at once: `POST /api/logout`, then the page forgets it.
   `POST /api/sessions/revoke` (main token) ends every session of the board.
-- A session may do what the main token may, except three things: `GET /api/decisions/wait` (it claims decisions), `POST /api/tickets` and `POST /api/sessions/revoke` (they make and end credentials).
+- A session works on the routes the page calls and on no other: `GET /api/state`, `GET /api/standup`, `GET /api/task/<key>/events`, `POST /api/task`, `POST /api/task/<key>/decision`, `POST /api/archive` and `POST /api/logout`.
+  Every other route takes the main token (and `POST /api/hook` also the hook-only token).
+  A session cannot report through `POST /api/hook`, whose `UserPromptSubmit` claims the pending decisions of its folder (the reason `GET /api/decisions/wait` refuses sessions too), nor post a brief, an agent or an acknowledgement, nor make or end credentials (`POST /api/tickets`, `POST /api/sessions/revoke`).
   A wrong token at `POST /api/session` is counted per address: five a minute, then 429 with `Retry-After` (the right token is refused too while throttled).
   Nothing else is counted or throttled.
   A ticket is 256 random bits, good once and for 60 seconds, so there is nothing to guess, and a page that could use up the throttle with tickets would lock the farmer out.

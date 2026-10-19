@@ -2,7 +2,22 @@
  "db": {
   "rows": {
    "agents": [],
-   "decisions": [],
+   "decisions": [
+    {
+     "created_at": "<ts>",
+     "cwd": "/work/s1",
+     "delivered_at": "<ts>",
+     "delivered_to": "waiter",
+     "done_at": null,
+     "id": 1,
+     "label": "Go",
+     "option_id": "go",
+     "rev": "<rev>",
+     "status": "delivered",
+     "task_key": "S1",
+     "text": ""
+    }
+   ],
    "events": [
     {
      "agent_id": null,
@@ -19,22 +34,42 @@
     },
     {
      "agent_id": null,
-     "cwd": "/work/s1",
-     "data": {},
+     "cwd": "",
+     "data": {
+      "options": [
+       "go"
+      ]
+     },
      "id": 2,
-     "kind": "Stop",
-     "project": "s1",
+     "kind": "brief",
+     "project": "",
      "rev": "<rev>",
-     "session_id": "sess-e2e",
-     "summary": "turn finished",
-     "task_key": null,
+     "session_id": "",
+     "summary": "review ready: S1",
+     "task_key": "S1",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {
+      "action": "option",
+      "option": "go"
+     },
+     "id": 3,
+     "kind": "decision",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "Decision: Go",
+     "task_key": "S1",
      "ts": "<ts>"
     },
     {
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 3,
+     "id": 4,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -54,31 +89,47 @@
    "sqlite_sequence": [
     {
      "name": "events",
-     "seq": 3
+     "seq": 4
+    },
+    {
+     "name": "decisions",
+     "seq": 1
     }
    ],
    "tasks": [
     {
      "archived": 1,
      "branch": "",
-     "brief": "",
-     "brief_at": null,
-     "brief_cwd": "",
-     "brief_options": [],
+     "brief": "## S1\nship it?",
+     "brief_at": "<ts>",
+     "brief_cwd": "/work/s1",
+     "brief_options": [
+      {
+       "hint": "",
+       "id": "go",
+       "label": "Go",
+       "primary": false
+      }
+     ],
      "created_at": "<ts>",
      "done_at": null,
      "key": "S1",
      "last_event_at": "<ts>",
      "mr_url": "",
-     "next": "",
-     "notes": [],
+     "next": "Acting on: Go",
+     "notes": [
+      {
+       "text": "Decision: Go",
+       "ts": "<ts>"
+      }
+     ],
      "parent": null,
      "project": "",
      "rev": "<rev>",
-     "status": "planned",
+     "status": "building",
      "title": "made with a session",
      "updated_at": "<ts>",
-     "waiting": "",
+     "waiting": "agent",
      "worktree": ""
     }
    ]
@@ -198,6 +249,23 @@
   },
   {
    "body": {
+    "agents": [],
+    "cursor": "<rev>",
+    "events": [],
+    "failed": {},
+    "tasks": []
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 200,
+   "step": "008-state-with-a-session"
+  },
+  {
+   "body": {
     "text": "Yesterday: None\nToday: None\nBlockers: None"
    },
    "content_type": "application/json; charset=utf-8",
@@ -207,7 +275,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "008-standup-with-a-session"
+   "step": "009-standup-with-a-session"
   },
   {
    "body": {
@@ -246,7 +314,7 @@
    },
    "request": "POST /api/task",
    "status": 200,
-   "step": "009-task-with-a-session"
+   "step": "010-task-with-a-session"
   },
   {
    "body": [
@@ -271,27 +339,23 @@
    },
    "request": "GET /api/task/S1/events",
    "status": 200,
-   "step": "010-events-with-a-session"
-  },
-  {
-   "body": "",
-   "content_type": "application/json; charset=utf-8",
-   "headers": {
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
-   },
-   "request": "POST /api/hook",
-   "status": 200,
-   "step": "011-hook-with-a-session"
+   "step": "011-events-with-a-session"
   },
   {
    "body": {
-    "archived": 1,
+    "archived": 0,
     "branch": "",
-    "brief": "",
-    "brief_at": null,
-    "brief_cwd": "",
-    "brief_options": [],
+    "brief": "## S1\nship it?",
+    "brief_at": "<ts>",
+    "brief_cwd": "/work/s1",
+    "brief_options": [
+     {
+      "hint": "",
+      "id": "go",
+      "label": "Go",
+      "primary": false
+     }
+    ],
     "children": [],
     "created_at": "<ts>",
     "decision": null,
@@ -300,18 +364,18 @@
     "key": "S1",
     "last_event_at": "<ts>",
     "mr_url": "",
-    "needs_you": false,
-    "next": "",
+    "needs_you": true,
+    "next": "Review card ready",
     "notes": [],
     "parent": null,
     "parent_title": null,
     "progress": null,
     "project": "",
     "rev": "<rev>",
-    "status": "planned",
+    "status": "review",
     "title": "made with a session",
     "updated_at": "<ts>",
-    "waiting": "",
+    "waiting": "me",
     "worktree": ""
    },
    "content_type": "application/json; charset=utf-8",
@@ -319,9 +383,135 @@
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
-   "request": "POST /api/archive",
+   "request": "POST /api/task/S1/brief",
    "status": 200,
-   "step": "012-archive-with-a-session"
+   "step": "012-brief-with-the-main-token"
+  },
+  {
+   "body": {
+    "archived": 0,
+    "branch": "",
+    "brief": "## S1\nship it?",
+    "brief_at": "<ts>",
+    "brief_cwd": "/work/s1",
+    "brief_options": [
+     {
+      "hint": "",
+      "id": "go",
+      "label": "Go",
+      "primary": false
+     }
+    ],
+    "children": [],
+    "created_at": "<ts>",
+    "decision": {
+     "created_at": "<ts>",
+     "delivered_at": null,
+     "done_at": null,
+     "id": 1,
+     "label": "Go",
+     "option_id": "go",
+     "status": "pending",
+     "text": ""
+    },
+    "done_at": null,
+    "end_at": null,
+    "key": "S1",
+    "last_event_at": "<ts>",
+    "mr_url": "",
+    "needs_you": false,
+    "next": "Acting on: Go",
+    "notes": [
+     {
+      "text": "Decision: Go",
+      "ts": "<ts>"
+     }
+    ],
+    "parent": null,
+    "parent_title": null,
+    "progress": null,
+    "project": "",
+    "rev": "<rev>",
+    "status": "building",
+    "title": "made with a session",
+    "updated_at": "<ts>",
+    "waiter": false,
+    "waiting": "agent",
+    "worktree": ""
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task/S1/decision",
+   "status": 200,
+   "step": "013-decision-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 401,
+   "step": "014-hook-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 401,
+   "step": "015-prompt-hook-with-a-session-claims-nothing"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task/S1/brief",
+   "status": 401,
+   "step": "016-brief-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/decision/1/done",
+   "status": 401,
+   "step": "017-done-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/agent",
+   "status": 401,
+   "step": "018-agent-with-a-session"
   },
   {
    "body": {
@@ -334,7 +524,7 @@
    },
    "request": "GET /api/decisions/wait?cwd=/work/s1&timeout=0",
    "status": 401,
-   "step": "013-wait-with-a-session"
+   "step": "019-wait-with-a-session"
   },
   {
    "body": {
@@ -347,7 +537,7 @@
    },
    "request": "POST /api/tickets",
    "status": 401,
-   "step": "014-ticket-with-a-session"
+   "step": "020-ticket-with-a-session"
   },
   {
    "body": {
@@ -360,7 +550,106 @@
    },
    "request": "POST /api/sessions/revoke",
    "status": 401,
-   "step": "015-revoke-with-a-session"
+   "step": "021-revoke-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/nope",
+   "status": 401,
+   "step": "022-unknown-route-with-a-session"
+  },
+  {
+   "body": [
+    {
+     "created_at": "<ts>",
+     "cwd": "/work/s1",
+     "delivered_at": "<ts>",
+     "delivered_to": "waiter",
+     "done_at": null,
+     "id": 1,
+     "label": "Go",
+     "option_id": "go",
+     "rev": "<rev>",
+     "status": "delivered",
+     "task_key": "S1",
+     "text": ""
+    }
+   ],
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/decisions/wait?cwd=/work/s1&timeout=0",
+   "status": 200,
+   "step": "023-wait-with-the-main-token-finds-the-decision-pending"
+  },
+  {
+   "body": {
+    "archived": 1,
+    "branch": "",
+    "brief": "## S1\nship it?",
+    "brief_at": "<ts>",
+    "brief_cwd": "/work/s1",
+    "brief_options": [
+     {
+      "hint": "",
+      "id": "go",
+      "label": "Go",
+      "primary": false
+     }
+    ],
+    "children": [],
+    "created_at": "<ts>",
+    "decision": {
+     "created_at": "<ts>",
+     "delivered_at": "<ts>",
+     "done_at": null,
+     "id": 1,
+     "label": "Go",
+     "option_id": "go",
+     "status": "delivered",
+     "text": ""
+    },
+    "done_at": null,
+    "end_at": null,
+    "key": "S1",
+    "last_event_at": "<ts>",
+    "mr_url": "",
+    "needs_you": false,
+    "next": "Acting on: Go",
+    "notes": [
+     {
+      "text": "Decision: Go",
+      "ts": "<ts>"
+     }
+    ],
+    "parent": null,
+    "parent_title": null,
+    "progress": null,
+    "project": "",
+    "rev": "<rev>",
+    "status": "building",
+    "title": "made with a session",
+    "updated_at": "<ts>",
+    "waiting": "agent",
+    "worktree": ""
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/archive",
+   "status": 200,
+   "step": "024-archive-with-a-session"
   },
   {
    "body": {
@@ -373,7 +662,7 @@
    },
    "request": "GET /api/state",
    "status": 401,
-   "step": "016-state-with-an-unknown-session"
+   "step": "025-state-with-an-unknown-session"
   },
   {
    "body": {
@@ -386,7 +675,7 @@
    },
    "request": "POST /api/session",
    "status": 400,
-   "step": "017-session-body-empty"
+   "step": "026-session-body-empty"
   },
   {
    "body": {
@@ -399,7 +688,7 @@
    },
    "request": "POST /api/session",
    "status": 400,
-   "step": "018-session-body-empty-object"
+   "step": "027-session-body-empty-object"
   },
   {
    "body": {
@@ -412,7 +701,7 @@
    },
    "request": "POST /api/session",
    "status": 400,
-   "step": "019-session-body-both"
+   "step": "028-session-body-both"
   },
   {
    "body": {
@@ -425,7 +714,7 @@
    },
    "request": "POST /api/session",
    "status": 400,
-   "step": "020-session-body-not-text"
+   "step": "029-session-body-not-text"
   },
   {
    "body": {
@@ -438,7 +727,7 @@
    },
    "request": "POST /api/session",
    "status": 400,
-   "step": "021-session-body-null"
+   "step": "030-session-body-null"
   },
   {
    "body": {
@@ -451,7 +740,7 @@
    },
    "request": "POST /api/session",
    "status": 400,
-   "step": "022-session-body-other-key"
+   "step": "031-session-body-other-key"
   },
   {
    "body": {
@@ -464,7 +753,7 @@
    },
    "request": "POST /api/session",
    "status": 400,
-   "step": "023-session-body-array"
+   "step": "032-session-body-array"
   },
   {
    "body": {
@@ -477,7 +766,7 @@
    },
    "request": "POST /api/session",
    "status": 400,
-   "step": "024-session-body-bad-json"
+   "step": "033-session-body-bad-json"
   },
   {
    "body": {
@@ -490,7 +779,7 @@
    },
    "request": "POST /api/session",
    "status": 413,
-   "step": "025-session-body-over-4096-bytes"
+   "step": "034-session-body-over-4096-bytes"
   },
   {
    "body": {
@@ -503,7 +792,7 @@
    },
    "request": "POST /api/session",
    "status": 415,
-   "step": "026-session-as-text-plain"
+   "step": "035-session-as-text-plain"
   },
   {
    "body": {
@@ -516,7 +805,7 @@
    },
    "request": "POST /api/session",
    "status": 415,
-   "step": "027-session-as-a-form"
+   "step": "036-session-as-a-form"
   },
   {
    "body": {
@@ -529,7 +818,7 @@
    },
    "request": "POST /api/session",
    "status": 415,
-   "step": "028-session-as-no-content-type"
+   "step": "037-session-as-no-content-type"
   },
   {
    "body": {
@@ -542,7 +831,7 @@
    },
    "request": "POST /api/session",
    "status": 415,
-   "step": "029-session-as-multipart"
+   "step": "038-session-as-multipart"
   },
   {
    "body": {
@@ -555,7 +844,7 @@
    },
    "request": "POST /api/session",
    "status": 415,
-   "step": "030-session-as-a-json-lookalike"
+   "step": "039-session-as-a-json-lookalike"
   },
   {
    "body": {
@@ -568,7 +857,7 @@
    },
    "request": "POST /api/task",
    "status": 415,
-   "step": "031-task-as-text-plain"
+   "step": "040-task-as-text-plain"
   },
   {
    "body": {
@@ -581,7 +870,7 @@
    },
    "request": "POST /api/hook",
    "status": 415,
-   "step": "032-hook-as-a-form"
+   "step": "041-hook-as-a-form"
   },
   {
    "body": {
@@ -594,7 +883,7 @@
    },
    "request": "POST /api/tickets",
    "status": 415,
-   "step": "033-ticket-as-text-plain"
+   "step": "042-ticket-as-text-plain"
   },
   {
    "body": {
@@ -607,7 +896,7 @@
    },
    "request": "POST /nowhere",
    "status": 415,
-   "step": "034-unknown-post-route-as-text-plain"
+   "step": "043-unknown-post-route-as-text-plain"
   },
   {
    "body": {
@@ -620,7 +909,7 @@
    },
    "request": "POST /api/logout",
    "status": 415,
-   "step": "035-logout-as-text-plain"
+   "step": "044-logout-as-text-plain"
   },
   {
    "body": {
@@ -633,7 +922,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "036-state-after-the-refused-logout"
+   "step": "045-state-after-the-refused-logout"
   },
   {
    "body": {
@@ -647,7 +936,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "037-session-with-a-charset"
+   "step": "046-session-with-a-charset"
   },
   {
    "body": {
@@ -661,7 +950,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "038-session-with-upper-case"
+   "step": "047-session-with-upper-case"
   },
   {
    "body": {
@@ -674,7 +963,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "039-session-from-an-unknown-ticket"
+   "step": "048-session-from-an-unknown-ticket"
   },
   {
    "body": {
@@ -687,7 +976,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "040-session-from-a-wrong-token"
+   "step": "049-session-from-a-wrong-token"
   },
   {
    "body": {},
@@ -698,7 +987,7 @@
    },
    "request": "POST /api/logout",
    "status": 200,
-   "step": "041-logout-with-a-session"
+   "step": "050-logout-with-a-session"
   },
   {
    "body": {
@@ -711,7 +1000,7 @@
    },
    "request": "GET /api/state",
    "status": 401,
-   "step": "042-state-with-the-ended-session"
+   "step": "051-state-with-the-ended-session"
   },
   {
    "body": {
@@ -724,7 +1013,7 @@
    },
    "request": "POST /api/logout",
    "status": 401,
-   "step": "043-logout-again"
+   "step": "052-logout-again"
   },
   {
    "body": {
@@ -737,7 +1026,7 @@
    },
    "request": "POST /api/logout",
    "status": 401,
-   "step": "044-logout-with-no-credential"
+   "step": "053-logout-with-no-credential"
   },
   {
    "body": {
@@ -750,7 +1039,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "045-state-with-the-other-session"
+   "step": "054-state-with-the-other-session"
   },
   {
    "body": {},
@@ -761,7 +1050,7 @@
    },
    "request": "POST /api/logout",
    "status": 200,
-   "step": "046-logout-with-the-main-token"
+   "step": "055-logout-with-the-main-token"
   },
   {
    "body": {
@@ -774,7 +1063,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "047-state-with-the-other-session-still"
+   "step": "056-state-with-the-other-session-still"
   },
   {
    "body": {
@@ -788,7 +1077,7 @@
    },
    "request": "POST /api/tickets",
    "status": 200,
-   "step": "048-ticket-for-the-revoke"
+   "step": "057-ticket-for-the-revoke"
   },
   {
    "body": {
@@ -802,7 +1091,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "049-session-for-the-revoke"
+   "step": "058-session-for-the-revoke"
   },
   {
    "body": {
@@ -815,7 +1104,7 @@
    },
    "request": "POST /api/sessions/revoke",
    "status": 200,
-   "step": "050-revoke-with-the-main-token"
+   "step": "059-revoke-with-the-main-token"
   },
   {
    "body": {
@@ -828,7 +1117,7 @@
    },
    "request": "GET /api/state",
    "status": 401,
-   "step": "051-state-with-a-revoked-session"
+   "step": "060-state-with-a-revoked-session"
   },
   {
    "body": {
@@ -841,7 +1130,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "052-state-with-the-main-token-after-revoke"
+   "step": "061-state-with-the-main-token-after-revoke"
   },
   {
    "body": {
@@ -854,7 +1143,7 @@
    },
    "request": "POST /api/sessions/revoke",
    "status": 200,
-   "step": "053-revoke-with-no-session-left"
+   "step": "062-revoke-with-no-session-left"
   },
   {
    "body": {
@@ -867,7 +1156,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "054-session-from-a-wrong-token-again"
+   "step": "063-session-from-a-wrong-token-again"
   },
   {
    "body": {
@@ -880,7 +1169,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "055-session-from-a-wrong-token-third"
+   "step": "064-session-from-a-wrong-token-third"
   },
   {
    "body": {
@@ -893,7 +1182,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "056-session-from-a-wrong-token-fourth"
+   "step": "065-session-from-a-wrong-token-fourth"
   },
   {
    "body": {
@@ -906,7 +1195,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "057-session-from-a-wrong-token-last"
+   "step": "066-session-from-a-wrong-token-last"
   },
   {
    "body": {
@@ -920,7 +1209,7 @@
    },
    "request": "POST /api/session",
    "status": 429,
-   "step": "058-session-throttled"
+   "step": "067-session-throttled"
   },
   {
    "body": {
@@ -934,7 +1223,7 @@
    },
    "request": "POST /api/session",
    "status": 429,
-   "step": "059-session-right-token-throttled"
+   "step": "068-session-right-token-throttled"
   },
   {
    "body": {
@@ -948,7 +1237,7 @@
    },
    "request": "POST /api/tickets",
    "status": 200,
-   "step": "060-ticket-while-throttled"
+   "step": "069-ticket-while-throttled"
   },
   {
    "body": {
@@ -962,7 +1251,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "061-session-ticket-not-throttled"
+   "step": "070-session-ticket-not-throttled"
   },
   {
    "body": {
@@ -975,7 +1264,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "062-session-wrong-ticket-not-throttled"
+   "step": "071-session-wrong-ticket-not-throttled"
   },
   {
    "body": {
@@ -988,7 +1277,7 @@
    },
    "request": "POST /api/session",
    "status": 400,
-   "step": "063-session-bad-body-not-throttled"
+   "step": "072-session-bad-body-not-throttled"
   },
   {
    "body": "",
@@ -1000,7 +1289,7 @@
    },
    "request": "GET /?token=contract-token-0123456789",
    "status": 302,
-   "step": "064-token-query-not-throttled"
+   "step": "073-token-query-not-throttled"
   },
   {
    "body": {
@@ -1014,7 +1303,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "065-expires-in-by-default"
+   "step": "074-expires-in-by-default"
   },
   {
    "body": {
@@ -1028,7 +1317,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "066-expires-in-from-the-environment"
+   "step": "075-expires-in-from-the-environment"
   },
   {
    "body": {
@@ -1042,7 +1331,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "067-expires-in-from-the-flag"
+   "step": "076-expires-in-from-the-flag"
   },
   {
    "body": {
@@ -1056,7 +1345,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "068-expires-in-with-a-lifetime-from-the-environment"
+   "step": "077-expires-in-with-a-lifetime-from-the-environment"
   },
   {
    "body": {
@@ -1070,7 +1359,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "069-expires-in-with-a-lifetime-from-the-flag"
+   "step": "078-expires-in-with-a-lifetime-from-the-flag"
   },
   {
    "body": {
@@ -1084,7 +1373,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "070-expires-in-idle-time-under-the-lifetime"
+   "step": "079-expires-in-idle-time-under-the-lifetime"
   },
   {
    "body": {
@@ -1098,7 +1387,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "071-expires-in-lifetime-under-the-idle-time"
+   "step": "080-expires-in-lifetime-under-the-idle-time"
   },
   {
    "body": {
@@ -1112,7 +1401,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "072-lifetime-session"
+   "step": "081-lifetime-session"
   },
   {
    "body": {
@@ -1125,7 +1414,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "073-lifetime-state-at-once"
+   "step": "082-lifetime-state-at-once"
   },
   {
    "body": {
@@ -1138,7 +1427,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 401,
-   "step": "074-lifetime-state-after-the-lifetime"
+   "step": "083-lifetime-state-after-the-lifetime"
   },
   {
    "body": {
@@ -1152,7 +1441,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "075-rotate-session"
+   "step": "084-rotate-session"
   },
   {
    "body": {
@@ -1165,7 +1454,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "076-rotate-state-with-the-session"
+   "step": "085-rotate-state-with-the-session"
   },
   {
    "body": {
@@ -1178,7 +1467,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "077-rotate-state-after-a-restart"
+   "step": "086-rotate-state-after-a-restart"
   },
   {
    "body": {
@@ -1191,7 +1480,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 401,
-   "step": "078-rotate-state-with-the-old-session"
+   "step": "087-rotate-state-with-the-old-session"
   },
   {
    "body": {
@@ -1204,7 +1493,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "079-rotate-the-old-token-is-no-token"
+   "step": "088-rotate-the-old-token-is-no-token"
   },
   {
    "body": {
@@ -1218,7 +1507,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "080-rotate-session-with-the-new-token"
+   "step": "089-rotate-session-with-the-new-token"
   },
   {
    "body": {
@@ -1231,7 +1520,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "081-rotate-state-with-the-new-session"
+   "step": "090-rotate-state-with-the-new-session"
   },
   {
    "body": {
@@ -1244,7 +1533,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "082-rotate-state-with-the-new-token"
+   "step": "091-rotate-state-with-the-new-token"
   },
   {
    "body": {
@@ -1257,7 +1546,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 401,
-   "step": "083-rotate-state-with-a-stored-hash"
+   "step": "092-rotate-state-with-a-stored-hash"
   },
   {
    "body": {
@@ -1270,7 +1559,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 401,
-   "step": "084-rotate-state-with-a-stored-hash"
+   "step": "093-rotate-state-with-a-stored-hash"
   },
   {
    "body": {
@@ -1287,7 +1576,7 @@
    },
    "request": "GET /api/state",
    "status": 200,
-   "step": "085-no-token-state"
+   "step": "094-no-token-state"
   },
   {
    "body": {
@@ -1300,7 +1589,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "086-no-token-state-with-a-stale-session"
+   "step": "095-no-token-state-with-a-stale-session"
   },
   {
    "body": {
@@ -1314,7 +1603,7 @@
    },
    "request": "POST /api/tickets",
    "status": 200,
-   "step": "087-no-token-ticket"
+   "step": "096-no-token-ticket"
   },
   {
    "body": {
@@ -1327,7 +1616,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "088-no-token-session-from-a-token"
+   "step": "097-no-token-session-from-a-token"
   },
   {
    "args": "--session-idle 1d",
@@ -1336,7 +1625,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "089-refused-session-idle-flag-not-a-duration"
+   "step": "098-refused-session-idle-flag-not-a-duration"
   },
   {
    "args": "--session-idle 0s",
@@ -1345,7 +1634,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "090-refused-session-idle-flag-zero"
+   "step": "099-refused-session-idle-flag-zero"
   },
   {
    "args": "--session-idle 1.5h",
@@ -1354,7 +1643,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "091-refused-session-idle-flag-fraction"
+   "step": "100-refused-session-idle-flag-fraction"
   },
   {
    "args": "--session-idle 87601h",
@@ -1363,7 +1652,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "092-refused-session-idle-flag-too-long"
+   "step": "101-refused-session-idle-flag-too-long"
   },
   {
    "args": "",
@@ -1377,7 +1666,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "093-refused-session-idle-env"
+   "step": "102-refused-session-idle-env"
   },
   {
    "args": "--session-idle abc",
@@ -1391,7 +1680,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "094-refused-session-idle-bad-flag-over-a-good-env"
+   "step": "103-refused-session-idle-bad-flag-over-a-good-env"
   },
   {
    "args": "--session-max 1d",
@@ -1400,7 +1689,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "095-refused-session-max-flag-not-a-duration"
+   "step": "104-refused-session-max-flag-not-a-duration"
   },
   {
    "args": "--session-max 0s",
@@ -1409,7 +1698,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "096-refused-session-max-flag-zero"
+   "step": "105-refused-session-max-flag-zero"
   },
   {
    "args": "--session-max 1.5h",
@@ -1418,7 +1707,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "097-refused-session-max-flag-fraction"
+   "step": "106-refused-session-max-flag-fraction"
   },
   {
    "args": "--session-max 87601h",
@@ -1427,7 +1716,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "098-refused-session-max-flag-too-long"
+   "step": "107-refused-session-max-flag-too-long"
   },
   {
    "args": "",
@@ -1441,7 +1730,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "099-refused-session-max-env"
+   "step": "108-refused-session-max-env"
   },
   {
    "args": "--session-max abc",
@@ -1455,7 +1744,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "100-refused-session-max-bad-flag-over-a-good-env"
+   "step": "109-refused-session-max-bad-flag-over-a-good-env"
   }
  ]
 }

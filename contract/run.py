@@ -819,16 +819,25 @@ def sessions_stage(cmd, tmp, cli_cmd):
         r.post("the-ticket-is-used-up", "/api/session", {"ticket": t["ticket"]}, auth=False)  # a 401, never counted: only wrong tokens count
         _, b = r.post("session-from-the-main-token", "/api/session", {"token": TOKEN}, auth=False)
         sa, sb = a["session"], b["session"]
-        # a session works where the main token does
+        # a session works on the routes the page calls (state, standup, a task's events, task, decision, archive, and logout below)
+        r.get("state-with-a-session", "/api/state", token=sa)
         r.get("standup-with-a-session", "/api/standup?off=0", token=sa)
         r.post("task-with-a-session", "/api/task", {"key": "S1", "title": "made with a session"}, token=sa)
         r.get("events-with-a-session", "/api/task/S1/events", token=sa)
+        r.post("brief-with-the-main-token", "/api/task/S1/brief", {"brief": "## S1\nship it?", "cwd": "/work/s1", "options": [{"id": "go", "label": "Go"}]})  # the agent's route
+        r.post("decision-with-a-session", "/api/task/S1/decision", {"action": "option", "option": "go"}, token=sa)
+        # and on no other: not the hook route (a prompt there claims the pending decision), the brief, done and agent routes, the wait, tickets and revoke routes, nor an unknown route
         r.post("hook-with-a-session", "/api/hook", hook(hook_event_name="Stop", cwd="/work/s1"), token=sa)
-        r.post("archive-with-a-session", "/api/archive", {"key": "S1"}, token=sa)
-        # and not where it would claim a decision or make or end credentials
+        r.post("prompt-hook-with-a-session-claims-nothing", "/api/hook", hook(hook_event_name="UserPromptSubmit", cwd="/work/s1", prompt="next"), token=sa)
+        r.post("brief-with-a-session", "/api/task/S1/brief", {"brief": "overwritten"}, token=sa)
+        r.post("done-with-a-session", "/api/decision/1/done", {}, token=sa)
+        r.post("agent-with-a-session", "/api/agent", {"id": "a1"}, token=sa)
         r.get("wait-with-a-session", "/api/decisions/wait?cwd=/work/s1&timeout=0", token=sa)
         r.post("ticket-with-a-session", "/api/tickets", token=sa)
         r.post("revoke-with-a-session", "/api/sessions/revoke", token=sa)
+        r.get("unknown-route-with-a-session", "/api/nope", token=sa)
+        r.get("wait-with-the-main-token-finds-the-decision-pending", "/api/decisions/wait?cwd=/work/s1&timeout=0")
+        r.post("archive-with-a-session", "/api/archive", {"key": "S1"}, token=sa)
         r.get("state-with-an-unknown-session", "/api/state", token="0" * 64)
         # the body of /api/session: exactly one of the two, as text
         for name, body in (("empty", b""), ("empty-object", {}), ("both", {"ticket": "a", "token": "b"}), ("not-text", {"ticket": 5}), ("null", {"token": None}), ("other-key", {"password": "x"}), ("array", ["x"])):

@@ -455,6 +455,9 @@ ROUTES = [
     ("GET", r"/brand/(?P<name>[^/]+)", "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in view uses them)"),
     ("GET", r"/signout", "signout", "an old link: goes to the front page (the page signs out by itself)"),
 ]
+# the routes the page calls: a browser session is good on these and on no other, so a stolen session cannot report through the hook route (a UserPromptSubmit claims pending decisions)
+# or touch an agent, a brief or a credential; the main token is good everywhere
+SESSION_ROUTES = ("state", "standup", "events", "task", "decision", "archive", "logout")
 HOOK_EVENTS = {  # the hook events DB.ingest handles; a test keeps this in step with the code
     "SessionStart": "logged", "SessionEnd": "logged", "Stop": "turn finished, logged", "Notification": "logged",
     "UserPromptSubmit": "logged; also hands over waiting decisions for the prompt's folder (not to the hook-only token)",
@@ -1239,10 +1242,11 @@ class Handler(BaseHTTPRequestHandler):
             self._session = bool(v) and self.server.db.session_use(self.server.session_hash(v), self.server.idle, self.server.life)
         return self._session
 
-    def authed(self):
-        """the main token or a browser session, in the Authorization header: nothing else. A cookie authenticates nothing: a browser sends the cookies of a host name to every
-        port on it, so a program that listens on another port (a plot, say) could have the browser hand it the farmer's."""
-        return self.bearer() or self.session()
+    def allowed(self, fn):
+        """whether the request carries the credential the route fn takes (None: no route): the main token, or on a route of the page (SESSION_ROUTES) a browser session, in the
+        Authorization header and nowhere else. A cookie authenticates nothing: a browser sends the cookies of a host name to every port on it, so a program that listens on another port
+        (a plot, say) could have the browser hand it the farmer's."""
+        return self.bearer() or (fn is not None and fn.__name__[2:] in SESSION_ROUTES and self.session())
 
     def hook_authed(self):
         """the hook-only token (Authorization header only, no cookie); allowed on POST /api/hook and nowhere else."""
@@ -1270,7 +1274,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path.startswith("/brand/"):
             return self.r_brand(qs, name=urllib.parse.unquote(u.path[7:]))
         fn, g = self.find("GET", u.path)
-        if fn not in (self.r_page, self.r_arch, self.r_signout) and not self.authed():  # the board page and this page hold no board data: anyone may load them
+        if fn not in (self.r_page, self.r_arch, self.r_signout) and not self.allowed(fn):  # the board page and this page hold no board data: anyone may load them
             return self.send(401, {"error": "unauthorized"})
         if fn is None:
             return self.send(404, {"error": "not found"})
@@ -1368,13 +1372,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(415, {"error": "send the body as JSON, with Content-Type: application/json"})
         path = urllib.parse.urlparse(self.path).path
         fn, g = self.find("POST", path)
-        if fn == self.r_session if fn else False:  # the way in: nothing to show yet
-            pass
-        elif fn in (self.r_tickets, self.r_revoke) if fn else False:  # they make or end credentials: the main token only, never a browser session
-            if not self.bearer():
+        if fn is None or fn != self.r_session:  # the way in needs nothing: nothing to show yet
+            if not self.allowed(fn) and not (fn == self.r_hook and self.hook_authed()):  # the hook route also takes the hook-only token; a session is good on the routes of the page only
                 return self.send(401, {"error": "unauthorized"})
-        elif not self.authed() and not (fn == self.r_hook and self.hook_authed()):
-            return self.send(401, {"error": "unauthorized"})
         if fn is None:
             return self.send(404, {"error": "not found"})
         try:
@@ -1397,7 +1397,7 @@ class Handler(BaseHTTPRequestHandler):
     # -- POST handlers: (self, JSON body dict, **path groups); return the JSON reply, or None after sending it themselves
     def r_hook(self, d):
         """the raw Claude Code hook payload (curl posts it as is). Reply: empty body, unless decisions are waiting for this prompt."""
-        got = self.server.db.ingest(d, deliver=self.authed())  # only the hook-only token got in: it reports, it never receives (or claims) a decision
+        got = self.server.db.ingest(d, deliver=self.bearer())  # only the hook-only token got in: it reports, it never receives (or claims) a decision
         self.send(200, hook_json(got).encode() if got else b"")
 
     def r_task(self, d):

@@ -1944,24 +1944,46 @@ class SessionsTest(unittest.TestCase):
         srv = self.start("tok-main", hook_token="tok-hook-only")  # the main token is the only token: the hook-only one is not a way in
         self.assertEqual(self.call(srv, "POST", "/api/session", "", '{"token":"tok-hook-only"}')[0], 401)
 
-    def test_a_session_does_what_the_main_token_does_except_three_routes(self):
+    def test_a_session_works_on_the_routes_the_page_uses_and_no_others(self):
         srv = self.start()
         sess = self.session(srv)
-        for method, path, body in (("GET", "/api/state", ""), ("GET", "/api/standup?off=0", ""), ("GET", "/api/task/T1/events", ""), ("POST", "/api/task", '{"key":"T1","title":"x"}'),
-                                   ("POST", "/api/task/T1/brief", '{"brief":"ok?","cwd":"/work/t1","options":[{"id":"go","label":"Go"}]}'),
-                                   ("POST", "/api/task/T1/decision", '{"action":"option","option":"go"}'), ("POST", "/api/agent", '{"id":"a1"}'),
-                                   ("POST", "/api/hook", '{"hook_event_name":"Stop"}'), ("POST", "/api/archive", '{"key":"T1"}')):
+        self.call(srv, "POST", "/api/task", "tok-1", '{"key":"T1","title":"x"}')
+        self.call(srv, "POST", "/api/task/T1/brief", "tok-1", '{"brief":"ok?","cwd":"/work/t1","options":[{"id":"go","label":"Go"}]}')  # the brief is the agent's: the main token
+        for method, path, body in (("GET", "/api/state", ""), ("GET", "/api/standup?off=0", ""), ("GET", "/api/task/T1/events", ""), ("POST", "/api/task", '{"key":"T1","title":"y"}'),
+                                   ("POST", "/api/task/T1/decision", '{"action":"option","option":"go"}'), ("POST", "/api/archive", '{"key":"T1"}')):  # what the page calls
             for who, bearer in (("the main token", "tok-1"), ("a session", sess)):
                 self.assertEqual(self.call(srv, method, path, bearer, body)[0], 200, (who, method, path))
-        for method, path in (("GET", "/api/decisions/wait?cwd=/work&timeout=0"), ("POST", "/api/tickets"), ("POST", "/api/sessions/revoke")):  # they make or claim credentials: the main token only
-            self.assertEqual(self.call(srv, method, path, sess)[0], 401, (method, path))
-            self.assertEqual(self.call(srv, method, path, "tok-1")[0], 200, (method, path))
-        sess = self.session(srv)  # the revoke above ended every session
+        for method, path, body in (("GET", "/api/decisions/wait?cwd=/work&timeout=0", ""), ("POST", "/api/hook", '{"hook_event_name":"Stop"}'), ("POST", "/api/task/T1/brief", '{"brief":"ok?"}'),
+                                   ("POST", "/api/decision/1/done", ""), ("POST", "/api/agent", '{"id":"a1"}'), ("POST", "/api/tickets", ""), ("GET", "/api/nowhere", ""),
+                                   ("POST", "/api/sessions/revoke", "")):  # every other route takes the main token (and the hook route the hook token): a session is refused, before the route looks at the body
+            self.assertEqual(self.call(srv, method, path, sess, body)[0], 401, ("a session", method, path))
+            self.assertNotEqual(self.call(srv, method, path, "tok-1", body)[0], 401, ("the main token", method, path))
+        self.assertEqual(self.call(srv, "GET", "/api/state", sess)[0], 401)  # the revoke above ended every session
+        sess = self.session(srv)
         for bearer in ("", "nope", "0" * 64):
             self.assertEqual(self.call(srv, "GET", "/api/state", bearer)[0], 401, bearer)
         c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1])
         c.request("GET", "/api/state", headers={"Authorization": "bearer " + sess})  # the word Bearer in any case
         self.assertEqual(c.getresponse().status, 200)
+        self.assertEqual(self.call(srv, "POST", "/api/logout", sess)[0], 200)  # a session ends itself
+        self.assertEqual(self.call(srv, "GET", "/api/state", sess)[0], 401)
+
+    def test_a_session_cannot_claim_a_decision_through_the_hook_route(self):
+        """a UserPromptSubmit with a cwd claims the pending decisions of that folder (the reason `wait` refuses sessions): only the main token may send it"""
+        srv = self.start()
+        sess = self.session(srv)
+        self.call(srv, "POST", "/api/task", "tok-1", '{"key":"T1","title":"x"}')
+        self.call(srv, "POST", "/api/task/T1/brief", "tok-1", '{"brief":"ok?","cwd":"/work/t1","options":[{"id":"go","label":"Go"}]}')
+        self.assertEqual(self.call(srv, "POST", "/api/task/T1/decision", sess, '{"action":"option","option":"go"}')[0], 200)  # the farmer answers on the page
+        prompt = '{"hook_event_name":"UserPromptSubmit","session_id":"s1","cwd":"/work/t1","prompt":"next"}'
+        self.assertEqual(self.call(srv, "POST", "/api/hook", sess, prompt)[0], 401)
+        self.assertEqual([r["status"] for r in srv.db.q("SELECT status FROM decisions")], ["pending"])  # nothing claimed, nothing stored
+        self.assertEqual(srv.db.q("SELECT * FROM events WHERE kind='UserPromptSubmit'"), [])
+        c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1])
+        c.request("POST", "/api/hook", prompt, {"Authorization": "Bearer tok-1", "Content-Type": "application/json"})
+        r = c.getresponse()
+        self.assertIn(b"Go", r.read())  # the main token's prompt gets it
+        self.assertEqual([r["status"] for r in srv.db.q("SELECT status FROM decisions")], ["delivered"])
 
     def test_logout_ends_one_session_and_revoke_ends_them_all(self):
         srv = self.start()

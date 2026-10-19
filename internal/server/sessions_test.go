@@ -166,15 +166,16 @@ func TestSessionRouteTakesATicketOrTheToken(t *testing.T) {
 	}
 }
 
-func TestASessionIsAcceptedBesidesThreeRoutes(t *testing.T) {
+func TestASessionWorksOnTheRoutesThePageUsesAndNoOthers(t *testing.T) {
 	b := startBoard(t, "tok-1", server.Board{})
 	sess := b.session(t)
+	b.call(t, "POST", "/api/task", b.tok, `{"key":"T1","title":"x"}`)
+	b.call(t, "POST", "/api/task/T1/brief", b.tok, `{"brief":"ok?","cwd":"/work/t1","options":[{"id":"go","label":"Go"}]}`) // the brief is the agent's: the main token
 	for _, c := range []struct {
 		method, path, body string
-	}{
-		{"GET", "/api/state", ""}, {"GET", "/api/standup?off=0", ""}, {"GET", "/api/task/T1/events", ""}, {"POST", "/api/task", `{"key":"T1","title":"x"}`},
-		{"POST", "/api/task/T1/brief", `{"brief":"ok?","cwd":"/work/t1","options":[{"id":"go","label":"Go"}]}`}, {"POST", "/api/task/T1/decision", `{"action":"option","option":"go"}`},
-		{"POST", "/api/agent", `{"id":"a1"}`}, {"POST", "/api/hook", `{"hook_event_name":"Stop"}`}, {"POST", "/api/archive", `{"key":"T1"}`},
+	}{ // what the page calls
+		{"GET", "/api/state", ""}, {"GET", "/api/standup?off=0", ""}, {"GET", "/api/task/T1/events", ""}, {"POST", "/api/task", `{"key":"T1","title":"y"}`},
+		{"POST", "/api/task/T1/decision", `{"action":"option","option":"go"}`}, {"POST", "/api/archive", `{"key":"T1"}`},
 	} {
 		for who, bearer := range map[string]string{"the main token": b.tok, "a session": sess} {
 			if st, _, _ := b.call(t, c.method, c.path, bearer, c.body); st != 200 {
@@ -182,16 +183,24 @@ func TestASessionIsAcceptedBesidesThreeRoutes(t *testing.T) {
 			}
 		}
 	}
-	// the three that make or claim credentials: the main token only
-	for _, c := range []struct{ method, path string }{{"GET", "/api/decisions/wait?cwd=/work&timeout=0"}, {"POST", "/api/tickets"}, {"POST", "/api/sessions/revoke"}} {
-		if st, _, _ := b.call(t, c.method, c.path, sess, ""); st != 401 {
+	// every other route takes the main token (and the hook route the hook token): a session is refused, before the route looks at the body
+	for _, c := range []struct {
+		method, path, body string
+	}{
+		{"GET", "/api/decisions/wait?cwd=/work&timeout=0", ""}, {"POST", "/api/hook", `{"hook_event_name":"Stop"}`}, {"POST", "/api/task/T1/brief", `{"brief":"ok?"}`},
+		{"POST", "/api/decision/1/done", ""}, {"POST", "/api/agent", `{"id":"a1"}`}, {"POST", "/api/tickets", ""}, {"GET", "/api/nowhere", ""}, {"POST", "/api/sessions/revoke", ""},
+	} {
+		if st, _, _ := b.call(t, c.method, c.path, sess, c.body); st != 401 {
 			t.Errorf("%s %s with a session: %d, want 401", c.method, c.path, st)
 		}
-		if st, _, _ := b.call(t, c.method, c.path, b.tok, ""); st != 200 {
-			t.Errorf("%s %s with the main token: %d, want 200", c.method, c.path, st)
+		if st, _, _ := b.call(t, c.method, c.path, b.tok, c.body); st == 401 {
+			t.Errorf("%s %s with the main token: 401", c.method, c.path)
 		}
 	}
-	sess = b.session(t) // the revoke above ended every session
+	if st, _, _ := b.call(t, "GET", "/api/state", sess, ""); st != 401 {
+		t.Errorf("a session after the revoke above: %d, want 401", st)
+	}
+	sess = b.session(t)
 	// a session is not the main token and not a made-up value
 	for _, bearer := range []string{"", "nope", strings.Repeat("0", 64)} {
 		if st, _, _ := b.call(t, "GET", "/api/state", bearer, ""); st != 401 {
@@ -201,6 +210,39 @@ func TestASessionIsAcceptedBesidesThreeRoutes(t *testing.T) {
 	// the word Bearer in any case, like the main token
 	if st, _, _ := b.ask("GET", "/api/state", b.ts.Listener.Addr().String(), "", map[string]string{"Authorization": "bearer " + sess}); st != 200 {
 		t.Errorf("lower-case bearer: %d", st)
+	}
+	if st, _, _ := b.call(t, "POST", "/api/logout", sess, ""); st != 200 { // a session ends itself
+		t.Errorf("logout with a session: %d", st)
+	}
+	if st, _, _ := b.call(t, "GET", "/api/state", sess, ""); st != 401 {
+		t.Errorf("a session after its logout: %d, want 401", st)
+	}
+}
+
+// A UserPromptSubmit with a cwd claims the pending decisions of that folder (the reason `wait` refuses sessions): only the main token may send it.
+func TestASessionCannotClaimADecisionThroughTheHookRoute(t *testing.T) {
+	b := startBoard(t, "tok-1", server.Board{})
+	sess := b.session(t)
+	b.call(t, "POST", "/api/task", b.tok, `{"key":"T1","title":"x"}`)
+	b.call(t, "POST", "/api/task/T1/brief", b.tok, `{"brief":"ok?","cwd":"/work/t1","options":[{"id":"go","label":"Go"}]}`)
+	if st, _, _ := b.call(t, "POST", "/api/task/T1/decision", sess, `{"action":"option","option":"go"}`); st != 200 { // the farmer answers on the page
+		t.Fatalf("decision with a session: %d", st)
+	}
+	prompt := `{"hook_event_name":"UserPromptSubmit","session_id":"s1","cwd":"/work/t1","prompt":"next"}`
+	if st, _, _ := b.call(t, "POST", "/api/hook", sess, prompt); st != 401 {
+		t.Errorf("a prompt hook with a session: %d, want 401", st)
+	}
+	if rows := b.db.Q("SELECT status FROM decisions"); len(rows) != 1 || rows[0]["status"] != "pending" {
+		t.Errorf("a session claimed a decision: %v", rows)
+	}
+	if rows := b.db.Q("SELECT id FROM events WHERE kind='UserPromptSubmit'"); len(rows) != 0 {
+		t.Errorf("a refused hook was stored: %v", rows)
+	}
+	if st, got, _ := b.ask("POST", "/api/hook", b.ts.Listener.Addr().String(), prompt, b.bearer()); st != 200 || !strings.Contains(got, "Go") { // the main token's prompt gets it
+		t.Errorf("the main token's prompt: %d %q", st, got)
+	}
+	if rows := b.db.Q("SELECT status FROM decisions"); len(rows) != 1 || rows[0]["status"] != "delivered" {
+		t.Errorf("the decision after the main token's prompt: %v", rows)
 	}
 }
 

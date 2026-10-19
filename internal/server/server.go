@@ -363,9 +363,14 @@ func (q *req) session() bool {
 	return q.sess == 2
 }
 
-// authed says whether the request carries the main token or a browser session in the Authorization header: nothing else. A cookie authenticates nothing: a browser sends the
-// cookies of a host name to every port on it, so a program that listens on another port (a plot, say) could have the browser hand it the farmer's.
-func (q *req) authed() bool { return q.bearer() || q.session() }
+// sessionRoutes are the routes the page calls (state, standup, a task's events, task, decision, archive, logout): a browser session is good on these and on no other, so a stolen
+// session cannot report through the hook route (a UserPromptSubmit claims pending decisions) or touch an agent, a brief or a credential. The main token is good everywhere.
+var sessionRoutes = map[string]bool{"state": true, "standup": true, "events": true, "task": true, "decision": true, "archive": true, "logout": true}
+
+// allowed says whether the request carries the credential the route (by name, "" for none) takes: the main token, or on a route of the page a browser session, in the Authorization
+// header and nowhere else. A cookie authenticates nothing: a browser sends the cookies of a host name to every port on it, so a program that listens on another port (a plot, say)
+// could have the browser hand it the farmer's.
+func (q *req) allowed(route string) bool { return q.bearer() || sessionRoutes[route] && q.session() }
 
 // hookAuthed says whether the request carries the hook-only token (Authorization header only, no cookie); the caller allows it on POST /api/hook and nowhere else.
 func (q *req) hookAuthed() bool {
@@ -496,7 +501,11 @@ func (q *req) get() {
 		q.send(302, []byte{}, "text/plain", [2]string{"Location", "/"})
 		return
 	}
-	if public := rt != nil && (rt.name == "page" || rt.name == "arch"); !public && !q.authed() { // the board page and the architecture page hold no board data: anyone may load them
+	name := ""
+	if rt != nil {
+		name = rt.name
+	}
+	if public := name == "page" || name == "arch"; !public && !q.allowed(name) { // the board page and the architecture page hold no board data: anyone may load them
 		q.json(401, map[string]string{"error": "unauthorized"})
 		return
 	}
@@ -687,12 +696,7 @@ func (q *req) post() {
 	}
 	switch {
 	case name == "session": // the way in: nothing to show yet
-	case name == "tickets" || name == "revoke": // they make or end credentials: the main token only, never a browser session
-		if !q.bearer() {
-			q.json(401, map[string]string{"error": "unauthorized"})
-			return
-		}
-	case !q.authed() && !(name == "hook" && q.hookAuthed()):
+	case !q.allowed(name) && !(name == "hook" && q.hookAuthed()): // the hook route also takes the hook-only token; a session is good on the routes of the page only
 		q.json(401, map[string]string{"error": "unauthorized"})
 		return
 	}
@@ -750,7 +754,7 @@ func (q *req) handle(name string, d map[string]any, g map[string]string) {
 	switch name {
 	case "hook":
 		var got []store.Row
-		if q.authed() {
+		if q.bearer() {
 			got, err = db.Ingest(d)
 		} else { // only the hook-only token got in: it reports, it never receives (or claims) a decision
 			err = db.IngestReport(d)
