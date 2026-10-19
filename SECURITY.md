@@ -45,6 +45,10 @@ We aim to acknowledge a report within 7 days.
   A ticket (`POST /api/tickets`, main token only) is 64 random hex characters, good once and for 60 seconds, kept in memory as a hash (a restart forgets it), at most 1000 outstanding (the oldest goes).
   A wrong or used ticket and a wrong token are 401 and count against the address, five a minute, then 429 with `Retry-After` (the right one is refused too while throttled); the old `/?token=` link counts the same.
   The farm opens a board with a ticket, so a board's token never reaches a browser.
+- Every POST route takes JSON and nothing else: a `Content-Type` of `application/json` (any case, parameters such as `; charset=utf-8` allowed), or the answer is 415 before any credential is looked at.
+  A page of another origin can send `text/plain` and form posts without asking the board first, and everything on the machine is one address; without this rule such posts could count as wrong attempts and lock the farmer out of `POST /api/session`.
+  A JSON post makes the browser send a preflight first, and the board refuses it (it sets no `Access-Control-*` header).
+  A 415 never counts against the throttle.
 - A link carries a ticket or a token in its fragment (`/#ticket=<t>` or `/#token=<t>`, optionally `&task=<key>`), which a browser never sends to a server.
   The page removes it from the address bar and the history entry before it does anything else, then exchanges it, and stores the session (and ends the one it had).
   An old link, `/?token=<main token>`, is answered with a redirect to `/#ticket=<a new ticket>`, or to `/` when the token is wrong; the token itself never appears in an answer, but it was in that request's address (history, logs), so the documented way is the fragment or the form.

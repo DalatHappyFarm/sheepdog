@@ -49,7 +49,7 @@ marker path{fill:var(--t2)}
 <li>boards: one farm runs one board per project; <code>serve --name</code> and <code>--home-url</code> name a board and link it to the farm map (which opens it with a one-time ticket), a browser signs in with a session that its page keeps in its own storage (<code>--session-idle</code>) and the board sets no cookie, <code>--canonical-url</code> makes it answer at one host and port only, and <code>SHEEPDOG_ROUTES</code> sends <code>sheepdog hook</code> to the board of the session's folder, and to no other</li>
 <li>privacy: paths and names are rewritten before anything is stored (a folder under an allowed root becomes <code>name:path</code>, the home directory <code>~</code>, temp dirs <code>&lt;tmp&gt;</code>, the user and host name <code>&lt;user&gt;</code> and <code>&lt;host&gt;</code>); <code>sheepdog scrub</code> rewrites rows stored earlier</li>
 <li><code>.token</code>: the access token (SHEEPDOG_TOKEN; an optional second one, SHEEPDOG_HOOK_TOKEN, is accepted on <code>POST /api/hook</code> only, for sessions that may report but not decide); <code>~/.local/share/sheepdog/board.db</code>: the SQLite data</li>
-<li><code>~/.claude/settings.json</code>: the hook entries (curl to <code>/api/hook</code>)</li>
+<li><code>~/.claude/settings.json</code>: the hook entries (<code>sheepdog hook</code>, which posts JSON to <code>/api/hook</code>; every POST must send <code>Content-Type: application/json</code>)</li>
 <li>your orchestrator's wrapper script (optional): it calls the CLI (<code>bin/sheepdog</code>, or <code>python3 sheepdog.py</code>)</li></ul>
 <h2>Numbers</h2>
 <ul>{{NUMBERS}}</ul>

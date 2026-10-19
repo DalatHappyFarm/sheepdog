@@ -78,7 +78,7 @@ Details that decide the bytes:
   2. `page polls /api/state every %g s`, with the number found in the filled board page by the pattern `setTimeout\(loop,(\d+)\)` divided by 1000 (3000 gives `3`).
   3. `board state: cached per revision, rebuilt after a write or after 2 s`
   4. `hook: curl gives up after 2 s (sheepdog hook: 1 s); the reply is empty unless decisions wait`
-  5. `request bodies: 8 MB on /api/hook, 1 MB elsewhere`
+  5. `request bodies: JSON only (415 otherwise), 8 MB on /api/hook, 1 MB elsewhere`
   6. `long-poll: at most 55 s per call`
   7. `an agent silent for 2 h shows as stale; events are pruned after 30 days`
 

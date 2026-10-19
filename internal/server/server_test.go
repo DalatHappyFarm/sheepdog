@@ -58,8 +58,15 @@ func newEnvHook(t *testing.T, hook *string) *env {
 func (e *env) do(method, path string, body []byte, hdr map[string]string) (int, []byte, http.Header) {
 	e.t.Helper()
 	req, _ := http.NewRequest(method, e.ts.URL+path, bytes.NewReader(body))
+	if method == "POST" { // every POST route takes JSON; a test that sends something else says so (an empty Content-Type sends none)
+		req.Header.Set("Content-Type", "application/json")
+	}
 	for k, v := range hdr {
-		req.Header.Set(k, v)
+		if v == "" {
+			req.Header.Del(k)
+		} else {
+			req.Header.Set(k, v)
+		}
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

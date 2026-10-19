@@ -488,7 +488,7 @@
   },
   {
    "body": {
-    "error": "the ticket is unknown, used or expired"
+    "error": "send the body as JSON, with Content-Type: application/json"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
@@ -496,12 +496,12 @@
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/session",
-   "status": 401,
-   "step": "026-session-from-an-unknown-ticket"
+   "status": 415,
+   "step": "026-session-as-text-plain"
   },
   {
    "body": {
-    "error": "wrong token"
+    "error": "send the body as JSON, with Content-Type: application/json"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
@@ -509,100 +509,77 @@
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/session",
-   "status": 401,
-   "step": "027-session-from-a-wrong-token"
-  },
-  {
-   "body": {},
-   "content_type": "application/json; charset=utf-8",
-   "headers": {
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
-   },
-   "request": "POST /api/logout",
-   "status": 200,
-   "step": "028-logout-with-a-session"
+   "status": 415,
+   "step": "027-session-as-a-form"
   },
   {
    "body": {
-    "error": "unauthorized"
+    "error": "send the body as JSON, with Content-Type: application/json"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
-   "request": "GET /api/state",
-   "status": 401,
-   "step": "029-state-with-the-ended-session"
+   "request": "POST /api/session",
+   "status": 415,
+   "step": "028-session-as-no-content-type"
   },
   {
    "body": {
-    "error": "unauthorized"
+    "error": "send the body as JSON, with Content-Type: application/json"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
-   "request": "POST /api/logout",
-   "status": 401,
-   "step": "030-logout-again"
+   "request": "POST /api/session",
+   "status": 415,
+   "step": "029-session-as-multipart"
   },
   {
    "body": {
-    "error": "unauthorized"
+    "error": "send the body as JSON, with Content-Type: application/json"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
-   "request": "POST /api/logout",
-   "status": 401,
-   "step": "031-logout-with-no-credential"
+   "request": "POST /api/session",
+   "status": 415,
+   "step": "030-session-as-a-json-lookalike"
   },
   {
    "body": {
-    "text": "Yesterday: None\nToday: None\nBlockers: None"
+    "error": "send the body as JSON, with Content-Type: application/json"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
-   "request": "GET /api/standup?off=0",
-   "status": 200,
-   "step": "032-state-with-the-other-session"
-  },
-  {
-   "body": {},
-   "content_type": "application/json; charset=utf-8",
-   "headers": {
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
-   },
-   "request": "POST /api/logout",
-   "status": 200,
-   "step": "033-logout-with-the-main-token"
+   "request": "POST /api/task",
+   "status": 415,
+   "step": "031-task-as-text-plain"
   },
   {
    "body": {
-    "text": "Yesterday: None\nToday: None\nBlockers: None"
+    "error": "send the body as JSON, with Content-Type: application/json"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
-   "request": "GET /api/standup?off=0",
-   "status": 200,
-   "step": "034-state-with-the-other-session-still"
+   "request": "POST /api/hook",
+   "status": 415,
+   "step": "032-hook-as-a-form"
   },
   {
    "body": {
-    "expires_in": 60,
-    "ticket": "<64 hex>"
+    "error": "send the body as JSON, with Content-Type: application/json"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
@@ -610,8 +587,47 @@
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/tickets",
+   "status": 415,
+   "step": "033-ticket-as-text-plain"
+  },
+  {
+   "body": {
+    "error": "send the body as JSON, with Content-Type: application/json"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /nowhere",
+   "status": 415,
+   "step": "034-unknown-post-route-as-text-plain"
+  },
+  {
+   "body": {
+    "error": "send the body as JSON, with Content-Type: application/json"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/logout",
+   "status": 415,
+   "step": "035-logout-as-text-plain"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "035-ticket-for-the-revoke"
+   "step": "036-state-after-the-refused-logout"
   },
   {
    "body": {
@@ -625,20 +641,58 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "036-session-for-the-revoke"
+   "step": "037-session-with-a-charset"
   },
   {
    "body": {
-    "revoked": 2
+    "expires_in": 2592000,
+    "session": "<64 hex>"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
-   "request": "POST /api/sessions/revoke",
+   "request": "POST /api/session",
    "status": 200,
-   "step": "037-revoke-with-the-main-token"
+   "step": "038-session-with-upper-case"
+  },
+  {
+   "body": {
+    "error": "the ticket is unknown, used or expired"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "039-session-from-an-unknown-ticket"
+  },
+  {
+   "body": {
+    "error": "wrong token"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "040-session-from-a-wrong-token"
+  },
+  {
+   "body": {},
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/logout",
+   "status": 200,
+   "step": "041-logout-with-a-session"
   },
   {
    "body": {
@@ -651,7 +705,33 @@
    },
    "request": "GET /api/state",
    "status": 401,
-   "step": "038-state-with-a-revoked-session"
+   "step": "042-state-with-the-ended-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/logout",
+   "status": 401,
+   "step": "043-logout-again"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/logout",
+   "status": 401,
+   "step": "044-logout-with-no-credential"
   },
   {
    "body": {
@@ -664,7 +744,98 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "039-state-with-the-main-token-after-revoke"
+   "step": "045-state-with-the-other-session"
+  },
+  {
+   "body": {},
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/logout",
+   "status": 200,
+   "step": "046-logout-with-the-main-token"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "047-state-with-the-other-session-still"
+  },
+  {
+   "body": {
+    "expires_in": 60,
+    "ticket": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/tickets",
+   "status": 200,
+   "step": "048-ticket-for-the-revoke"
+  },
+  {
+   "body": {
+    "expires_in": 2592000,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "049-session-for-the-revoke"
+  },
+  {
+   "body": {
+    "revoked": 4
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/sessions/revoke",
+   "status": 200,
+   "step": "050-revoke-with-the-main-token"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 401,
+   "step": "051-state-with-a-revoked-session"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "052-state-with-the-main-token-after-revoke"
   },
   {
    "body": {
@@ -677,7 +848,7 @@
    },
    "request": "POST /api/sessions/revoke",
    "status": 200,
-   "step": "040-revoke-with-no-session-left"
+   "step": "053-revoke-with-no-session-left"
   },
   {
    "body": {
@@ -690,7 +861,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "041-session-from-a-wrong-token-again"
+   "step": "054-session-from-a-wrong-token-again"
   },
   {
    "body": {
@@ -703,7 +874,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "042-session-from-a-wrong-token-last"
+   "step": "055-session-from-a-wrong-token-last"
   },
   {
    "body": {
@@ -717,7 +888,7 @@
    },
    "request": "POST /api/session",
    "status": 429,
-   "step": "043-session-throttled"
+   "step": "056-session-throttled"
   },
   {
    "body": {
@@ -731,7 +902,7 @@
    },
    "request": "POST /api/session",
    "status": 429,
-   "step": "044-session-right-token-throttled"
+   "step": "057-session-right-token-throttled"
   },
   {
    "body": {
@@ -745,7 +916,7 @@
    },
    "request": "POST /api/tickets",
    "status": 200,
-   "step": "045-ticket-while-throttled"
+   "step": "058-ticket-while-throttled"
   },
   {
    "body": {
@@ -759,7 +930,7 @@
    },
    "request": "POST /api/session",
    "status": 429,
-   "step": "046-session-ticket-throttled"
+   "step": "059-session-ticket-throttled"
   },
   {
    "body": {
@@ -773,7 +944,7 @@
    },
    "request": "POST /api/session",
    "status": 429,
-   "step": "047-session-bad-body-throttled"
+   "step": "060-session-bad-body-throttled"
   },
   {
    "body": {
@@ -787,7 +958,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "048-expires-in-by-default"
+   "step": "061-expires-in-by-default"
   },
   {
    "body": {
@@ -801,7 +972,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "049-expires-in-from-the-environment"
+   "step": "062-expires-in-from-the-environment"
   },
   {
    "body": {
@@ -815,7 +986,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "050-expires-in-from-the-flag"
+   "step": "063-expires-in-from-the-flag"
   },
   {
    "body": {
@@ -832,7 +1003,7 @@
    },
    "request": "GET /api/state",
    "status": 200,
-   "step": "051-no-token-state"
+   "step": "064-no-token-state"
   },
   {
    "body": {
@@ -845,7 +1016,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "052-no-token-state-with-a-stale-session"
+   "step": "065-no-token-state-with-a-stale-session"
   },
   {
    "body": {
@@ -859,7 +1030,7 @@
    },
    "request": "POST /api/tickets",
    "status": 200,
-   "step": "053-no-token-ticket"
+   "step": "066-no-token-ticket"
   },
   {
    "body": {
@@ -872,7 +1043,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "054-no-token-session-from-a-token"
+   "step": "067-no-token-session-from-a-token"
   },
   {
    "args": "--session-idle 1d",
@@ -881,7 +1052,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "055-refused-session-idle-flag-not-a-duration"
+   "step": "068-refused-session-idle-flag-not-a-duration"
   },
   {
    "args": "--session-idle 0s",
@@ -890,7 +1061,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "056-refused-session-idle-flag-zero"
+   "step": "069-refused-session-idle-flag-zero"
   },
   {
    "args": "--session-idle 1.5h",
@@ -899,7 +1070,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "057-refused-session-idle-flag-fraction"
+   "step": "070-refused-session-idle-flag-fraction"
   },
   {
    "args": "--session-idle 87601h",
@@ -908,7 +1079,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "058-refused-session-idle-flag-too-long"
+   "step": "071-refused-session-idle-flag-too-long"
   },
   {
    "args": "",
@@ -922,7 +1093,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "059-refused-session-idle-env"
+   "step": "072-refused-session-idle-env"
   },
   {
    "args": "--session-idle abc",
@@ -936,7 +1107,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "060-refused-session-idle-bad-flag-over-a-good-env"
+   "step": "073-refused-session-idle-bad-flag-over-a-good-env"
   }
  ]
 }

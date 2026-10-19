@@ -379,7 +379,7 @@ async function api(p,body,again){
 async function exch(b){
   const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'omit'}),j=await r.json().catch(()=>({}));
   if(!r.ok){const x=new Error(j.error||r.status);throw x}
-  const o=sess();setSess(j.session);if(o)fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+o},body:'{}',credentials:'omit'}).catch(()=>{})
+  const o=sess();setSess(j.session);if(o)fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+o,'Content-Type':'application/json'},body:'{}',credentials:'omit'}).catch(()=>{})
 }
 const pend=tk?exch(tk).catch(err):0;
 onhashchange=()=>{const b=frag();if(b)exch(b).then(()=>gate(false),err)};

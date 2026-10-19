@@ -84,7 +84,9 @@ class Rec:
             headers["Authorization"] = "Bearer " + token
         if isinstance(body, (dict, list)):
             body = json.dumps(body).encode()
-            headers.setdefault("Content-Type", "application/json")
+        if method == "POST":
+            headers.setdefault("Content-Type", "application/json")  # every POST route takes JSON; a step that sends something else says so ("" sends no Content-Type)
+        headers = {k: v for k, v in headers.items() if v != ""}
         c = http.client.HTTPConnection("127.0.0.1", self.srv.port, timeout=60)
         c.request(method, path, body, headers)
         r = c.getresponse()
@@ -175,8 +177,9 @@ def scenario(r):
     r.get("brand-traversal-encoded", "/brand/..%2Fsheepdog.py", auth=False)
     r.get("brand-traversal-encoded-dots", "/brand/%2e%2e/README.md", auth=False)
     r.get("brand-empty-name", "/brand/", auth=False)
-    r.post("login-is-gone-no-token", "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"})
+    r.post("login-is-gone-no-token", "/login", {"token": "wrong"}, auth=False, hdr={"Accept": "text/html"})
     r.post("login-is-gone", "/login", {})
+    r.post("login-form-of-an-old-page", "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"})  # not JSON: refused before the route is looked at
     r.get("signout-is-an-old-link", "/signout", auth=False)  # the page signs out by itself
 
     # ---------------------------------------------------------------- reads on the fixture
@@ -446,7 +449,7 @@ def alt_stage(cmd, tmp, cli_cmd):
         r.get("state-without-token", "/api/state", auth=False)
         r.get("board-without-token", "/", auth=False)
         r.get("token-query-ignored", "/?token=anything", auth=False)
-        r.post("login-is-gone-when-no-auth", "/login", b"token=x", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
+        r.post("login-is-gone-when-no-auth", "/login", {"token": "x"}, auth=False)
         r.post("task-without-token", "/api/task", {"key": "A1", "title": "no auth"}, auth=False)
         r.post("hook-ordinary-tool-skipped", "/api/hook", hook(hook_event_name="PostToolUse", tool_name="Bash", tool_input={"command": "ls"}), auth=False)
         r.post("hook-ordinary-failure-still-logged", "/api/hook", hook(hook_event_name="PostToolUseFailure", tool_name="Bash", tool_input={"command": "ls"}, error="Exit code 1"), auth=False)
@@ -811,6 +814,18 @@ def sessions_stage(cmd, tmp, cli_cmd):
             r.post("session-body-" + name, "/api/session", body, auth=False)
         r.post("session-body-bad-json", "/api/session", b'{"token":', auth=False, syntax=True)
         r.post("session-body-over-4096-bytes", "/api/session", b'{"token":"' + b"x" * 5000 + b'"}', auth=False)
+        # JSON and nothing else: another content type is a 415 before any credential is looked at, and it never counts against the throttle (a page of another origin can send
+        # text/plain and form posts without asking first, and everything local is one address); five of them here, between wrong attempt 1 and 2
+        for name, ct in (("text-plain", "text/plain"), ("a-form", "application/x-www-form-urlencoded"), ("no-content-type", ""), ("multipart", "multipart/form-data; boundary=x"), ("a-json-lookalike", "application/jsonx")):
+            r.post("session-as-" + name, "/api/session", {"token": TOKEN}, auth=False, hdr={"Content-Type": ct})
+        r.post("task-as-text-plain", "/api/task", {"key": "S2", "title": "never made"}, hdr={"Content-Type": "text/plain"})
+        r.post("hook-as-a-form", "/api/hook", hook(hook_event_name="Stop", cwd="/work/s1"), hdr={"Content-Type": "application/x-www-form-urlencoded"})
+        r.post("ticket-as-text-plain", "/api/tickets", hdr={"Content-Type": "text/plain"})
+        r.post("unknown-post-route-as-text-plain", "/nowhere", {}, hdr={"Content-Type": "text/plain"})
+        r.post("logout-as-text-plain", "/api/logout", token=sa, hdr={"Content-Type": "text/plain"})  # the session is not ended
+        r.get("state-after-the-refused-logout", "/api/standup?off=0", token=sa)
+        for name, ct in (("a-charset", "application/json; charset=utf-8"), ("upper-case", "Application/JSON")):  # parameters and case are fine
+            r.post("session-with-" + name, "/api/session", {"token": TOKEN}, auth=False, hdr={"Content-Type": ct})
         r.post("session-from-an-unknown-ticket", "/api/session", {"ticket": "0" * 64}, auth=False)  # a wrong attempt (2 of 5)
         r.post("session-from-a-wrong-token", "/api/session", {"token": "wrong"}, auth=False)  # (3 of 5)
         # logout ends that session only

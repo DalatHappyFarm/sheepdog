@@ -17,8 +17,15 @@ import (
 func (b *board) ask(method, path, host, body string, hdr map[string]string) (int, string, http.Header) {
 	req, _ := http.NewRequest(method, b.ts.URL+path, strings.NewReader(body))
 	req.Host = host
+	if method == "POST" { // every POST route takes JSON; a test that sends something else says so (an empty Content-Type sends none)
+		req.Header.Set("Content-Type", "application/json")
+	}
 	for k, v := range hdr {
-		req.Header.Set(k, v)
+		if v == "" {
+			req.Header.Del(k)
+		} else {
+			req.Header.Set(k, v)
+		}
 	}
 	resp, err := (&http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
 	if err != nil {

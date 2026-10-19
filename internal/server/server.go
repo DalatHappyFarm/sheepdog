@@ -662,7 +662,21 @@ func (q *req) tooMany() {
 	q.send(429, map[string]string{"error": "too many attempts, wait a minute"}, "application/json", [2]string{"Retry-After", "60"})
 }
 
+// jsonBody says whether a request declares a JSON body: a Content-Type of application/json, in any case, with or without parameters (a charset).
+func jsonBody(r *http.Request) bool {
+	t, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";")
+	return strings.EqualFold(strings.TrimSpace(t), "application/json")
+}
+
 func (q *req) post() {
+	// Every POST route takes JSON and nothing else, and says so before any credential is looked at or the throttle is touched.
+	// A page of another origin can send text/plain and form posts with no preflight (and so burn the per-address throttle of /api/session, which locks the farmer out);
+	// JSON makes the browser ask first, and the board refuses the preflight.
+	if !jsonBody(q.r) {
+		io.CopyN(io.Discard, q.r.Body, min(max(q.r.ContentLength, 0), 2*hookMax)) // drain what the client is sending so it can read the 415 instead of a reset
+		q.json(415, map[string]string{"error": "send the body as JSON, with Content-Type: application/json"})
+		return
+	}
 	path, _ := rawPath(q.r)
 	rt, g := find("POST", path)
 	name := ""
@@ -833,7 +847,7 @@ func (s *Server) archPage() string {
 		fmt.Sprintf("page polls /api/state every %s s", strconv.FormatFloat(float64(poll)/1000, 'g', -1, 64)),
 		"board state: cached per revision, rebuilt after a write or after 2 s",
 		"hook: curl gives up after 2 s (sheepdog hook: 1 s); the reply is empty unless decisions wait",
-		fmt.Sprintf("request bodies: %d MB on /api/hook, %d MB elsewhere", hookMax>>20, bodyMax>>20),
+		fmt.Sprintf("request bodies: JSON only (415 otherwise), %d MB on /api/hook, %d MB elsewhere", hookMax>>20, bodyMax>>20),
 		fmt.Sprintf("long-poll: at most %d s per call", waitMax),
 		fmt.Sprintf("an agent silent for %d h shows as stale; events are pruned after 30 days", store.StaleSecs/3600),
 	}

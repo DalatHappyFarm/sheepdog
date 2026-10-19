@@ -892,13 +892,13 @@ class HookTokenTest(unittest.TestCase):
         return srv, srv.server_address[1]
 
     def req(self, port, method, path, token=None, body=None, headers=None):
-        h = dict(headers or {})
+        h = dict({"Content-Type": "application/json"}, **(headers or {}))  # every POST route wants JSON; a header given as "" is left out
         if token is not None:
             h["Authorization"] = "Bearer " + token
         if isinstance(body, dict):
-            body, h["Content-Type"] = json.dumps(body), "application/json"
+            body = json.dumps(body)
         c = http.client.HTTPConnection("127.0.0.1", port)
-        c.request(method, path, body, h)
+        c.request(method, path, body, {k: v for k, v in h.items() if v != ""})
         r = c.getresponse()
         return r.status, r.read(), r
 
@@ -1283,7 +1283,7 @@ class BoardsTest(unittest.TestCase):
         st, body, r = self.get(port, "/signout")  # an old link: the front page, no token needed, no cookie
         self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie"), body), (302, "/", None, ""))
         c = http.client.HTTPConnection("127.0.0.1", port)  # a POST is not a sign-out
-        c.request("POST", "/signout", b"{}", {"Authorization": "Bearer tok-1"})
+        c.request("POST", "/signout", b"{}", {"Authorization": "Bearer tok-1", "Content-Type": "application/json"})
         r = c.getresponse()
         r.read()
         self.assertEqual((r.status, r.getheader("Set-Cookie")), (404, None))
@@ -1352,7 +1352,7 @@ class BoardsTest(unittest.TestCase):
         _, port = self.start("tok-main", cookie="farm.one-1", hook_token="tok-hook-only")  # the hook-only token never rides a cookie, under either name
         for name in ("farm.one-1", "board_token"):
             c = http.client.HTTPConnection("127.0.0.1", port)
-            c.request("POST", "/api/hook", b"{}", {"Cookie": name + "=tok-hook-only"})
+            c.request("POST", "/api/hook", b"{}", {"Cookie": name + "=tok-hook-only", "Content-Type": "application/json"})
             self.assertEqual(c.getresponse().status, 401, name)
 
     def serve_cmd(self, *args, **env):
@@ -1786,10 +1786,10 @@ class SessionsTest(unittest.TestCase):
 
     def call(self, srv, method, path, bearer="", body="", headers=None):
         c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1])
-        h = dict(headers or {})
+        h = dict({"Content-Type": "application/json"}, **(headers or {}))  # every POST route wants JSON; a header given as "" is left out
         if bearer:
             h["Authorization"] = "Bearer " + bearer
-        c.request(method, path, body.encode() if isinstance(body, str) else body, h)
+        c.request(method, path, body.encode() if isinstance(body, str) else body, {k: v for k, v in h.items() if v != ""})
         r = c.getresponse()
         data = r.read()
         try:
@@ -1807,6 +1807,35 @@ class SessionsTest(unittest.TestCase):
         st, out, _ = self.call(srv, "POST", "/api/session", "", json.dumps({"ticket": self.ticket(srv)}))
         self.assertEqual(st, 200, out)
         return out["session"]
+
+    def test_every_post_route_takes_json_and_nothing_else(self):
+        srv = self.start()
+        paths = ("/api/hook", "/api/task", "/api/task/T-1/brief", "/api/task/T-1/decision", "/api/decision/1/done", "/api/agent", "/api/archive", "/api/tickets", "/api/session",
+                 "/api/logout", "/api/sessions/revoke", "/nowhere")
+        for ct in ("", "text/plain", "text/plain;charset=UTF-8", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x", "application/jsonx", "application/json-patch+json", "json"):
+            for path in paths:
+                for bearer in ("tok-1", ""):  # whoever asks: the answer comes before any credential is looked at
+                    st, out, r = self.call(srv, "POST", path, bearer, "{}", {"Content-Type": ct})
+                    self.assertEqual((st, bool(out and out.get("error")), r.getheader("Content-Type").split(";")[0]), (415, True, "application/json"), (ct, path, bearer))
+        for ct in ("application/json", "application/json; charset=utf-8", "Application/JSON", "application/json;charset=UTF-8"):  # parameters and case are fine
+            self.assertEqual(self.call(srv, "POST", "/api/tickets", "tok-1", "", {"Content-Type": ct})[0], 200, ct)
+        # a big body is read and thrown away, so the client gets the 415 and not a reset
+        self.assertEqual(self.call(srv, "POST", "/api/session", "", b"x" * (3 << 20), {"Content-Type": "text/plain"})[0], 415)
+        # a 415 never counts against the throttle: a page of another origin can send these without asking, and everything local is one address
+        for _ in range(30):
+            self.assertEqual(self.call(srv, "POST", "/api/session", "", '{"token":"wrong"}', {"Content-Type": "text/plain"})[0], 415)
+        self.assertEqual([self.call(srv, "POST", "/api/session", "", '{"token":"wrong"}')[0] for _ in range(6)], [401] * 5 + [429])
+
+    def test_a_preflight_is_refused(self):
+        """a JSON post from a page of another origin makes the browser send a preflight first; the board must not answer it the way a browser wants (a 2xx with Access-Control-Allow-* headers)"""
+        srv = self.start()
+        ask = {"Origin": "http://localhost:9999", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type,authorization", "Content-Type": ""}
+        for path in ("/api/session", "/api/tickets", "/api/task", "/"):
+            st, _, r = self.call(srv, "OPTIONS", path, "", "", ask)
+            self.assertGreaterEqual(st, 400, path)
+            self.assertEqual([k for k, _ in r.getheaders() if k.lower().startswith("access-control-")], [], path)
+        st, _, r = self.call(srv, "POST", "/api/session", "", '{"token":"x"}', {"Origin": "http://localhost:9999"})
+        self.assertEqual((st, r.getheader("Access-Control-Allow-Origin")), (401, None))
 
     def test_tickets_come_from_the_main_token_and_are_used_once(self):
         srv = self.start()
@@ -2147,7 +2176,7 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(left, [0])  # and the board forgot the session
 
     def test_the_page_shows_the_sign_in_view_when_its_session_ends(self):
-        r = self.run_js("""const s=(localStorage.getItem('sheepdog_session')||'').length;await fetch('/api/sessions/revoke',{method:'POST',headers:{Authorization:'Bearer tok'},credentials:'omit'});
+        r = self.run_js("""const s=(localStorage.getItem('sheepdog_session')||'').length;await fetch('/api/sessions/revoke',{method:'POST',headers:{Authorization:'Bearer tok','Content-Type':'application/json'},credentials:'omit'});
             loop();await new Promise(r=>setTimeout(r,600));return{before:s,si:document.body.classList.contains('si'),session:(localStorage.getItem('sheepdog_session')||'').length}""", token="tok", empty=True)
         self.assertEqual(r, {"before": 64, "si": True, "session": 0})  # the next poll got 401: the stored session is dropped and the sign-in view is shown
 

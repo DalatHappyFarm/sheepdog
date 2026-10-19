@@ -32,7 +32,7 @@ def one(port, method, path, body=None):
     t0 = time.perf_counter()
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
     try:
-        c.request(method, path, body, dict(AUTH, **({"Content-Type": "application/json"} if body else {})))
+        c.request(method, path, body, dict(AUTH, **({"Content-Type": "application/json"} if method == "POST" else {})))
         r = c.getresponse()
         data = r.read()
         ok = r.status == 200

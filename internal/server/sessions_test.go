@@ -4,9 +4,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"io"
+	"net"
 	"net/http"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -274,5 +277,79 @@ func TestNoAuthBoardNeedsNoSession(t *testing.T) {
 	}
 	if st, out, _ := b.call(t, "POST", "/api/session", "", `{"token":"x"}`); st != 401 || out["error"] == nil { // there is no token to match
 		t.Errorf("a token on a board with none: %d %v", st, out)
+	}
+}
+
+// post sends a POST with exactly these headers besides the JSON content type a test gets for free (a value of "" leaves a header out).
+func (b *board) post(path, body string, hdr map[string]string) (int, map[string]any, http.Header) {
+	st, text, h := b.ask("POST", path, b.ts.Listener.Addr().String(), body, hdr)
+	var out map[string]any
+	_ = json.Unmarshal([]byte(text), &out)
+	return st, out, h
+}
+
+func TestEveryPostRouteTakesJSONAndNothingElse(t *testing.T) {
+	b := startBoard(t, "tok-1", server.Board{})
+	paths := []string{"/api/hook", "/api/task", "/api/task/T-1/brief", "/api/task/T-1/decision", "/api/decision/1/done", "/api/agent", "/api/archive", "/api/tickets", "/api/session", "/api/logout", "/api/sessions/revoke", "/nowhere"}
+	for _, ct := range []string{"", "text/plain", "text/plain;charset=UTF-8", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x", "application/jsonx", "application/json-patch+json", "json"} {
+		for _, path := range paths {
+			for _, bearer := range []string{"Bearer tok-1", ""} { // whoever asks: the answer comes before any credential is looked at
+				st, out, h := b.post(path, "{}", map[string]string{"Content-Type": ct, "Authorization": bearer})
+				if st != 415 || out["error"] == nil || !strings.HasPrefix(h.Get("Content-Type"), "application/json") {
+					t.Errorf("POST %s as %q with %q: %d %v, want 415 and an error", path, bearer, ct, st, out)
+				}
+			}
+		}
+	}
+	for _, ct := range []string{"application/json", "application/json; charset=utf-8", "Application/JSON", "application/json;charset=UTF-8"} { // parameters and case are fine
+		if st, _, _ := b.post("/api/tickets", "", map[string]string{"Content-Type": ct, "Authorization": "Bearer tok-1"}); st != 200 {
+			t.Errorf("a ticket with Content-Type %q: %d", ct, st)
+		}
+	}
+	// a body still on its way is read and dropped: a client that writes all of it (this one does not stop at the answer, like an http.Client) reads the 415, not a reset
+	c, err := net.Dial("tcp", b.ts.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.SetDeadline(time.Now().Add(10 * time.Second))
+	if _, err := io.WriteString(c, "POST /api/session HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: text/plain\r\nContent-Length: 3000000\r\nConnection: close\r\n\r\n"+strings.Repeat("x", 3000000)); err != nil {
+		t.Errorf("writing a big text/plain body: %v", err)
+	}
+	if got, _ := io.ReadAll(c); !strings.HasPrefix(string(got), "HTTP/1.1 415") {
+		t.Errorf("a big text/plain body: %.40q", got)
+	}
+	// a 415 never counts against the throttle: a page of another origin can send these without asking, and everything local is one address
+	for i := 0; i < 30; i++ {
+		if st, _, _ := b.post("/api/session", `{"token":"wrong"}`, map[string]string{"Content-Type": "text/plain"}); st != 415 {
+			t.Fatalf("text/plain %d: %d", i+1, st)
+		}
+	}
+	var got []int
+	for i := 0; i < 6; i++ {
+		st, _, _ := b.post("/api/session", `{"token":"wrong"}`, nil)
+		got = append(got, st)
+	}
+	if want := []int{401, 401, 401, 401, 401, 429}; !slices.Equal(got, want) {
+		t.Errorf("wrong tokens after thirty 415s: %v, want %v", got, want)
+	}
+}
+
+// A JSON post from a page of another origin makes the browser send a preflight first; the board must not answer it the way a browser wants (a 2xx with Access-Control-Allow-* headers).
+func TestAPreflightIsRefused(t *testing.T) {
+	b := startBoard(t, "tok-1", server.Board{})
+	for _, path := range []string{"/api/session", "/api/tickets", "/api/task", "/"} {
+		st, _, h := b.ask("OPTIONS", path, b.ts.Listener.Addr().String(), "", map[string]string{"Origin": "http://localhost:9999", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type,authorization"})
+		if st < 400 {
+			t.Errorf("OPTIONS %s: %d, want an error", path, st)
+		}
+		for k := range h {
+			if strings.HasPrefix(strings.ToLower(k), "access-control-") {
+				t.Errorf("OPTIONS %s answers with %s", path, k)
+			}
+		}
+	}
+	if st, _, h := b.post("/api/session", `{"token":"x"}`, map[string]string{"Origin": "http://localhost:9999"}); st != 401 || h.Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("a post that brings an Origin: %d, Access-Control-Allow-Origin %q", st, h.Get("Access-Control-Allow-Origin"))
 	}
 }

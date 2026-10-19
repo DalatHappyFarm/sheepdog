@@ -69,10 +69,10 @@ The runner aborts if the UTC date changes while it runs.
 
 Every route of the `ROUTES` table (the `/architecture` page lists the same), plus the CLI, the auth cases and the error cases:
 
-- Pages and auth: the board page (with a token, with none, with a wrong one, with `Accept: text/html` or without: the same bytes each time, and the same as the baseline page), no token, bad token, lowercase `bearer`, `/?token=` (a 302 to `/#ticket=<64 hex>` and no cookie), a wrong `?token=` (a 302 to `/`), a cookie that signs nobody in (and is deleted), POST without token, `/login` (gone: 401 without a token, 404 with one), `/signout` (an old link: a 302 to `/`), `/architecture` with and without token (public, the same page).
+- Pages and auth: the board page (with a token, with none, with a wrong one, with `Accept: text/html` or without: the same bytes each time, and the same as the baseline page), no token, bad token, lowercase `bearer`, `/?token=` (a 302 to `/#ticket=<64 hex>` and no cookie), a wrong `?token=` (a 302 to `/`), a cookie that signs nobody in (and is deleted), POST without token, `/login` (gone: 401 without a token, 404 with one, 415 for the form an old page posts), `/signout` (an old link: a 302 to `/`), `/architecture` with and without token (public, the same page).
 - `/brand/`: the four files without a token, with a token, an unknown name, a real file that is not on the list, three traversal forms, an empty name.
 - Reads: `/api/state` (full, empty delta, garbage and negative `since`, delta after changes), `/api/standup` (`off=0`, default zone, garbage `off`), `/api/task/<key>/events` (fixture, hook-created, unknown, escaped key).
-- Wrong method or route: GET on a POST route, POST on a GET route, POST on `/`, unknown paths.
+- Wrong method or route: GET on a POST route, POST on a GET route, POST on `/`, unknown paths (every POST step sends `Content-Type: application/json` unless the step says otherwise; `""` sends none).
 - `/api/task`: create, update, `running` alias, same status, done, reopen, redaction of `next` and notes, clipping (title 500, note 20000), clearing `waiting`, every validation error, parent set, self, missing, one level only, parent with children, clear, empty body.
 - `/api/agent`: create, update, `task_key` alias, no task, failed, long id and name clipped, bad status, missing id, unknown task.
 - `/api/archive`: ok, unknown, missing key.
@@ -109,6 +109,8 @@ Every route of the `ROUTES` table (the `/architecture` page lists the same), plu
 - Sessions (`sessions.json`): tickets (made with the main token only; an empty body or `{}`), and a session from a ticket (good once) or from the token.
   A session works where the main token does (standup, events, task, hook, archive) and is refused on the wait, tickets and revoke routes; an unknown one is refused everywhere.
   The body of `/api/session` is exactly one of `ticket` and `token`, as text: every other shape is a 400 (not counted), a body over 4096 bytes a 413.
+  JSON and nothing else: text/plain, a form, no Content-Type, multipart and a look-alike (`application/jsonx`) are 415 on `/api/session`, and text/plain or a form on `/api/task`, `/api/hook`, `/api/tickets`, `/api/logout` and an unknown route too, before any credential is looked at; nothing is made or ended, and none of them counts against the throttle (five of them sit between the first and the second wrong attempt).
+  `application/json; charset=utf-8` and `Application/JSON` are accepted.
   Logout ends that session only (and the main token has none to end); revoke ends every session and not the main token.
   Five wrong attempts, then 429 with `Retry-After` for everything, the right token and a good ticket included, whatever the way in (`/api/session`, and `/?token=` in the main scenario).
   The idle time: 720 h by default, from `SHEEPDOG_SESSION_IDLE`, and the flag wins; bad values (a day, zero, a fraction, too long, not a duration, a bad flag over a good variable) end `serve` with exit 1.

@@ -77,6 +77,10 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
 - A board still deletes what the versions before sessions set, whenever a browser brings it: the cookie named `board_token_<port>` (or by `--cookie-name`) and `board_token`, on whatever the board answers.
   `--cookie-name` is only that name now.
 - API clients (the CLI, the hooks, the farm) keep sending `Authorization: Bearer <main token>`.
+- Every POST takes a JSON body and says so: `Content-Type: application/json`, in any case and with or without parameters such as `; charset=utf-8`.
+  Anything else (text/plain, a form, no Content-Type) is a 415 before any credential is looked at, and a 415 never counts against the throttle.
+  Why: a page of another origin can send text/plain and form posts without asking the board first, and everything on the machine is one address, so such posts could use up the throttle and lock the farmer out; a JSON post makes the browser ask first, and the board refuses.
+  With curl, add `-H 'Content-Type: application/json'`.
 
 ## Several boards
 

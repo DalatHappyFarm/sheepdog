@@ -590,7 +590,7 @@ def arch_page(db, page=None):
     nums = ["board page %.1f KB of the 90 KB budget" % (len(page.encode()) / 1000), "page polls /api/state every %g s" % (int(poll) / 1000),
             "board state: cached per revision, rebuilt after a write or after 2 s",
             "hook: curl gives up after 2 s (sheepdog hook: 1 s); the reply is empty unless decisions wait",
-            "request bodies: %d MB on /api/hook, %d MB elsewhere" % (HOOK_MAX >> 20, BODY_MAX >> 20), "long-poll: at most %d s per call" % WAIT_MAX,
+            "request bodies: JSON only (415 otherwise), %d MB on /api/hook, %d MB elsewhere" % (HOOK_MAX >> 20, BODY_MAX >> 20), "long-poll: at most %d s per call" % WAIT_MAX,
             "an agent silent for %d h shows as stale; events are pruned after 30 days" % (STALE_SECS // 3600)]
     return fill(ARCH_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, DIAGRAM=ARCH_DIAGRAM, NUMBERS="".join("<li>%s</li>" % e(n) for n in nums),
                 ROUTES=routes, TABLES=tables, EVENTS=events)
@@ -1360,6 +1360,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send(429, {"error": "too many attempts, wait a minute"}, extra=[("Retry-After", "60")])
 
     def do_POST(self):
+        # Every POST route takes JSON and nothing else, and says so before any credential is looked at or the throttle is touched.
+        # A page of another origin can send text/plain and form posts with no preflight (and so burn the per-address throttle of /api/session, which locks the farmer out);
+        # JSON makes the browser ask first, and the board refuses the preflight.
+        if self.headers.get("Content-Type", "").partition(";")[0].strip().lower() != "application/json":
+            self.drain(_int(self.headers.get("Content-Length")) or 0)  # so the client can read the 415 instead of a reset
+            return self.send(415, {"error": "send the body as JSON, with Content-Type: application/json"})
         path = urllib.parse.urlparse(self.path).path
         fn, g = self.find("POST", path)
         if fn == self.r_session if fn else False:  # the way in: nothing to show yet
