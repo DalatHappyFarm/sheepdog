@@ -2366,10 +2366,10 @@ class PageSmokeTest(unittest.TestCase):
         self.assertIn("m.onchange=f", sheepdog.THEME_JS)
 
     def test_the_theme_follows_the_browser_until_one_is_chosen(self):
-        # headless Chrome is light; a stand-in for matchMedia says the browser is dark
-        dark_browser = lambda page: page.replace("<script>(function(){var d=document.documentElement,m=matchMedia", "<script>window.matchMedia=q=>({matches:true});(function(){var d=document.documentElement,m=matchMedia")
+        # a stand-in for matchMedia says what the browser prefers: the real headless Chrome follows the operating system's appearance, which is dark at night
+        browser_says = lambda dark: lambda page: page.replace("<script>(function(){var d=document.documentElement,m=matchMedia", "<script>window.matchMedia=q=>({matches:%s});(function(){var d=document.documentElement,m=matchMedia" % ("true" if dark else "false"))
         read = "const t=()=>document.documentElement.dataset.theme,b=document.getElementById('thm'),o={start:t(),cycle:[]};for(let i=0;i<3;i++){b.click();o.cycle.push([t(),localStorage.getItem('theme')])}return o"
-        for browser, mangle, want in (("light", None, ["light", [["light", "light"], ["dark", "dark"], ["light", "system"]]]), ("dark", dark_browser, ["dark", [["light", "light"], ["dark", "dark"], ["dark", "system"]]])):
+        for browser, mangle, want in (("light", browser_says(False), ["light", [["light", "light"], ["dark", "dark"], ["light", "system"]]]), ("dark", browser_says(True), ["dark", [["light", "light"], ["dark", "dark"], ["dark", "system"]]])):
             r = self.run_js(read, delay=500, mangle=mangle)
             self.assertEqual([r["start"], r["cycle"]], want, browser)  # System is what the browser says, Light and Dark are what was chosen, and the choice is stored
 
