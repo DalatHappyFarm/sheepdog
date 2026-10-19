@@ -370,6 +370,17 @@ def scenario(r):
 
 
 def cli_scenario(r):
+    # the long-poll of the wait step starts here, long before the decision is made: starting a process and having it connect took longer than a fixed sleep on a busy machine
+    wait = subprocess.Popen(r.cli_cmd + ["wait", "--cwd", "/work/gamma"], env=r.cli_env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        cli_steps(r, wait)
+    finally:
+        if wait.poll() is None:  # a step failed before it delivered: `wait` would retry for ever against a server that is gone
+            wait.kill()
+            wait.wait()
+
+
+def cli_steps(r, wait):
     r.cli("task-create", ["task", "G1", "--title", "CLI task", "--project", "gamma", "--branch", "feat/g1", "--worktree", "/work/gamma/g1",
                           "--mr", "https://gitlab.example.com/g/p/-/merge_requests/11", "--next", "begin", "--waiting", "agent", "--note", "created by the CLI"])
     r.cli("task-status-running", ["task", "G1", "--status", "running"])
@@ -386,12 +397,11 @@ def cli_scenario(r):
     r.cli("brief-bad-primary", ["brief", "G1", "--file", brief, "--option", "go|Go", "--primary", "nope"])
     r.cli("brief-too-many", ["brief", "G1", "--file", brief] + sum([["--option", "o%d|L" % i] for i in range(6)], []))
     r.cli("brief-unknown-task", ["brief", "NOPE", "--file", brief])
-    # wait: the long-poll starts first, the developer then decides on the board, the poll delivers it
-    p = subprocess.Popen(r.cli_cmd + ["wait", "--cwd", "/work/gamma"], env=r.cli_env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    # wait: the long-poll started first (see the top), the developer then decides on the board, the poll delivers it
     time.sleep(1.5)
     _, dec = r.post("cli-wait-decision-while-waiting", "/api/task/G1/decision", {"action": "option", "option": "go"})
-    out, err = p.communicate(timeout=30)
-    r.cli_record("wait-delivers-decision", ["wait", "--cwd", "/work/gamma"], p.returncode, out, err)
+    out, err = wait.communicate(timeout=30)
+    r.cli_record("wait-delivers-decision", ["wait", "--cwd", "/work/gamma"], wait.returncode, out, err)
     did = int(out.split("#", 1)[1].split()[0])
     r.cli("done", ["done", str(did)])
     r.cli("done-unknown", ["done", "99999"])
