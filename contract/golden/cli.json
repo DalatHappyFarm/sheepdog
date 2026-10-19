@@ -38,7 +38,7 @@
    "waiting": "agent",
    "worktree": "/work/gamma/g1"
   },
-  "step": "174-task-create"
+  "step": "175-task-create"
  },
  {
   "args": "task G1 --status running",
@@ -79,7 +79,7 @@
    "waiting": "agent",
    "worktree": "/work/gamma/g1"
   },
-  "step": "175-task-status-running"
+  "step": "176-task-status-running"
  },
  {
   "args": "task G2 --title CLI sub-task --parent G1",
@@ -115,7 +115,7 @@
    "waiting": "",
    "worktree": ""
   },
-  "step": "176-task-parent"
+  "step": "177-task-parent"
  },
  {
   "args": "task G2 --parent ",
@@ -151,7 +151,7 @@
    "waiting": "",
    "worktree": ""
   },
-  "step": "177-task-parent-clear"
+  "step": "178-task-parent-clear"
  },
  {
   "args": "task G1 --worktree relative",
@@ -159,7 +159,7 @@
   "stderr": "error 400: worktree must be an absolute path",
   "stdin": null,
   "stdout": "",
-  "step": "178-task-server-error"
+  "step": "179-task-server-error"
  },
  {
   "args": "agent cli-ag --task G1 --name Task 1 cli agent --model opus --status running",
@@ -182,7 +182,7 @@
    "tool_uses": 0,
    "type": ""
   },
-  "step": "179-agent-create"
+  "step": "180-agent-create"
  },
  {
   "args": "agent cli-ag --status done",
@@ -205,7 +205,7 @@
    "tool_uses": 0,
    "type": ""
   },
-  "step": "180-agent-done"
+  "step": "181-agent-done"
  },
  {
   "args": "agent cli-ag2 --task NOPE",
@@ -213,10 +213,10 @@
   "stderr": "error 400: no such task NOPE",
   "stdin": null,
   "stdout": "",
-  "step": "181-agent-server-error"
+  "step": "182-agent-server-error"
  },
  {
-  "args": "brief G1 --file <tmp>/m181.md --option go|Go ahead|ships it --option stop|Stop --option rework|Rework|needs changes --primary go --cwd /work/gamma/g1",
+  "args": "brief G1 --file <tmp>/m182.md --option go|Go ahead|ships it --option stop|Stop --option rework|Rework|needs changes --primary go --cwd /work/gamma/g1",
   "exit": 0,
   "stderr": "",
   "stdin": null,
@@ -273,7 +273,7 @@
    "waiting": "me",
    "worktree": "/work/gamma/g1"
   },
-  "step": "182-brief-options"
+  "step": "183-brief-options"
  },
  {
   "args": "brief G2 --file - --cwd /work/gamma/g2",
@@ -309,31 +309,31 @@
    "waiting": "me",
    "worktree": ""
   },
-  "step": "183-brief-stdin"
+  "step": "184-brief-stdin"
  },
  {
-  "args": "brief G1 --file <tmp>/m181.md --option go|Go --primary nope",
+  "args": "brief G1 --file <tmp>/m182.md --option go|Go --primary nope",
   "exit": 1,
   "stderr": "--primary nope is not one of the options",
   "stdin": null,
   "stdout": "",
-  "step": "184-brief-bad-primary"
+  "step": "185-brief-bad-primary"
  },
  {
-  "args": "brief G1 --file <tmp>/m181.md --option o0|L --option o1|L --option o2|L --option o3|L --option o4|L --option o5|L",
+  "args": "brief G1 --file <tmp>/m182.md --option o0|L --option o1|L --option o2|L --option o3|L --option o4|L --option o5|L",
   "exit": 1,
   "stderr": "error 400: options must be a list of at most 5",
   "stdin": null,
   "stdout": "",
-  "step": "185-brief-too-many"
+  "step": "186-brief-too-many"
  },
  {
-  "args": "brief NOPE --file <tmp>/m181.md",
+  "args": "brief NOPE --file <tmp>/m182.md",
   "exit": 1,
   "stderr": "error 404: no such task",
   "stdin": null,
   "stdout": "",
-  "step": "186-brief-unknown-task"
+  "step": "187-brief-unknown-task"
  },
  {
   "args": "wait --cwd /work/gamma",
@@ -341,7 +341,7 @@
   "stderr": "",
   "stdin": null,
   "stdout": "BOARD DECISION #8 G1: Go ahead\n(ack: sheepdog.py done 8)\n",
-  "step": "188-wait-delivers-decision"
+  "step": "189-wait-delivers-decision"
  },
  {
   "args": "done 8",
@@ -362,7 +362,7 @@
    "task_key": "G1",
    "text": ""
   },
-  "step": "189-done"
+  "step": "190-done"
  },
  {
   "args": "done 99999",
@@ -370,7 +370,7 @@
   "stderr": "error 404: no such decision",
   "stdin": null,
   "stdout": "",
-  "step": "190-done-unknown"
+  "step": "191-done-unknown"
  },
  {
   "args": "archive G2",
@@ -406,7 +406,7 @@
    "waiting": "me",
    "worktree": ""
   },
-  "step": "191-archive"
+  "step": "192-archive"
  },
  {
   "args": "archive NOPE",
@@ -414,7 +414,7 @@
   "stderr": "error 400: no such task",
   "stdin": null,
   "stdout": "",
-  "step": "192-archive-unknown"
+  "step": "193-archive-unknown"
  },
  {
   "args": "hook",
@@ -427,7 +427,7 @@
     "hookEventName": "UserPromptSubmit"
    }
   },
-  "step": "196-hook-prompt-delivers"
+  "step": "197-hook-prompt-delivers"
  },
  {
   "args": "hook",
@@ -435,7 +435,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"s-cli\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"UserPromptSubm",
   "stdout": "",
-  "step": "197-hook-prompt-second-time-empty"
+  "step": "198-hook-prompt-second-time-empty"
  },
  {
   "args": "hook",
@@ -443,7 +443,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"SessionStar",
   "stdout": "",
-  "step": "198-hook-session-start"
+  "step": "199-hook-session-start"
  },
  {
   "args": "hook",
@@ -451,7 +451,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"PostToolUse",
   "stdout": "",
-  "step": "199-hook-post-bash"
+  "step": "200-hook-post-bash"
  },
  {
   "args": "hook",
@@ -459,7 +459,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"PostToolUse",
   "stdout": "",
-  "step": "200-hook-failure-bash"
+  "step": "201-hook-failure-bash"
  },
  {
   "args": "hook",
@@ -467,7 +467,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"PreToolUse\"",
   "stdout": "",
-  "step": "201-hook-pre-agent"
+  "step": "202-hook-pre-agent"
  },
  {
   "args": "hook",
@@ -475,7 +475,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"PostToolUse",
   "stdout": "",
-  "step": "202-hook-post-agent"
+  "step": "203-hook-post-agent"
  },
  {
   "args": "hook",
@@ -483,7 +483,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/e2e\", \"hook_event_name\": \"PreToolUse\", ",
   "stdout": "",
-  "step": "203-hook-pre-ordinary-ignored"
+  "step": "204-hook-pre-ordinary-ignored"
  },
  {
   "args": "hook",
@@ -491,7 +491,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/e2e\", \"hook_event_name\": \"SubagentStop\"",
   "stdout": "",
-  "step": "204-hook-subagent-stop"
+  "step": "205-hook-subagent-stop"
  },
  {
   "args": "hook",
@@ -499,7 +499,7 @@
   "stderr": "",
   "stdin": "not json at all",
   "stdout": "",
-  "step": "205-hook-garbage-stdin-exits-0"
+  "step": "206-hook-garbage-stdin-exits-0"
  },
  {
   "args": "hook",
@@ -507,6 +507,6 @@
   "stderr": "",
   "stdin": "",
   "stdout": "",
-  "step": "206-hook-empty-stdin-exits-0"
+  "step": "207-hook-empty-stdin-exits-0"
  }
 ]

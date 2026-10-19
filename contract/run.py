@@ -70,7 +70,7 @@ class Rec:
 
     @property
     def cookie(self):
-        """the sign-in cookie of the server under test: named after its port, which differs on every run"""
+        """the name the sign-in cookie of the server under test had before D30 (and the server still deletes): named after its port, which differs on every run"""
         return "board_token_%d" % self.srv.port
 
     def note(self, name, **facts):
@@ -113,7 +113,7 @@ class Rec:
         self.last = r  # for a stage that needs a header the record leaves out (the value of a Set-Cookie)
         # the zone shift (LOCAL_OFF) is not part of the contract: it is recorded as off=0
         step = {"step": self.name(name), "request": ("%s %s" % (method, path)).replace("off=%d" % LOCAL_OFF, "off=0"), "status": r.status, "content_type": ct,
-                "headers": {k: r.getheader(k).replace(self.cookie, "board_token_<port>").replace(":%d" % self.srv.port, ":<port>") for k in KEEP_HEADERS if r.getheader(k) is not None}, "body": shown}
+                "headers": {k: re.sub(r"#ticket=[0-9a-f]{64}", "#ticket=<64 hex>", r.getheader(k).replace(self.cookie, "board_token_<port>").replace(":%d" % self.srv.port, ":<port>")) for k in KEEP_HEADERS if r.getheader(k) is not None}, "body": shown}
         self.http_steps.append(step)
         return r.status, parsed
 
@@ -151,20 +151,21 @@ def hook(sid="sess-e2e", cwd="/work/e2e", **p):
 def scenario(r):
     # ---------------------------------------------------------------- pages and auth
     r.get("board-page", "/", page="board.html")
-    r.get("login-page-no-token", "/", auth=False, hdr={"Accept": "text/html"}, page="login.html")
-    r.get("root-no-token-plain", "/", auth=False)
+    r.get("board-page-no-token", "/", auth=False, hdr={"Accept": "text/html"}, page="board.html")  # the same bytes for everyone: it holds no board data
+    r.get("board-page-no-token-plain", "/", auth=False, page="board.html")
+    r.get("board-page-bad-token", "/", token="nope", page="board.html")
     r.get("state-no-token", "/api/state", auth=False)
     r.get("state-bad-token", "/api/state", token="nope")
-    r.get("standup-lowercase-bearer", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Authorization": "bearer " + TOKEN})
-    r.get("token-query-signs-in", "/?token=" + TOKEN, auth=False)
-    r.get("token-query-wrong", "/?token=wrong", auth=False)
-    r.get("token-query-wrong-html", "/?token=wrong", auth=False, hdr={"Accept": "text/html"}, page="login.html")
-    r.get("cookie-ok", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Cookie": "other=1; %s=%s" % (r.cookie, urllib.parse.quote(TOKEN))})
-    r.get("cookie-bad", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Cookie": r.cookie + "=wrong"})
+    r.get("standup-lowercase-bearer", "/api/standup?off=0", auth=False, hdr={"Authorization": "bearer " + TOKEN})
+    r.get("token-query-gives-a-ticket", "/?token=" + TOKEN, auth=False)  # an old link: a one-time ticket in the fragment, never a cookie
+    r.get("token-query-wrong", "/?token=wrong", auth=False)  # to the front page; a wrong attempt (1 of 5 before the throttle at the end)
+    r.get("token-query-wrong-html", "/?token=wrong", auth=False, hdr={"Accept": "text/html"})  # (2)
+    r.get("cookie-signs-nobody-in", "/api/standup?off=0", auth=False, hdr={"Cookie": "other=1; %s=%s" % (r.cookie, urllib.parse.quote(TOKEN))})  # no cookie authenticates anything; the old one is deleted
+    r.get("cookie-wrong-value", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=wrong"})
     r.post("post-no-token", "/api/task", {"key": "X"}, auth=False)
     r.post("post-unknown-no-token", "/api/nope", auth=False)
     r.get("architecture", "/architecture", page="architecture.html")
-    r.get("architecture-no-token", "/architecture", auth=False)
+    r.get("architecture-no-token", "/architecture", auth=False, page="architecture.html")  # public: routes, tables and numbers are no board data
     for n in ("icon-126.png", "icon-64.png", "favicon-32.png", "hero.png"):
         r.get("brand-" + n, "/brand/" + n, auth=False)
     r.get("brand-with-token-too", "/brand/icon-64.png", auth=True)
@@ -174,9 +175,9 @@ def scenario(r):
     r.get("brand-traversal-encoded", "/brand/..%2Fsheepdog.py", auth=False)
     r.get("brand-traversal-encoded-dots", "/brand/%2e%2e/README.md", auth=False)
     r.get("brand-empty-name", "/brand/", auth=False)
-    r.post("login-wrong", "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"}, page="login-error.html")
-    r.post("login-json-body", "/login", {"token": TOKEN}, auth=False)
-    r.post("login-ok", "/login", ("token=" + urllib.parse.quote(TOKEN)).encode(), auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
+    r.post("login-is-gone-no-token", "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"})
+    r.post("login-is-gone", "/login", {})
+    r.get("signout-is-an-old-link", "/signout", auth=False)  # the page signs out by itself
 
     # ---------------------------------------------------------------- reads on the fixture
     _, st = r.get("state-full", "/api/state")
@@ -356,11 +357,13 @@ def scenario(r):
     # ---------------------------------------------------------------- the CLI (client side of the same routes)
     cli_scenario(r)
 
-    # ---------------------------------------------------------------- login throttle (last: five failures per address per minute)
-    for i in range(3):
-        r.post("login-wrong-%d" % (i + 3), "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"})
-    r.post("login-sixth-attempt-throttled", "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
-    r.post("login-right-token-also-throttled", "/login", ("token=" + urllib.parse.quote(TOKEN)).encode(), auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
+    # ---------------------------------------------------------------- sign-in throttle (last: five failures per address per minute, whatever the way in)
+    r.post("session-wrong-token", "/api/session", {"token": "wrong"}, auth=False)  # (3)
+    r.post("session-wrong-ticket", "/api/session", {"ticket": "0" * 64}, auth=False)  # (4)
+    r.get("token-query-wrong-again", "/?token=wrong", auth=False)  # (5)
+    r.post("session-sixth-attempt-throttled", "/api/session", {"token": "wrong"}, auth=False)
+    r.post("session-right-token-also-throttled", "/api/session", {"token": TOKEN}, auth=False)
+    r.get("token-query-right-token-also-throttled", "/?token=" + TOKEN, auth=False)
 
 
 def cli_scenario(r):
@@ -441,9 +444,9 @@ def alt_stage(cmd, tmp, cli_cmd):
     r = Rec(srv, cli_cmd, tmp)
     try:
         r.get("state-without-token", "/api/state", auth=False)
-        r.get("board-without-token", "/", auth=False, page="board.html")
+        r.get("board-without-token", "/", auth=False)
         r.get("token-query-ignored", "/?token=anything", auth=False)
-        r.post("login-when-no-auth", "/login", b"token=x", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
+        r.post("login-is-gone-when-no-auth", "/login", b"token=x", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
         r.post("task-without-token", "/api/task", {"key": "A1", "title": "no auth"}, auth=False)
         r.post("hook-ordinary-tool-skipped", "/api/hook", hook(hook_event_name="PostToolUse", tool_name="Bash", tool_input={"command": "ls"}), auth=False)
         r.post("hook-ordinary-failure-still-logged", "/api/hook", hook(hook_event_name="PostToolUseFailure", tool_name="Bash", tool_input={"command": "ls"}, error="Exit code 1"), auth=False)
@@ -495,22 +498,22 @@ def hook_token_stage(cmd, tmp, cli_cmd):
     db = os.path.join(tmp, "hooktoken.db")
     srv = Server(cmd, db, env={"SHEEPDOG_HOOK_TOKEN": HOOK_TOKEN})
     r = Rec(srv, cli_cmd, tmp)
-    form = {"Content-Type": "application/x-www-form-urlencoded"}
     try:
         r.post("task-with-main-token", "/api/task", {"key": "K1", "title": "A card waits", "status": "review"})
         r.post("brief-with-main-token", "/api/task/K1/brief", {"brief": "## K1\nship it?", "cwd": "/work/k1", "options": [{"id": "ship", "label": "Ship"}]})
         _, st = r.get("state-before", "/api/state")
         r.post("hook-with-hook-token", "/api/hook", hook(cwd="/work/k1", hook_event_name="Notification", message="from a spawned session"), token=HOOK_TOKEN)
         for name, path in (("state", "/api/state"), ("standup", "/api/standup?off=0"), ("events", "/api/task/K1/events"), ("wait", "/api/decisions/wait?cwd=/work/k1&timeout=0"),
-                           ("architecture", "/architecture"), ("get-on-the-hook-route", "/api/hook")):
+                           ("get-on-the-hook-route", "/api/hook")):
             r.get(name + "-with-hook-token-401", path, token=HOOK_TOKEN)
-        r.get("board-page-with-hook-token-401", "/", token=HOOK_TOKEN)
+        r.get("board-page-with-hook-token", "/", token=HOOK_TOKEN, page="board.html")  # the pages hold no board data: anyone may load them
+        r.get("architecture-with-hook-token", "/architecture", token=HOOK_TOKEN, page="architecture.html")
         for name, path, body in (("task", "/api/task", {"key": "K1", "next": "changed"}), ("brief", "/api/task/K1/brief", {"brief": "overwritten"}),
                                  ("decision", "/api/task/K1/decision", {"action": "option", "option": "ship"}), ("done", "/api/decision/1/done", {}),
                                  ("agent", "/api/agent", {"id": "a1"}), ("archive", "/api/archive", {"key": "K1"})):
             r.post(name + "-with-hook-token-401", path, body, token=HOOK_TOKEN)
-        r.get("token-query-with-hook-token-does-not-sign-in", "/?token=" + HOOK_TOKEN, auth=False)
-        r.post("login-with-hook-token-does-not-sign-in", "/login", ("token=" + HOOK_TOKEN).encode(), auth=False, hdr=dict(form, Accept="text/html"), page="login-error.html")
+        r.get("token-query-with-hook-token-does-not-sign-in", "/?token=" + HOOK_TOKEN, auth=False)  # to the front page: no ticket
+        r.post("session-with-hook-token-does-not-sign-in", "/api/session", {"token": HOOK_TOKEN}, auth=False)
         for name, cookie in (("cookie-never-carries-the-hook-token", r.cookie), ("old-cookie-name-never-carries-the-hook-token", "board_token")):
             r.post(name, "/api/hook", hook(hook_event_name="Stop"), auth=False, hdr={"Cookie": cookie + "=" + HOOK_TOKEN})
         r.post("hook-with-wrong-token-401", "/api/hook", hook(hook_event_name="Stop"), token="wrong")
@@ -539,10 +542,16 @@ def hook_token_stage(cmd, tmp, cli_cmd):
 
 
 def page_facts(page):
-    """what is recorded about a board page or a sign-in page besides its hash: the <title>, and the brand block of the header (the name, and the link home)"""
+    """what is recorded about a board page besides its hash: the <title>, and the brand block of the header (the name, and the links under it)"""
     text = page.decode()
-    brand = re.search(r'<div class="brand">.*?</div></div>', text) or re.search(r"<div class=b>.*?</span>", text)
+    brand = re.search(r'<div class="brand">.*?</div></div>', text)
     return {"title": re.search(r"<title>(.*?)</title>", text).group(1), "brand": brand and brand.group(0)}
+
+
+def sign_in_view(page):
+    """the sign-in view of a board page: the markup, as the server filled it"""
+    text = page.decode()
+    return text[text.index("<div id=si"):text.index("</div>\n<script>")]
 
 
 def refused(r, cmd, tmp, name, args, env=None):
@@ -556,12 +565,11 @@ def refused(r, cmd, tmp, name, args, env=None):
 
 
 def boards_stage(cmd, tmp, cli_cmd):
-    """a farm runs one board per project, side by side on one host: the board's name (page title and header, escaped), a link home, and a sign-in cookie of its own
-    (named after the port, or chosen) so that signing into one board does not sign the others out. A flag beats the environment. Bad settings are refused before the
-    database is opened. The old cookie name is still read."""
+    """a farm runs one board per project, side by side on one host: the board's name (page title, header and sign-in view, escaped), a link home, and nothing that a browser shares
+    between the ports of a host: no cookie, a session of its own in each page. A flag beats the environment. Bad settings are refused before the database is opened.
+    The cookie name setting is what the board deletes when a browser still brings the cookie of the boards before D30."""
     r = Rec(None, cli_cmd, tmp)
     started = []
-    form, html_ = {"Content-Type": "application/x-www-form-urlencoded"}, {"Accept": "text/html"}
     signed = urllib.parse.quote(TOKEN)
 
     def start(name, **kw):
@@ -571,45 +579,43 @@ def boards_stage(cmd, tmp, cli_cmd):
         return srv
     try:
         start("named", env={"SHEEPDOG_NAME": "from the environment", "SHEEPDOG_HOME_URL": "http://127.0.0.1:1/"}, args=["--name", "so-tay-vuon", "--home-url", "http://127.0.0.1:8792/?a=1&b=2"])
-        page = r.get("named-board-page", "/")[1]
+        page = r.get("named-board-page", "/", auth=False)[1]  # the same page with or without a token
         r.note("named-board-page-facts", under_90000_bytes=len(page) < 90000, **page_facts(page))  # the budget holds for a board with a name and a link, not only for the plain page
-        r.note("named-login-page-facts", **page_facts(r.get("named-login-page", "/", auth=False, hdr=html_)[1]))
-        r.note("named-login-wrong-facts", **page_facts(r.post("named-login-wrong", "/login", b"token=wrong", auth=False, hdr=dict(form, **html_))[1]))
-        r.get("named-token-query-signs-in", "/?token=" + TOKEN, auth=False)
-        r.post("named-login-signs-in", "/login", ("token=" + signed).encode(), auth=False, hdr=form)
-        r.get("named-cookie-ok", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=" + signed})
-        r.get("named-old-cookie-name-still-read", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=" + signed})  # for one release
-        r.get("named-old-cookie-name-wrong-value", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=wrong"})
-        r.get("named-cookie-of-another-board-is-not-read", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token_1=" + signed})
+        r.note("named-sign-in-view", view=sign_in_view(page))
+        r.get("named-token-query-gives-a-ticket", "/?token=" + TOKEN, auth=False)
+        r.get("named-cookie-signs-nobody-in", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=" + signed})  # and it is deleted
+        r.get("named-old-cookie-name-is-deleted-too", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=" + signed})
+        r.get("named-old-cookie-name-wrong-value-is-deleted-too", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=wrong"})
+        r.get("named-cookie-of-another-board-is-left-alone", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token_1=" + signed})
         start("escaped", args=["--name", "<b>\"x\" & 'y'</b>", "--home-url", 'http://127.0.0.1:8792/?a=1&b="2"'])
-        r.note("escaped-board-page-facts", **page_facts(r.get("escaped-board-page", "/")[1]))
-        r.note("escaped-login-page-facts", **page_facts(r.get("escaped-login-page", "/", auth=False, hdr=html_)[1]))
+        page = r.get("escaped-board-page", "/", auth=False)[1]
+        r.note("escaped-board-page-facts", **page_facts(page))
+        r.note("escaped-sign-in-view", view=sign_in_view(page))
         start("env", env={"SHEEPDOG_NAME": "from-env", "SHEEPDOG_HOME_URL": "https://farm.example.com/boards", "SHEEPDOG_COOKIE": "from.env"})
-        r.note("env-board-page-facts", **page_facts(r.get("env-board-page", "/")[1]))
-        r.get("env-token-query-sets-the-chosen-cookie", "/?token=" + TOKEN, auth=False)
-        r.get("env-chosen-cookie-ok", "/api/standup?off=0", auth=False, hdr={"Cookie": "from.env=" + signed})
-        r.get("env-default-cookie-name-is-not-read", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=" + signed})
-        r.get("env-old-cookie-name-still-read", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=" + signed})
+        r.note("env-board-page-facts", **page_facts(r.get("env-board-page", "/", auth=False)[1]))
+        r.get("env-chosen-cookie-name-is-deleted", "/api/standup?off=0", auth=False, hdr={"Cookie": "from.env=" + signed})
+        r.get("env-default-cookie-name-is-not-deleted", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=" + signed})
+        r.get("env-old-cookie-name-is-deleted", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=" + signed})
         start("flag", env={"SHEEPDOG_COOKIE": "from.env"}, args=["--cookie-name", "from-flag"])
-        r.get("flag-token-query-sets-the-cookie-of-the-flag", "/?token=" + TOKEN, auth=False)
-        r.get("flag-cookie-ok", "/api/standup?off=0", auth=False, hdr={"Cookie": "from-flag=" + signed})
-        r.get("flag-cookie-of-the-environment-is-not-read", "/api/standup?off=0", auth=False, hdr={"Cookie": "from.env=" + signed})
-        # two boards on one host, one browser: a cookie jar keys by host and ignores the port, so every cookie it holds goes to every board
+        r.get("flag-cookie-name-of-the-flag-is-deleted", "/api/standup?off=0", auth=False, hdr={"Cookie": "from-flag=" + signed})
+        r.get("flag-cookie-name-of-the-environment-is-left-alone", "/api/standup?off=0", auth=False, hdr={"Cookie": "from.env=" + signed})
+        # two boards on one host, one browser: no cookie to share, and a session of one board is nothing to the other
         t1, t2 = "board-one-token-0123456789", "board-two-token-9876543210"
-
-        def browse(label, servers, tokens, names=None):
-            jar = {}
-            for i, (srv, tok) in enumerate(zip(servers, tokens)):
-                r.srv = srv
-                r.get("%s-sign-in-%d" % (label, i + 1), "/?token=" + tok, auth=False)
-                name, _, rest = r.last.getheader("Set-Cookie").partition("=")
-                jar[name] = rest.split(";")[0]
-            r.note(label + "-cookies-in-the-jar", names=sorted(k.replace(str(servers[0].port), "<port 1>").replace(str(servers[1].port), "<port 2>") for k in jar))
-            for i, srv in enumerate(servers):
-                r.srv = srv
-                r.get("%s-board-%d-with-the-whole-jar" % (label, i + 1), "/api/standup?off=0", auth=False, hdr={"Cookie": "; ".join("%s=%s" % kv for kv in jar.items())})
-        browse("own-names", [start("one", token=t1), start("two", token=t2)], [t1, t2])
-        browse("shared-name", [start("old1", token=t1, args=["--cookie-name", "board_token"]), start("old2", token=t2, args=["--cookie-name", "board_token"])], [t1, t2])  # the later sign-in replaces the earlier
+        one, two = start("one", token=t1), start("two", token=t2)
+        sessions = {}
+        for label, srv, tok in (("one", one, t1), ("two", two, t2)):
+            r.srv = srv
+            r.get("board-%s-token-query" % label, "/?token=" + tok, auth=False)  # no Set-Cookie in the recording
+            sessions[label] = r.post("board-%s-session" % label, "/api/session", {"token": tok}, auth=False)[1]["session"]
+        for label, srv, sess, other in (("one", one, sessions["one"], sessions["two"]), ("two", two, sessions["two"], sessions["one"])):
+            r.srv = srv
+            r.get("board-%s-with-its-own-session" % label, "/api/standup?off=0", token=sess)
+            r.get("board-%s-with-the-session-of-the-other" % label, "/api/standup?off=0", token=other)
+            r.get("board-%s-with-the-token-of-the-other" % label, "/api/standup?off=0", token=t2 if label == "one" else t1)
+        r.srv = two
+        r.post("board-two-logout-with-the-session-of-one", "/api/logout", token=sessions["one"])
+        r.srv = one
+        r.get("board-one-session-after-that", "/api/standup?off=0", token=sessions["one"])
     finally:
         for srv in started:
             srv.stop()
@@ -637,7 +643,7 @@ def canonical_stage(cmd, tmp, cli_cmd):
     a flag beats the environment, and a bad URL ends `serve` before the database is created."""
     r = Rec(None, cli_cmd, tmp)
     started = []
-    form, html_ = {"Content-Type": "application/x-www-form-urlencoded"}, {"Accept": "text/html"}
+    html_ = {"Accept": "text/html"}
     signed = urllib.parse.quote(TOKEN)
 
     def start(name, **kw):
@@ -650,16 +656,17 @@ def canonical_stage(cmd, tmp, cli_cmd):
         start("flag", port=port, env={"SHEEPDOG_CANONICAL_URL": "http://localhost:1"}, args=["--canonical-url", "http://localhost:%d/ignored/path?x=1" % port])  # a flag beats the environment
         here, other = {"Host": "localhost:%d" % port}, {"Host": "127.0.0.1:%d" % port}
         r.get("canonical-host-board-page", "/", hdr=here)
-        r.get("canonical-host-token-query-signs-in", "/?token=" + TOKEN, auth=False, hdr=here)
+        r.get("canonical-host-token-query-gives-a-ticket", "/?token=" + TOKEN, auth=False, hdr=here)
         r.get("canonical-host-written-in-capitals", "/api/standup?off=0", hdr={"Host": "LOCALHOST:%d" % port})
         for label, host in (("other-host", other), ("no-port", {"Host": "localhost"}), ("other-name", {"Host": "evil.example:%d" % port})):
             r.get(label + "-front-page", "/", auth=False, hdr=host)
-            r.get(label + "-token-query-sets-no-cookie", "/?token=" + TOKEN + "&x=a%20b", auth=False, hdr=host)
+            r.get(label + "-token-query-is-sent-on-and-sets-no-cookie", "/?token=" + TOKEN + "&x=a%20b", auth=False, hdr=host)
         r.get("other-host-api-with-the-token-in-the-header", "/api/state?since=3", hdr=other)
         r.get("other-host-sign-in-page", "/", auth=False, hdr=dict(other, **html_))
         r.get("other-host-brand-image", "/brand/icon-64.png", auth=False, hdr=other)
         r.h("other-host-head", "HEAD", "/?token=" + TOKEN, auth=False, hdr=other)
-        r.post("other-host-login-form", "/login", ("token=" + signed).encode(), auth=False, hdr=dict(form, **other))
+        r.post("other-host-session", "/api/session", {"token": TOKEN}, auth=False, hdr=other)
+        r.get("other-host-old-cookie-is-deleted-by-the-redirect", "/", auth=False, hdr=dict(other, Cookie=r.cookie + "=" + signed + "; board_token=x"))  # the deletion rides the redirect
         r.post("other-host-task", "/api/task", {"key": "X1", "title": "never stored"}, hdr=other)
         r.post("other-host-hook", "/api/hook", {}, hdr=other)
         r.get("canonical-host-nothing-was-stored", "/api/state", hdr=here)
@@ -856,13 +863,12 @@ def sessions_stage(cmd, tmp, cli_cmd):
 
 
 def signin_stage(cmd, tmp, cli_cmd):
-    """a board a farm runs (it has a home URL) is opened from the farm map: its sign-in page says so in plain words and links to the map, with no token form and no jargon, and its header has a
-    Sign out link next to All boards (when it asks for a token). GET /signout needs no token, clears this board's sign-in cookie and the old name (which still signs in) and goes to the front
-    page. A board with no home URL keeps the token form and has no link."""
+    """what a browser is given before it has a session: the board page, the same for everyone, with a sign-in view. A board a farm runs (it has a home URL) is opened from the farm map: the
+    view says so in plain words and links to the map, with no token form and no jargon, and the header has Sign out next to All boards (when the board asks for a token). A board with no
+    home URL keeps a token form (the page posts it by script) and has Sign out alone. GET /signout is an old link: the front page, no cookie. A cookie signs nobody in and what the
+    boards before D30 set is deleted when a browser still brings it: this board's cookie name and board_token."""
     r = Rec(None, cli_cmd, tmp)
     started = []
-    form, html_ = {"Content-Type": "application/x-www-form-urlencoded"}, {"Accept": "text/html"}
-    signed = urllib.parse.quote(TOKEN)
 
     def start(name, **kw):
         srv = Server(cmd, os.path.join(tmp, "signin-%s.db" % name), **kw)
@@ -871,35 +877,40 @@ def signin_stage(cmd, tmp, cli_cmd):
         return srv
 
     def says(page):
-        """what a person reads on the sign-in page, and whether it has a form or jargon"""
-        text = page.decode()
-        link, lead = re.search(r'<a class=btn href="([^"]*)"', text), re.search(r"<p class=lead>(.*?)</p>", text)
-        return {"title": re.search(r"<title>(.*?)</title>", text).group(1), "says": lead and lead.group(1), "link": link and link.group(1),
-                "token_form": "<input" in text and "name=token" in text, "jargon": [w for w in ("SHEEPDOG_TOKEN", "token", "Token", ".token") if w in text]}
+        """what a person reads in the sign-in view, and whether it has a form or jargon"""
+        view = sign_in_view(page)
+        link, lead = re.search(r'<a class="bt p" href="([^"]*)"', view), re.search(r"<p class=lead>(.*?)</p>", view)
+        label, hint, button = re.search(r"<label class=fl>(.*?)<input", view), re.search(r"<p class=sm>(The token.*?)</p>", view), re.search(r'<button class="bt p">(.*?)</button>', view)
+        return {"title": re.search(r"<title>(.*?)</title>", page.decode()).group(1), "heading": re.search(r"<h1>(.*?)</h1>", view).group(1), "says": lead and lead.group(1), "link": link and link.group(1),
+                "token_form": "<input" in view and "id=tk" in view, "label": label and label.group(1), "hint": hint and hint.group(1), "button": button and button.group(1),
+                "jargon": [w for w in ("SHEEPDOG_TOKEN", "token", "Token", ".token") if w in view]}
 
     def header(page):
         return re.search(r'<div class="col2"><span>.*?</span>(.*?)</div></div>\n<nav', page.decode()).group(1)  # what sits under the name: nothing, or the links
     try:
         start("farm", args=["--name", "so-tay-vuon", "--home-url", "http://127.0.0.1:8792/?a=1&b=2"])
-        r.note("farm-sign-in-page-says", **says(r.get("farm-sign-in-page", "/", auth=False, hdr=html_)[1]))
-        r.note("farm-wrong-token-page-says", **says(r.post("farm-wrong-token-form-post", "/login", b"token=wrong", auth=False, hdr=dict(form, **html_))[1]))
-        r.post("farm-right-token-form-post-signs-in", "/login", ("token=" + signed).encode(), auth=False, hdr=form)
-        r.note("farm-board-header", header=header(r.get("farm-board-page", "/")[1]))
-        r.get("farm-signout-without-a-cookie", "/signout", auth=False)
-        r.get("farm-signout-with-the-cookie", "/signout", auth=False, hdr={"Cookie": r.cookie + "=" + signed})
+        page = r.get("farm-board-page", "/", auth=False, hdr={"Accept": "text/html"})[1]  # no token, no session: the page is the same
+        r.note("farm-sign-in-view-says", **says(page))
+        r.note("farm-board-header", header=header(page))
+        r.get("farm-signout-is-an-old-link", "/signout", auth=False)
         r.get("farm-signout-with-a-query", "/signout?x=1", auth=False)
         r.post("farm-signout-is-not-a-post", "/signout", {})
         r.post("farm-signout-is-not-a-post-without-a-token", "/signout", {}, auth=False)
-        r.get("farm-cookie-after-signout-is-empty", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "="})
         start("alone", args=["--name", "alpha"])
-        r.note("alone-sign-in-page-says", **says(r.get("alone-sign-in-page", "/", auth=False, hdr=html_)[1]))
-        r.note("alone-board-header", header=header(r.get("alone-board-page", "/")[1]))
+        page = r.get("alone-board-page", "/", auth=False)[1]
+        r.note("alone-sign-in-view-says", **says(page))
+        r.note("alone-board-header", header=header(page))
         start("noauth", no_auth=True, args=["--name", "gamma", "--home-url", "http://127.0.0.1:8792/"])
         r.note("no-token-board-header", header=header(r.get("no-token-board-page", "/", auth=False)[1]))
+        start("plain-noauth", no_auth=True)
+        r.note("no-token-no-home-board-header", header=header(r.get("no-token-no-home-board-page", "/", auth=False)[1]))
         start("oldname", args=["--cookie-name", "board_token", "--home-url", "http://127.0.0.1:8792/"])
-        r.get("old-cookie-name-signout-clears-it-once", "/signout", auth=False)
+        r.get("old-cookie-name-is-deleted-once", "/", auth=False, hdr={"Cookie": "board_token=x"})
         start("chosen", args=["--cookie-name", "farm.one-1", "--home-url", "http://127.0.0.1:8792/"])
-        r.get("chosen-cookie-name-signout-clears-both", "/signout", auth=False)
+        r.get("chosen-cookie-name-and-board-token-are-both-deleted", "/", auth=False, hdr={"Cookie": "farm.one-1=x; board_token=y; other=1"})
+        r.get("chosen-cookie-name-is-deleted-on-an-api-answer", "/api/state", auth=False, hdr={"Cookie": "farm.one-1=x"})
+        r.get("chosen-cookie-name-is-deleted-on-an-error-too", "/nope", auth=False, hdr={"Cookie": "board_token=y"})
+        r.get("a-cookie-of-another-name-is-left-alone", "/", auth=False, hdr={"Cookie": "other=1; board_token_1=x"})
     finally:
         for srv in started:
             srv.stop()

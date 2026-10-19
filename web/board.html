@@ -58,8 +58,9 @@ button.bg,a.bg,.md label{cursor:pointer}a.bg:hover,button.bg:not(:disabled):hove
 .hb .bt[aria-pressed=true],.hp [aria-pressed=true]{background:var(--sel);border-color:var(--br);color:var(--br)}
 #hp{padding:0;justify-content:center;font-weight:600}.hb .bt,.hb .ib{height:36px}#hp,.hb .ib{width:36px}#sbtn,#s-needs.e .g,.cmp .nx,.cmp .tl,#rv-reply:empty,.rvs:empty,#tabs{display:none}
 #bn{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px var(--pg);font-size:14px;color:var(--tx);background:var(--wnbg);border-top:1px solid var(--wnbd)}
-#bn.bad{background:var(--dnbg);border-top-color:var(--dnbd)}
 #bn span{flex:1;min-width:200px}#bn button{height:28px;padding:0 12px;border:1px solid var(--bdb);border-radius:6px;background:transparent;color:inherit;font-size:12px;font-weight:500}
+body.si>:not(#si){display:none}#si{display:none;max-width:380px;margin:12vh auto 0;padding:24px;gap:16px;flex-direction:column;align-items:flex-start}body.si>#si{display:flex}
+#si img{border-radius:12px;box-shadow:0 0 0 1px var(--bd)}#si h1{margin:0;font-size:20px;line-height:24px;overflow-wrap:anywhere}#si p{margin:0}#si .lead{font-size:16px;line-height:24px;font-weight:600;text-wrap:balance}#si form,#si .bt{align-self:stretch}#si .bt{height:44px;justify-content:center}#se{color:var(--dnt)}
 .page{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--sw);gap:16px;padding:20px var(--pg);align-items:start;max-width:1680px;margin:0 auto;width:100%}
 #sbt{position:absolute;z-index:5;top:24px;right:calc(var(--pg) + var(--sw) - 32px);padding:0;background:var(--bg)}
 body.sbc #sbt svg{transform:rotate(180deg)}
@@ -220,7 +221,7 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 <div class=lv role=status aria-live=polite title="Refreshes every 3 s"><i class="g g-ring c-warn" id=dot></i><span id=upd>connecting</span><button class=bt id=rt hidden>Retry</button></div>
 <div class=hb><button class=ib id=sbtn aria-label=Search><i data-i=search></i></button><button class=bt id=al hidden aria-pressed=false><i data-i=bell></i><span></span></button><button class=ib id=thm></button><button class=bt id=hp aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button></div>
 </div>
-<div id=bn role=alert hidden><i data-i=warn></i><span id=bt></span><button id=ba></button></div>
+<div id=bn role=alert hidden><i data-i=warn></i><span id=bt></span><button id=ba>Retry now</button></div>
 </header>
 <div class=page>
 <button id=sbt class=ib aria-expanded=true aria-controls=rail aria-label="Collapse sidebar" title="Collapse sidebar (])"><i data-i=chr data-z=14></i></button>
@@ -276,6 +277,7 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 </div></div>
 <div id=dbd hidden></div><div id=dlg role=dialog aria-modal=true aria-labelledby=d-title hidden></div>
 <div id=ts aria-live=polite></div>
+<div id=si class=sc><img src=/brand/icon-64.png width=48 height=48 alt=""><h1>{{BOARD}}</h1><p class=sm>Your agents roam. Sheepdog brings them home.</p>{{SIGNIN}}</div>
 <script>
 const oe=m=>{document.body.dataset.err=(document.body.dataset.err||'')+m+';'};onerror=(m)=>oe(m);onunhandledrejection=e=>oe(e.reason);
 const T=document.title;
@@ -290,10 +292,9 @@ warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/>',che
 archive:'<rect x="3.5" y="4" width="17" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5"/><path d="M10 12.5h4"/>',chev:'<path d="M6 9l6 6 6-6"/>',chr:'<path d="M9 6l6 6-6 6"/>',chl:'<path d="M15 6l-6 6 6 6"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',sys:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'};
 const ic=(n,z)=>'<svg class="ic" width="'+(z||16)+'" height="'+(z||16)+'" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>';
 let F={};
-let cur=0,tasks={},agents={},events=[],sel=null,pev=[],timer=null,lastOk=0,ok=true,auth=false,filter=null,feedMode='all',feedTask='',allK=false,hist='today',earlier=false,
+let cur=0,tasks={},agents={},events=[],sel=null,pev=[],timer=null,lastOk=0,ok=true,filter=null,feedMode='all',feedTask='',allK=false,hist='today',earlier=false,
   dens=null,tlAll=false,prevNeed=null,prevFail=null,first=true,opener='',dr=null,fresh={},maxId=0,qv='',qf=false,qi=0,qres=[],saving=false,toasts=[],tid=0,dopen=false,dback='',cache={},
-  dec=new Set(),xid=null,fback='',ex={},rt='ov',sbc=false,pr={open:0},queue=[],ptab='rv',pushed=false,ck0=[],curCk='',pf='',
-  deep=(()=>{try{return decodeURIComponent(location.hash.slice(1))}catch(e){return''}})();
+  dec=new Set(),xid=null,fback='',ex={},rt='ov',sbc=false,pr={open:0},queue=[],ptab='rv',pushed=false,ck0=[],curCk='',pf='',out=false,tk=0,deep='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
@@ -314,8 +315,9 @@ const safeUrl=u=>/^https?:\/\//.test(u||'')?u:'';
 const act=t=>t.last_event_at||t.updated_at||0,wt=t=>t.brief_at||t.updated_at||t.created_at||0,wl=t=>t.waiting&&t.waiting!=='none'&&t.status!=='done'?{qc:'QC',po:'PO'}[t.waiting]||t.waiting:'';
 const urls=t=>{const u=safeUrl(t.mr_url)?[t.mr_url]:[];for(const x of((t.next||'').match(/https?:\/\/[^\s<>"')\]]+/g)||[]).map(x=>x.replace(/[,.;:]+$/,'')))if(!u.includes(x))u.push(x);return u};
 const lab=u=>{const m=u.match(/merge_requests\/(\d+)/);if(m)return'!'+m[1];const s=u.replace(/^https?:\/\//,'');if(s.length<=30)return s;const p=s.split('/');return p[0]+'/…/'+p[p.length-1]};
-const lc=u=>'<a class="bg" href="'+esc(u)+'" target="_blank" rel="noopener" title="'+esc(u)+'">'+esc(lab(u))+ic('ext',12)+'</a>';
-const mrc=u=>'<a class="bg" href="'+esc(u)+'" target="_blank" rel="noopener" title="Merge request '+esc(lab(u))+'">'+ic('mr',12)+esc(lab(u))+'</a>';
+const RL=' target="_blank" rel="noopener noreferrer"';
+const lc=u=>'<a class="bg" href="'+esc(u)+'"'+RL+' title="'+esc(u)+'">'+esc(lab(u))+ic('ext',12)+'</a>';
+const mrc=u=>'<a class="bg" href="'+esc(u)+'"'+RL+' title="Merge request '+esc(lab(u))+'">'+ic('mr',12)+esc(lab(u))+'</a>';
 const gl=k=>'<i class="g g-'+ST[k][1]+' s-'+k+'"></i>';
 const G=(shape,c)=>'<i class="g g-'+shape+' '+c+'"></i>';
 const pill=k=>'<span class="bg st s-'+k+'">'+gl(k)+ST[k][0]+'</span>';
@@ -325,7 +327,7 @@ const tm0=(p,s)=>'<span class="el" data-p="'+p+'" data-s="'+s+'" data-e="" data-
 const dj=e=>{try{return JSON.parse(e.data||'{}')}catch(x){return{}}};
 // markdown: all text escaped, http(s) links only (web/README.md)
 const lo=u=>{try{const x=new URL(u);return x.origin===location.origin||/^(127\.0\.0\.1|\[::1\]|localhost)$/.test(x.hostname)}catch(e){}};
-const il=(s,f)=>s.replace(/([^]*?)(?:\*\*([^*]+)\*\*|(!)?\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])|$)/g,(m,g,w,i,t,u,b)=>{if(w)return esc(g)+'<b>'+il(w,f)+'</b>';if(f||!(u=u||b))return esc(m);const x=esc(u),k=i&&lo(u);return esc(g)+'<a href="'+x+'" target="_blank" rel="noopener"'+(k&&!t?' aria-label="Open image"':'')+'>'+(k?'<img src="'+x+'" alt="'+esc(t)+'" loading="lazy" referrerpolicy="no-referrer">':t?il(t,1):x)+'</a>'});
+const il=(s,f)=>s.replace(/([^]*?)(?:\*\*([^*]+)\*\*|(!)?\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])|$)/g,(m,g,w,i,t,u,b)=>{if(w)return esc(g)+'<b>'+il(w,f)+'</b>';if(f||!(u=u||b))return esc(m);const x=esc(u),k=i&&lo(u);return esc(g)+'<a href="'+x+'"'+RL+(k&&!t?' aria-label="Open image"':'')+'>'+(k?'<img src="'+x+'" alt="'+esc(t)+'" loading="lazy" referrerpolicy="no-referrer">':t?il(t,1):x)+'</a>'});
 const mil=s=>s.split(/(`[^`\n]+`)/).map((p,n)=>n%2?'<code class="ci">'+esc(p.slice(1,-1))+'</code>':il(p)).join('');
 function md(src,ck){const L=String(src||'').replace(/\r/g,'').split('\n'),o=[],LI=/^\s*(?:[-*]|\d+\.)\s+(.*)$/,TB=/^\s*\|.*\|\s*$/;let i=0,m,n=0,cn=0;
   while(i<L.length){const l=L[i];
@@ -359,31 +361,51 @@ function norm(e){let s=e.summary||'',x='';if(e.kind==='PostToolUseFailure'){cons
   return{id:e.id,ts:e.ts,k:kd(e),raw:e.kind,s,x,task:e.task_key}}
 function evr(e,pn){return'<div class="'+(pn?'tr':'fr'+(fresh[e.id]&&Date.now()-fresh[e.id]<2500?' fresh':''))+'"><span class="tm">'+hm(e.ts)+'</span><span class="kb k-'+e.k.replace(' ','-')+'" title="'+esc(e.raw||e.k)+'">'+e.k+'</span><span class="fs"><span>'+
   (!pn&&e.task?'<button class="kl" id="fk-'+e.id+'" data-k="'+esc(e.task)+'">'+esc(e.task)+'</button>':'')+esc(e.s)+'</span>'+(e.x?'<span class="ee">'+esc(e.x)+'</span>':'')+'</span></div>'}
-async function api(p,body){
-  const r=await fetch(p,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
-  if(!r.ok){let m=r.status;try{m=(await r.json()).error||m}catch(e){}const x=new Error(m);x.status=r.status;throw x}
+const SK='sheepdog_session',uq=s=>{try{return decodeURIComponent(s)}catch(e){return''}};let mem='';
+const sess=()=>{try{return localStorage.getItem(SK)||mem}catch(e){return mem}};
+const setSess=v=>{mem=v;try{v?localStorage.setItem(SK,v):localStorage.removeItem(SK)}catch(e){}};
+const frag=()=>{const m=location.hash.slice(1).match(/^(ticket|token)=([^&]*)(?:&task=(.*))?$/);deep=uq(m?m[3]||'':location.hash.slice(1));
+  if(m){history.replaceState(null,'','/'+(deep?'#'+encodeURIComponent(deep):''));return{[m[1]]:uq(m[2])}}};
+tk=frag();
+const gate=on=>{out=on;document.body.classList.toggle('si',on);if(on){const f=$('tk');if(f)f.focus()}else loop()};
+const err=x=>{const e=$('se');if(e)e.textContent='Sign-in failed: '+x.message};
+async function api(p,body,again){
+  const s=sess(),h=body?{'Content-Type':'application/json'}:{};if(s)h.Authorization='Bearer '+s;
+  const r=await fetch(p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,credentials:'omit'});
+  if(!r.ok){let m=r.status;try{m=(await r.json()).error||m}catch(e){}const x=new Error(m);x.status=r.status;
+    if(r.status===401){if(s&&s!==sess()&&!again)return api(p,body,1);setSess('');gate(true)}throw x}
   return r.json();
 }
+async function exch(b){
+  const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'omit'}),j=await r.json().catch(()=>({}));
+  if(!r.ok){const x=new Error(j.error||r.status);throw x}
+  const o=sess();setSess(j.session);if(o)fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+o},body:'{}',credentials:'omit'}).catch(()=>{})
+}
+const pend=tk?exch(tk).catch(err):0;
+onhashchange=()=>{const b=frag();if(b)exch(b).then(()=>gate(false),err)};
+if(!tk&&!sess()&&$('so'))gate(true); // a board that asks for a token (it has Sign out) has nothing to show without a session or a ticket
+document.addEventListener('submit',e=>{e.preventDefault();const v=$('tk').value.trim();if(!v)return;$('se').textContent='';exch({token:v}).then(()=>{$('tk').value='';gate(false)},err)});
+const so=$('so');if(so)so.onclick=async e=>{e.preventDefault();try{await api('/api/logout',{})}catch(x){}setSess('');location.reload()};
 async function poll(){
   try{
+    await pend;
     const d=await api('/api/state?since='+cur);
     for(const t of d.tasks){if(t.archived){delete tasks[t.key];if(sel===t.key)closePanel()}else tasks[t.key]=t}
     for(const a of d.agents)agents[a.id]=a;
     if(d.events.length){const m={},pm=maxId;for(const e of events.concat(d.events)){m[e.id]=e;if(!first&&e.id>pm)fresh[e.id]=Date.now();maxId=Math.max(maxId,e.id)}events=Object.values(m).sort((a,b)=>b.id-a.id).slice(0,100)}
-    const changed=d.cursor!==cur;cur=d.cursor;lastOk=now();ok=true;auth=false;live();
+    const changed=d.cursor!==cur;cur=d.cursor;lastOk=now();ok=true;live();
     if(changed||first){const f0=first;first=false;render();if(f0&&deep&&tasks[deep])openPanel(deep,[],'',1);if(sel)await loadPanel()}
     tick();
-  }catch(e){ok=false;auth=e.status===401;live()}
+  }catch(e){ok=false;live()}
 }
 function live(){
   $('upd').textContent=ok?'Live · '+hms(lastOk):lastOk?'Offline · retrying':'connecting';
-  $('dot').className='g c-'+(ok?'ok g-dot':'warn g-ring');$('rt').hidden=ok||auth;
-  const b=$('bn');b.hidden=ok;if(!ok){b.className=auth?'bad':'warn';
-    $('bt').textContent=auth?'Your session expired. Sign in again to keep updating.':'Board offline. '+(lastOk?'Showing data from '+hms(lastOk)+'. ':'')+'Retrying every 3 s.';$('ba').textContent=auth?'Sign in again':'Retry now'}
+  $('dot').className='g c-'+(ok?'ok g-dot':'warn g-ring');$('rt').hidden=ok;
+  const b=$('bn');b.hidden=ok;if(!ok)$('bt').textContent='Board offline. '+(lastOk?'Showing data from '+hms(lastOk)+'. ':'')+'Retrying every 3 s.'
 }
-function loop(){clearTimeout(timer);if(document.hidden)return;poll().finally(()=>{clearTimeout(timer);if(!document.hidden)timer=setTimeout(loop,3000)})}
+function loop(){clearTimeout(timer);if(document.hidden||out)return;poll().finally(()=>{clearTimeout(timer);if(!document.hidden&&!out)timer=setTimeout(loop,3000)})}
 document.addEventListener('visibilitychange',loop);
-$('rt').onclick=loop;$('ba').onclick=()=>auth?location.reload():loop();
+$('rt').onclick=loop;$('ba').onclick=loop;
 function arow(a,w){const s=ast(a),k=a.task_key||'',e=a.ended_at||a.last_event_at||now();let mark,el,cl='ag',sub=[a.model,a.type].filter(Boolean).join(' · ');
   if(s==='running'){mark=G('dot','c-info p');el=tm('',a.started_at,0,1)}
   else if(s==='stale'){mark=G('ring','c-warn');el=tm('idle ',a.last_event_at||a.started_at,0,1);sub+=' · stale';cl+=' stale'}
@@ -527,7 +549,7 @@ async function standup(){
   try{const t=(await api('/api/standup?off='+-new Date().getTimezoneOffset()*60)).text,a=$('sut');if(a){a.value=t;a.dataset.l=1}}catch(x){const a=$('sut');if(a)a.value='Could not load the standup: '+x.message}
 }
 function help(){openDlg({title:'Keyboard shortcuts',cancel:'Close',w:420,html:'<div class="kg">'+[[['/'],'Search tasks'],[['j','k'],'Next / previous card (or ↓ ↑ on a card)'],[['h','l'],'Previous / next column (or ← →)'],[['Enter'],'Open the focused item'],[['Esc'],'Close the review, reply box or search'],[['n'],'Jump to Needs you'],[['1-5'],'In a review: choose option'],[['R'],'In a review: reply (Ctrl+Enter sends)'],[['J','K'],'Next / previous review'],[['←','→'],'Switch sidebar tab'],[[']'],'Toggle the sidebar'],[['?'],'Show this list']]
-  .map(([k,l])=>'<span>'+k.map(x=>'<kbd>'+x+'</kbd>').join('')+'</span><span>'+l+'</span>').join('')+'</div><p><a href="/architecture" target="_blank" rel="noopener">How sheepdog works</a></p>'})}
+  .map(([k,l])=>'<span>'+k.map(x=>'<kbd>'+x+'</kbd>').join('')+'</span><span>'+l+'</span>').join('')+'</div><p><a href="/architecture"'+RL+'>How sheepdog works</a></p>'})}
 function sres(){const q=qv.trim().toLowerCase().replace(/^task\s*/,'');
   qres=q?Object.values(tasks).filter(t=>(t.key+' '+t.title+' '+t.branch+' '+t.project+' '+t.next).toLowerCase().includes(q)).sort((a,b)=>(a.key.toLowerCase()==='t'+q?0:1)-(b.key.toLowerCase()==='t'+q?0:1)||act(b)-act(a)).slice(0,8):[];
   qi=Math.min(qi,Math.max(0,qres.length-1));const r=$('res');r.hidden=!(qf&&qv.trim());
@@ -651,7 +673,7 @@ function paint(){const k=sel,t=tasks[k];if(!t)return;
   put('pm','<span>Next</span><div><span>'+(t.next?esc(t.next):'No next step set')+'</span>'+(u.length?'<div class="cc">'+u.map(lc).join('')+'</div>':'')+'</div>'+
     '<span>Waiting on</span><span>'+(t.waiting?WT[t.waiting]:'Unset (by status)')+'</span><span>Project</span><span>'+v(esc(t.project))+'</span><span>Branch</span><span class="mo">'+v(esc(t.branch))+'</span>'+
     '<span>Worktree</span><span class="mo">'+v(esc(t.worktree))+'</span>'+
-    '<span>Merge req.</span><span>'+(m?'<a class="mo" style="font-weight:600" href="'+esc(m)+'" target="_blank" rel="noopener">'+esc(lab(m))+'</a>':'<span class="mu">None yet</span>')+'</span>'+
+    '<span>Merge req.</span><span>'+(m?'<a class="mo" style="font-weight:600" href="'+esc(m)+'"'+RL+'>'+esc(lab(m))+'</a>':'<span class="mu">None yet</span>')+'</span>'+
     '<span>Started</span><span style="font-variant-numeric:tabular-nums">'+(t.created_at?dayLab(t.created_at)+' '+hm(t.created_at):'-')+'</span>'+
     '<span>Total</span><span style="font-variant-numeric:tabular-nums">'+(t.created_at?(t.end_at?'took '+dur(t.end_at-t.created_at):tm('running ',t.created_at)):'-')+'</span>');
   const as=Object.values(agents).filter(a=>a.task_key===k).sort((a,b)=>b.started_at-a.started_at),c={};for(const a of as){const s=ast(a);c[s]=(c[s]||0)+1}

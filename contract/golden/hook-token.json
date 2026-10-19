@@ -414,33 +414,37 @@
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
-   "request": "GET /architecture",
+   "request": "GET /api/hook",
    "status": 401,
-   "step": "009-architecture-with-hook-token-401"
+   "step": "009-get-on-the-hook-route-with-hook-token-401"
   },
   {
    "body": {
-    "error": "unauthorized"
+    "bytes": 89312,
+    "sha256": "98aa94d52a3587807b03fb98b0b10c7b7f2f6bb739a79a6f4110678d0b82b5df"
    },
-   "content_type": "application/json; charset=utf-8",
-   "headers": {
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
-   },
-   "request": "GET /api/hook",
-   "status": 401,
-   "step": "010-get-on-the-hook-route-with-hook-token-401"
-  },
-  {
-   "body": "unauthorized: open /?token=<SHEEPDOG_TOKEN> once",
-   "content_type": "text/plain; charset=utf-8",
+   "content_type": "text/html; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /",
-   "status": 401,
-   "step": "011-board-page-with-hook-token-401"
+   "status": 200,
+   "step": "010-board-page-with-hook-token"
+  },
+  {
+   "body": {
+    "bytes": 16082,
+    "sha256": "1167d49b8731a65299a6afbcaed36d3ff1651d2fa050b04d0870889ccd7daf11"
+   },
+   "content_type": "text/html; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /architecture",
+   "status": 200,
+   "step": "011-architecture-with-hook-token"
   },
   {
    "body": {
@@ -521,29 +525,29 @@
    "step": "017-archive-with-hook-token-401"
   },
   {
-   "body": "unauthorized: open /?token=<SHEEPDOG_TOKEN> once",
+   "body": "",
    "content_type": "text/plain; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Location": "/",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /?token=contract-hook-token-9876543210",
-   "status": 401,
+   "status": 302,
    "step": "018-token-query-with-hook-token-does-not-sign-in"
   },
   {
    "body": {
-    "bytes": 3305,
-    "sha256": "39565c4bfa98d1a03908dffd45c1a0b739cf60b3632859acddf426dd516a6a73"
+    "error": "wrong token"
    },
-   "content_type": "text/html; charset=utf-8",
+   "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
-   "request": "POST /login",
+   "request": "POST /api/session",
    "status": 401,
-   "step": "019-login-with-hook-token-does-not-sign-in"
+   "step": "019-session-with-hook-token-does-not-sign-in"
   },
   {
    "body": {
@@ -552,6 +556,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Set-Cookie": "board_token_<port>=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -565,6 +570,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -996,6 +1002,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Set-Cookie": "board_token_<port>=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
@@ -1009,6 +1016,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",

@@ -159,8 +159,8 @@
   },
   {
    "body": {
-    "bytes": 86814,
-    "sha256": "67a18a934d3a26a1ea799687dd5203c47b05a72e7e4269383316bfddb2404c16"
+    "bytes": 89257,
+    "sha256": "aa58cde75aca8e5a6678411f84321a0c1bb580bc5f10c4220a61f929621e2b16"
    },
    "content_type": "text/html; charset=utf-8",
    "headers": {
@@ -173,8 +173,8 @@
   },
   {
    "body": {
-    "bytes": 86814,
-    "sha256": "67a18a934d3a26a1ea799687dd5203c47b05a72e7e4269383316bfddb2404c16"
+    "bytes": 89257,
+    "sha256": "aa58cde75aca8e5a6678411f84321a0c1bb580bc5f10c4220a61f929621e2b16"
    },
    "content_type": "text/html; charset=utf-8",
    "headers": {
@@ -187,17 +187,16 @@
   },
   {
    "body": {
-    "bytes": 3305,
-    "sha256": "39565c4bfa98d1a03908dffd45c1a0b739cf60b3632859acddf426dd516a6a73"
+    "error": "not found"
    },
-   "content_type": "text/html; charset=utf-8",
+   "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /login",
-   "status": 401,
-   "step": "004-login-when-no-auth"
+   "status": 404,
+   "step": "004-login-is-gone-when-no-auth"
   },
   {
    "body": {

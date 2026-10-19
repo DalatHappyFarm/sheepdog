@@ -9,10 +9,10 @@ A safety net for porting the server: one scripted scenario, run against any impl
 | `bench.py` | the load benchmark |
 | `harness.py` | starts and stops a server process, shared by the other scripts |
 | `pages.py` | writes the four HTML pages a server sends, to a folder |
-| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json`, `boards.json`, `routes.json`, `canonical.json`, `signin.json` |
+| `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json`, `boards.json`, `routes.json`, `canonical.json`, `signin.json`, `sessions.json` |
 | `rewrite-cases.json` | inputs and answers of the path and name rewrite, checked by both the Go and the Python tests |
-| `board-cases.json` | board names, home URLs, cookie names and canonical URLs that are accepted (with what is kept after trimming) and refused, checked by both the Go and the Python tests (the URL cases are what both `IsHTTPURL` and `is_http_url` must agree on) |
-| `baseline-pages/` | the four pages as the Python server sends them (first recorded before `web/` existed; refresh with `python3 contract/pages.py contract/baseline-pages` when a page changes on purpose) |
+| `board-cases.json` | board names, home URLs, cookie names, canonical URLs and session idle times that are accepted (with what is kept after trimming) and refused, checked by both the Go and the Python tests (the URL cases are what both `IsHTTPURL` and `is_http_url` must agree on) |
+| `baseline-pages/` | the two pages as the Python server sends them, the board page (of a plain board that asks for a token) and the architecture page (first recorded, with two sign-in pages that are gone, before `web/` existed; refresh with `python3 contract/pages.py contract/baseline-pages` when a page changes on purpose) |
 | `bench-python.txt` | benchmark numbers for the Python server |
 
 ## Running
@@ -24,10 +24,10 @@ python3 contract/run.py --server "bin/sheepdog serve" --cli bin/sheepdog   # the
 python3 contract/bench.py --server "bin/sheepdog serve"                  # numbers: bench-python.txt and bench-go.txt
 ```
 
-The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them (it blanks `SHEEPDOG_HOOK_TOKEN`, `SHEEPDOG_NAME`, `SHEEPDOG_HOME_URL`, `SHEEPDOG_COOKIE` and `SHEEPDOG_CANONICAL_URL`, so a setting of yours is never the contract's).
+The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them (it blanks `SHEEPDOG_HOOK_TOKEN`, `SHEEPDOG_NAME`, `SHEEPDOG_HOME_URL`, `SHEEPDOG_COOKIE`, `SHEEPDOG_CANONICAL_URL` and `SHEEPDOG_SESSION_IDLE`, so a setting of yours is never the contract's).
 Wait for readiness is a TCP connect.
 The CLI (`task`, `agent`, `hook`, `brief`, `wait`, `done`, `archive`) is always a client of the server under test; `--cli` picks it, default `python3 sheepdog.py`.
-The runner runs ten stages, each with its own databases in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`), one with a hook-only token (`hook-token.json`), several boards side by side (`boards.json`), four boards that `sheepdog hook` picks between by folder (`routes.json`) boards that answer at their canonical host only (`canonical.json`) and the sign-in page and Sign out link of a board a farm runs (`signin.json`).
+The runner runs eleven stages, each with its own databases in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`), one with a hook-only token (`hook-token.json`), several boards side by side (`boards.json`), four boards that `sheepdog hook` picks between by folder (`routes.json`) boards that answer at their canonical host only (`canonical.json`), the sign-in view and Sign out link of a board a farm runs and the old cookies a board deletes (`signin.json`) and the tickets and sessions a browser signs in with (`sessions.json`).
 Nothing touches port 8787 or the live database.
 
 ## What is recorded
@@ -56,18 +56,20 @@ Nothing else is changed.
    Status and shape still compare.
    Every other error text is the server's own and compares exactly.
 5. Temp paths: the temp folder in CLI arguments is written `<tmp>`.
-6. Cookie names: a server names its sign-in cookie after its port, which differs on every run, so `board_token_<port>` is written `board_token_<port>` in the recorded `Set-Cookie` (the runner sends the real name).
+6. Cookie names: a server names the old sign-in cookie it deletes after its port, which differs on every run, so `board_token_<port>` is written `board_token_<port>` in the recorded `Set-Cookie` (the runner sends the real name). No server sets a cookie any more; every `Set-Cookie` in a recording is a deletion.
 7. Ports: the port of the server under test, in a `Location` header or in the answer of a 421, is written `<port>` (a canonical URL names the port the board listens on, which differs on every run).
+8. Tickets and sessions: a ticket or a session is 64 random hex characters, so the value under the keys `ticket` and `session` is written `"<64 hex>"` (when it has that shape; anything else stays as it is, so a wrong shape fails), `#ticket=` and 64 hex characters in a `Location` header is written `#ticket=<64 hex>`, a stored session hash (`hash` in the database dump) is written `"<hash>"`, and `last_used` is a timestamp like the others (rule 1).
 
 The fixture is built relative to the build moment (the server judges stale agents and the 24 hour failure window against the real clock), through a patched clock, so the shape is the same on every run and only the timestamps differ, which rule 1 hides.
 The standup steps use `?off=0` or the server's default zone with `TZ=UTC`, and the fixture's "last working day" task is dated with the same rule the server uses, so the answers do not depend on the weekday.
+The tasks that are done at creation (and F7, done a moment ago) are dated four hours before the build, or just after midnight UTC when that is earlier, so they stay on today's date in the first hours of a day too (the standup files a task under the day it finished).
 The runner aborts if the UTC date changes while it runs.
 
 ## Scenario coverage
 
 Every route of the `ROUTES` table (the `/architecture` page lists the same), plus the CLI, the auth cases and the error cases:
 
-- Pages and auth: board page, sign-in page (with and without `Accept: text/html`), no token, bad token, lowercase `bearer`, `/?token=` sign-in (302 and cookie), wrong `?token=`, valid and invalid cookie (the cookie of this board, the old name `board_token`, another board's name), POST without token, `/login` (wrong, JSON body, right, throttled after five failures, right token while throttled), `/architecture` with and without token.
+- Pages and auth: the board page (with a token, with none, with a wrong one, with `Accept: text/html` or without: the same bytes each time, and the same as the baseline page), no token, bad token, lowercase `bearer`, `/?token=` (a 302 to `/#ticket=<64 hex>` and no cookie), a wrong `?token=` (a 302 to `/`), a cookie that signs nobody in (and is deleted), POST without token, `/login` (gone: 401 without a token, 404 with one), `/signout` (an old link: a 302 to `/`), `/architecture` with and without token (public, the same page).
 - `/brand/`: the four files without a token, with a token, an unknown name, a real file that is not on the list, three traversal forms, an empty name.
 - Reads: `/api/state` (full, empty delta, garbage and negative `since`, delta after changes), `/api/standup` (`off=0`, default zone, garbage `off`), `/api/task/<key>/events` (fixture, hook-created, unknown, escaped key).
 - Wrong method or route: GET on a POST route, POST on a GET route, POST on `/`, unknown paths.
@@ -85,24 +87,33 @@ Every route of the `ROUTES` table (the `/architecture` page lists the same), plu
 - Allowlist (`allow.json`): a server started with `SHEEPDOG_ALLOW` and `--allow`; outside hooks are dropped with the normal empty reply and change nothing, inside hooks are stored, a prompt from outside never delivers, API and CLI calls are not filtered.
 - Privacy (`privacy.json`): a server started with a fake user (`jdoe`), home, host name, temp dir and allowed root; every write path (tasks, agents, briefs, decisions, every hook event type) gets raw paths and names, and the run fails if anything identifying shows up in an answer or in the database. Delivery by folder (a prompt from a sub-folder, the waiter) is checked in the same stage.
 - Hook-only token (`hook-token.json`): a server started with `SHEEPDOG_HOOK_TOKEN` and one started with `--hook-token`, with a card waiting for the farmer.
-  The hook-only token is accepted on `POST /api/hook` and gets 401 on every other route (state, standup, events, wait, board page, architecture, `GET /api/hook`, task, brief, decision, done, agent, archive), it does not sign in (`/?token=`, `/login`) and a cookie never carries it.
+  The hook-only token is accepted on `POST /api/hook` and gets 401 on every other route that needs a credential (state, standup, events, wait, `GET /api/hook`, task, brief, decision, done, agent, archive; the board page and the architecture page are public), it does not sign in (`/?token=` goes to the front page with no ticket, `POST /api/session` is a 401) and a cookie never carries it.
   A wrong or missing token gets 401 on `/api/hook`, the main token keeps working, and the state delta shows that only the two accepted hooks changed anything.
   It is report only: once the farmer has answered the card, a forged `UserPromptSubmit` from the card's folder sent with the hook-only token gets the empty reply and the decision stays pending, so the waiter (main token) still gets it.
-  The same server shows that `GET /api/decisions/wait` needs the token as a header: the sign-in cookie alone gets 401 and claims nothing.
+  The same server shows that `GET /api/decisions/wait` needs the token as a header: a cookie, which authenticates nothing, gets 401 and claims nothing.
 - Boards (`boards.json`): servers started with a name and a home URL by flag, by environment and by both (the flag wins).
-  Their board page, sign-in page and wrong-token page are recorded as hashes (so Go must produce the same bytes) with the `<title>` and the header's brand block beside them: the name and the link, escaped (a name and an address full of `<`, `&` and quotes).
-  The sign-in cookie is named `board_token_<port>` by default, and by `--cookie-name` or `SHEEPDOG_COOKIE` when given (the flag wins); the old name still signs in, another name does not.
-  Two boards with the default names and one browser (a jar that sends every cookie to every board): both stay signed in; with `--cookie-name board_token` on both, the later sign-in signs the earlier board out.
+  Their board page is recorded as a hash (so Go must produce the same bytes) with the `<title>`, the header's brand block and the sign-in view beside it: the name and the link, escaped (a name and an address full of `<`, `&` and quotes).
+  The cookie name setting (`--cookie-name`, `SHEEPDOG_COOKIE`, the flag wins, default `board_token_<port>`) is the name of the old cookie the board deletes, with `board_token`, when a browser still brings it: the deletions are recorded, and a cookie of another board's name is left alone.
+  Two boards on one host and one browser: neither sets a cookie, each signs in with a session of its own, and a session or a token of one is nothing to the other (and cannot log it out).
   Bad settings (a name with a brace or over 64 characters, a home URL that is not http or https, has no host, has a port that is not a number, or has a `%` or a `\` before its path, a cookie name with a space, the same from the environment, a bad flag over a good variable) end `serve` with exit 1 and the same message in both servers, before the database is created.
 - Canonical URL (`canonical.json`): a board started with `--canonical-url` (the flag beats an environment variable that says otherwise; only scheme, host and port of the URL count) and one started from `SHEEPDOG_CANONICAL_URL` with a default port.
-  The canonical host answers as always (the board page, `/?token=` signing in with its cookie, a host written in capitals, a default port written out or left out).
-  Any other `Host` (the `127.0.0.1` address, the host name without the port, another name) is sent to the canonical URL before anything else: `GET` and `HEAD` get a 302 with the same path and query and no `Set-Cookie`, also with a valid token in the header, for the sign-in page request, the `/?token=` sign-in and a brand image; `POST` gets 421 with the address in the message, for the sign-in form, a task and a hook, and none of them stores or sets anything.
+  The canonical host answers as always (the board page, `/?token=` giving a ticket, a host written in capitals, a default port written out or left out).
+  Any other `Host` (the `127.0.0.1` address, the host name without the port, another name) is sent to the canonical URL before anything else: `GET` and `HEAD` get a 302 with the same path and query and no `Set-Cookie` (but the deletion of an old sign-in cookie that the request brings), also with a valid token in the header, for the front page, the `/?token=` link and a brand image; `POST` gets 421 with the address in the message, for the session route, a task and a hook, and none of them stores or sets anything.
   Bad URLs (no scheme, a port out of range, a `%` in the host, not http or https) end `serve` with exit 1 before the database is created, from the flag and from the environment, and a bad flag beats a good variable.
-- Sign-in page and sign-out (`signin.json`): a board with a home URL, a standalone one with a name only, one with no token and one that names its cookie `board_token`.
-  The farm board's sign-in page (a hash, and what it says) sends the farmer to the farm map in plain words, with the link (escaped) and no token form or token jargon, also after a wrong token; the form post still answers 401 for a wrong token and signs in for the right one.
-  Its header has All boards and Sign out under the name; a board with no token has only All boards, and one with no home URL has neither.
-  `GET /signout` needs no token, goes to `/` and clears both the board's cookie and `board_token` in two `Set-Cookie` headers (once when the board's cookie is `board_token`), with or without a cookie or a query; a `POST` is not a sign-out (404 with a token, 401 without), and an emptied cookie no longer signs in.
-  The standalone board's sign-in page keeps the token form and its hint.
+- Sign-in view and sign-out (`signin.json`): a board with a home URL, a standalone one with a name only, one with no token, one with no token and no home URL, and two that name their cookie `board_token` and `farm.one-1`.
+  The board page is the same for everyone.
+  The farm board's sign-in view (what it says) sends the farmer to the farm map in plain words, with the link (escaped) and no token form or token jargon; its header has All boards and Sign out under the name.
+  A standalone board's view keeps the token form, its label, its hint and its button, and has Sign out alone under the name; a board with no token has only All boards (or nothing).
+  `GET /signout` needs no token, goes to `/` and sets no cookie; a `POST` is not a sign-out (404 with a token, 401 without).
+  An old sign-in cookie that the browser still brings (this board's name, and `board_token`, once when they are the same) is deleted by whatever the board answers (the page, an API answer, an error), and a cookie of another name is left alone.
+- Sessions (`sessions.json`): tickets (made with the main token only; an empty body or `{}`), and a session from a ticket (good once) or from the token.
+  A session works where the main token does (standup, events, task, hook, archive) and is refused on the wait, tickets and revoke routes; an unknown one is refused everywhere.
+  The body of `/api/session` is exactly one of `ticket` and `token`, as text: every other shape is a 400 (not counted), a body over 4096 bytes a 413.
+  Logout ends that session only (and the main token has none to end); revoke ends every session and not the main token.
+  Five wrong attempts, then 429 with `Retry-After` for everything, the right token and a good ticket included, whatever the way in (`/api/session`, and `/?token=` in the main scenario).
+  The idle time: 720 h by default, from `SHEEPDOG_SESSION_IDLE`, and the flag wins; bad values (a day, zero, a fraction, too long, not a duration, a bad flag over a good variable) end `serve` with exit 1.
+  A board with no token needs no session, still makes tickets, and answers a token with 401.
+  What no stage can wait for is in the unit tests: a ticket that expires after 60 s, a session that goes idle for 720 h, the once-a-minute renewal and the 1000-ticket limit.
 - Hook routes (`routes.json`): four boards (alpha, an inner folder of alpha, beta, and the default one that `SHEEPDOG_URL` names) and a routes file; real `sheepdog hook` runs, recorded with the board each one reached.
   The longest dir wins, `/work/alpha` does not hold `/work/alphabet`, `~` is expanded, a folder no route holds goes to the default board, and so does a hook with no folder or a relative one.
   The longest route is the only one that can take the hook: when its token file cannot be used (readable by others, missing, empty, a FIFO) nothing is posted, to no board (not beta's route above it, not the default board), and the rest of beta's folder is not affected; a hook never waits for a FIFO (a run that did would time out).

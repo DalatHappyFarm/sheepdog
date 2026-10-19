@@ -1,8 +1,8 @@
 [
  {
   "body": {
-   "bytes": 86939,
-   "sha256": "c1ce25b73e850fcf182083455aff590d4cbfc071256326e73d2642ff0c636494"
+   "bytes": 89218,
+   "sha256": "b288ae8ed61866581320464aa0b1b4c56bfad6fc92ec349d57ee3bd447cdade7"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -14,100 +14,68 @@
   "step": "001-named-board-page"
  },
  {
-  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>so-tay-vuon</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout>Sign out</a></div></div>",
+  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>so-tay-vuon</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout id=so>Sign out</a></div></div>",
   "step": "002-named-board-page-facts",
   "title": "so-tay-vuon - sheepdog",
   "under_90000_bytes": true
  },
  {
-  "body": {
-   "bytes": 3467,
-   "sha256": "460a876de4010a74424e901f4abd906a33ce5609698fb6f13be00ce847da7e2a"
-  },
-  "content_type": "text/html; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 200,
-  "step": "003-named-login-page"
- },
- {
-  "brand": "<div class=b><img src=/brand/icon-64.png width=48 height=48 alt=\"\"><span>so-tay-vuon</span>",
-  "step": "004-named-login-page-facts",
-  "title": "so-tay-vuon - sheepdog - sign in"
- },
- {
-  "body": {
-   "bytes": 3467,
-   "sha256": "460a876de4010a74424e901f4abd906a33ce5609698fb6f13be00ce847da7e2a"
-  },
-  "content_type": "text/html; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "POST /login",
-  "status": 401,
-  "step": "005-named-login-wrong"
- },
- {
-  "brand": "<div class=b><img src=/brand/icon-64.png width=48 height=48 alt=\"\"><span>so-tay-vuon</span>",
-  "step": "006-named-login-wrong-facts",
-  "title": "so-tay-vuon - sheepdog - sign in"
+  "step": "003-named-sign-in-view",
+  "view": "<div id=si class=sc><img src=/brand/icon-64.png width=48 height=48 alt=\"\"><h1>so-tay-vuon</h1><p class=sm>Your agents roam. Sheepdog brings them home.</p><p class=lead>To see this board, open it from the farm map.</p><a class=\"bt p\" href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">Open the farm map</a>"
  },
  {
   "body": "",
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "board_token_<port>=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
+   "Location": "/#ticket=<64 hex>",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /?token=contract-token-0123456789",
   "status": 302,
-  "step": "007-named-token-query-signs-in"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "board_token_<port>=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "POST /login",
-  "status": 303,
-  "step": "008-named-login-signs-in"
+  "step": "004-named-token-query-gives-a-ticket"
  },
  {
   "body": {
-   "text": "Yesterday: None\nToday: None\nBlockers: None"
+   "error": "unauthorized"
   },
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Set-Cookie": "board_token_<port>=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup?off=0",
-  "status": 200,
-  "step": "009-named-cookie-ok"
+  "status": 401,
+  "step": "005-named-cookie-signs-nobody-in"
  },
  {
   "body": {
-   "text": "Yesterday: None\nToday: None\nBlockers: None"
+   "error": "unauthorized"
   },
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup?off=0",
-  "status": 200,
-  "step": "010-named-old-cookie-name-still-read"
+  "status": 401,
+  "step": "006-named-old-cookie-name-is-deleted-too"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/standup?off=0",
+  "status": 401,
+  "step": "007-named-old-cookie-name-wrong-value-is-deleted-too"
  },
  {
   "body": {
@@ -120,25 +88,12 @@
   },
   "request": "GET /api/standup?off=0",
   "status": 401,
-  "step": "011-named-old-cookie-name-wrong-value"
+  "step": "008-named-cookie-of-another-board-is-left-alone"
  },
  {
   "body": {
-   "error": "unauthorized"
-  },
-  "content_type": "application/json; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /api/standup?off=0",
-  "status": 401,
-  "step": "012-named-cookie-of-another-board-is-not-read"
- },
- {
-  "body": {
-   "bytes": 87033,
-   "sha256": "9394be974cf490e7519d20f8c7beff94abdb3dd6be34b9e34ff2762fe880689d"
+   "bytes": 89365,
+   "sha256": "1901338271eb164f51760d9ca3d3f5bb8d9050747a1f8b6837d9f0bb7eaa0cab"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -147,17 +102,21 @@
   },
   "request": "GET /",
   "status": 200,
-  "step": "013-escaped-board-page"
+  "step": "009-escaped-board-page"
  },
  {
-  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=&quot;2&quot;\">All boards</a><a href=/signout>Sign out</a></div></div>",
-  "step": "014-escaped-board-page-facts",
+  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=&quot;2&quot;\">All boards</a><a href=/signout id=so>Sign out</a></div></div>",
+  "step": "010-escaped-board-page-facts",
   "title": "&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt; - sheepdog"
  },
  {
+  "step": "011-escaped-sign-in-view",
+  "view": "<div id=si class=sc><img src=/brand/icon-64.png width=48 height=48 alt=\"\"><h1>&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;</h1><p class=sm>Your agents roam. Sheepdog brings them home.</p><p class=lead>To see this board, open it from the farm map.</p><a class=\"bt p\" href=\"http://127.0.0.1:8792/?a=1&amp;b=&quot;2&quot;\">Open the farm map</a>"
+ },
+ {
   "body": {
-   "bytes": 3561,
-   "sha256": "dab34b384c0c0758cb479b746eb1c62a862f02ed7ca9c666217dabc47f497617"
+   "bytes": 89203,
+   "sha256": "c1bb4e02d6c985576efc74e0114cd302cb8af32f079feac31963629f2ab753da"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -166,57 +125,26 @@
   },
   "request": "GET /",
   "status": 200,
-  "step": "015-escaped-login-page"
+  "step": "012-env-board-page"
  },
  {
-  "brand": "<div class=b><img src=/brand/icon-64.png width=48 height=48 alt=\"\"><span>&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;</span>",
-  "step": "016-escaped-login-page-facts",
-  "title": "&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt; - sheepdog - sign in"
- },
- {
-  "body": {
-   "bytes": 86930,
-   "sha256": "64485c8a133564e48471c0025c3dcca6fa39392a58b123cfeb434877902d9c14"
-  },
-  "content_type": "text/html; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 200,
-  "step": "017-env-board-page"
- },
- {
-  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>from-env</span><div class=hl><a href=\"https://farm.example.com/boards\">All boards</a><a href=/signout>Sign out</a></div></div>",
-  "step": "018-env-board-page-facts",
+  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>from-env</span><div class=hl><a href=\"https://farm.example.com/boards\">All boards</a><a href=/signout id=so>Sign out</a></div></div>",
+  "step": "013-env-board-page-facts",
   "title": "from-env - sheepdog"
  },
  {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "from.env=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=contract-token-0123456789",
-  "status": 302,
-  "step": "019-env-token-query-sets-the-chosen-cookie"
- },
- {
   "body": {
-   "text": "Yesterday: None\nToday: None\nBlockers: None"
+   "error": "unauthorized"
   },
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Set-Cookie": "from.env=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup?off=0",
-  "status": 200,
-  "step": "020-env-chosen-cookie-ok"
+  "status": 401,
+  "step": "014-env-chosen-cookie-name-is-deleted"
  },
  {
   "body": {
@@ -229,46 +157,35 @@
   },
   "request": "GET /api/standup?off=0",
   "status": 401,
-  "step": "021-env-default-cookie-name-is-not-read"
+  "step": "015-env-default-cookie-name-is-not-deleted"
  },
  {
   "body": {
-   "text": "Yesterday: None\nToday: None\nBlockers: None"
+   "error": "unauthorized"
   },
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup?off=0",
-  "status": 200,
-  "step": "022-env-old-cookie-name-still-read"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "from-flag=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=contract-token-0123456789",
-  "status": 302,
-  "step": "023-flag-token-query-sets-the-cookie-of-the-flag"
+  "status": 401,
+  "step": "016-env-old-cookie-name-is-deleted"
  },
  {
   "body": {
-   "text": "Yesterday: None\nToday: None\nBlockers: None"
+   "error": "unauthorized"
   },
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Set-Cookie": "from-flag=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup?off=0",
-  "status": 200,
-  "step": "024-flag-cookie-ok"
+  "status": 401,
+  "step": "017-flag-cookie-name-of-the-flag-is-deleted"
  },
  {
   "body": {
@@ -281,40 +198,59 @@
   },
   "request": "GET /api/standup?off=0",
   "status": 401,
-  "step": "025-flag-cookie-of-the-environment-is-not-read"
+  "step": "018-flag-cookie-name-of-the-environment-is-left-alone"
  },
  {
   "body": "",
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "board_token_<port>=board-one-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
+   "Location": "/#ticket=<64 hex>",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /?token=board-one-token-0123456789",
   "status": 302,
-  "step": "026-own-names-sign-in-1"
+  "step": "019-board-one-token-query"
+ },
+ {
+  "body": {
+   "expires_in": 2592000,
+   "session": "<64 hex>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 200,
+  "step": "020-board-one-session"
  },
  {
   "body": "",
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "board_token_<port>=board-two-token-9876543210; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
+   "Location": "/#ticket=<64 hex>",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /?token=board-two-token-9876543210",
   "status": 302,
-  "step": "027-own-names-sign-in-2"
+  "step": "021-board-two-token-query"
  },
  {
-  "names": [
-   "board_token_<port 1>",
-   "board_token_<port 2>"
-  ],
-  "step": "028-own-names-cookies-in-the-jar"
+  "body": {
+   "expires_in": 2592000,
+   "session": "<64 hex>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 200,
+  "step": "022-board-two-session"
  },
  {
   "body": {
@@ -327,52 +263,7 @@
   },
   "request": "GET /api/standup?off=0",
   "status": 200,
-  "step": "029-own-names-board-1-with-the-whole-jar"
- },
- {
-  "body": {
-   "text": "Yesterday: None\nToday: None\nBlockers: None"
-  },
-  "content_type": "application/json; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /api/standup?off=0",
-  "status": 200,
-  "step": "030-own-names-board-2-with-the-whole-jar"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "board_token=board-one-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=board-one-token-0123456789",
-  "status": 302,
-  "step": "031-shared-name-sign-in-1"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "board_token=board-two-token-9876543210; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=board-two-token-9876543210",
-  "status": 302,
-  "step": "032-shared-name-sign-in-2"
- },
- {
-  "names": [
-   "board_token"
-  ],
-  "step": "033-shared-name-cookies-in-the-jar"
+  "step": "023-board-one-with-its-own-session"
  },
  {
   "body": {
@@ -385,7 +276,20 @@
   },
   "request": "GET /api/standup?off=0",
   "status": 401,
-  "step": "034-shared-name-board-1-with-the-whole-jar"
+  "step": "024-board-one-with-the-session-of-the-other"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/standup?off=0",
+  "status": 401,
+  "step": "025-board-one-with-the-token-of-the-other"
  },
  {
   "body": {
@@ -398,7 +302,59 @@
   },
   "request": "GET /api/standup?off=0",
   "status": 200,
-  "step": "035-shared-name-board-2-with-the-whole-jar"
+  "step": "026-board-two-with-its-own-session"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/standup?off=0",
+  "status": 401,
+  "step": "027-board-two-with-the-session-of-the-other"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/standup?off=0",
+  "status": 401,
+  "step": "028-board-two-with-the-token-of-the-other"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/logout",
+  "status": 401,
+  "step": "029-board-two-logout-with-the-session-of-one"
+ },
+ {
+  "body": {
+   "text": "Yesterday: None\nToday: None\nBlockers: None"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/standup?off=0",
+  "status": 200,
+  "step": "030-board-one-session-after-that"
  },
  {
   "args": "--name x{y",
@@ -407,7 +363,7 @@
   "exit": 1,
   "stderr": "sheepdog: the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces",
   "stdout": "",
-  "step": "036-refused-name-flag"
+  "step": "031-refused-name-flag"
  },
  {
   "args": "--name nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
@@ -416,7 +372,7 @@
   "exit": 1,
   "stderr": "sheepdog: the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces",
   "stdout": "",
-  "step": "037-refused-name-too-long"
+  "step": "032-refused-name-too-long"
  },
  {
   "args": "--home-url javascript:alert(1)",
@@ -425,7 +381,7 @@
   "exit": 1,
   "stderr": "sheepdog: the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "038-refused-home-url-flag"
+  "step": "033-refused-home-url-flag"
  },
  {
   "args": "--home-url http:///boards",
@@ -434,7 +390,7 @@
   "exit": 1,
   "stderr": "sheepdog: the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "039-refused-home-url-no-host"
+  "step": "034-refused-home-url-no-host"
  },
  {
   "args": "--cookie-name a b",
@@ -443,7 +399,7 @@
   "exit": 1,
   "stderr": "sheepdog: the cookie name (--cookie-name or SHEEPDOG_COOKIE) must be 1 to 64 letters, digits, - . or _",
   "stdout": "",
-  "step": "040-refused-cookie-name-flag"
+  "step": "035-refused-cookie-name-flag"
  },
  {
   "args": "",
@@ -457,7 +413,7 @@
   "exit": 1,
   "stderr": "sheepdog: the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces",
   "stdout": "",
-  "step": "041-refused-name-env"
+  "step": "036-refused-name-env"
  },
  {
   "args": "",
@@ -471,7 +427,7 @@
   "exit": 1,
   "stderr": "sheepdog: the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "042-refused-home-url-env"
+  "step": "037-refused-home-url-env"
  },
  {
   "args": "",
@@ -485,7 +441,7 @@
   "exit": 1,
   "stderr": "sheepdog: the cookie name (--cookie-name or SHEEPDOG_COOKIE) must be 1 to 64 letters, digits, - . or _",
   "stdout": "",
-  "step": "043-refused-cookie-name-env"
+  "step": "038-refused-cookie-name-env"
  },
  {
   "args": "--name tab\there",
@@ -499,7 +455,7 @@
   "exit": 1,
   "stderr": "sheepdog: the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces",
   "stdout": "",
-  "step": "044-refused-bad-flag-over-a-good-env"
+  "step": "039-refused-bad-flag-over-a-good-env"
  },
  {
   "args": "--home-url http://example.com:abc",
@@ -508,7 +464,7 @@
   "exit": 1,
   "stderr": "sheepdog: the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "045-refused-home-url-bad-port"
+  "step": "040-refused-home-url-bad-port"
  },
  {
   "args": "--home-url http://%41.com",
@@ -517,7 +473,7 @@
   "exit": 1,
   "stderr": "sheepdog: the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "046-refused-home-url-escaped-host"
+  "step": "041-refused-home-url-escaped-host"
  },
  {
   "args": "--home-url http://evil.com\\@example.com",
@@ -526,6 +482,6 @@
   "exit": 1,
   "stderr": "sheepdog: the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "047-refused-home-url-backslash"
+  "step": "042-refused-home-url-backslash"
  }
 ]

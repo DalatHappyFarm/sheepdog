@@ -24,7 +24,7 @@ It watches and takes light edits (status, note, archive); it does not start, sto
 2. Pick a token: `export SHEEPDOG_TOKEN=change-me`.
 3. Start the server for your projects: `SHEEPDOG_ALLOW=~/work/alpha:~/work/beta sheepdog serve`.
 4. Add the hook entries below to `~/.claude/settings.json`, with `SHEEPDOG_URL` and `SHEEPDOG_TOKEN` set in the environment Claude runs in.
-5. Open `http://127.0.0.1:8787/?token=change-me` once.
+5. Open `http://127.0.0.1:8787/` and paste the token, or run `open "http://127.0.0.1:8787/#token=change-me"` once (see Sign-in).
 6. Start Claude Code in one of those folders; the session appears on the board.
 
 ## Install
@@ -43,16 +43,45 @@ SHEEPDOG_TOKEN=change-me sheepdog serve                    # http://127.0.0.1:87
 sheepdog serve --no-auth --db /tmp/board.db                # local dev only, no token
 ```
 
-Open `http://127.0.0.1:8787/?token=change-me` once; the token moves into an HttpOnly SameSite=Strict cookie (`board_token_8787`, see Several boards).
+Open `http://127.0.0.1:8787/#token=change-me` once, or open `http://127.0.0.1:8787/` and paste the token (see Sign-in); the browser keeps a session, never the token, and the board sets no cookie.
 API clients send `Authorization: Bearer <token>`.
-Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access), `--name NAME`, `--home-url URL`, `--cookie-name NAME` and `--canonical-url URL` (see Several boards).
+Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access), `--session-idle DURATION` (see Sign-in), `--name NAME`, `--home-url URL`, `--cookie-name NAME` and `--canonical-url URL` (see Several boards).
 Events older than 30 days and anything beyond 200k rows are pruned on start and hourly.
 The old `BOARD_TOKEN`, `BOARD_URL`, `BOARD_DB` and `BOARD_TOOL_EVENTS` names still work while the `SHEEPDOG_*` one is unset.
+
+## Sign-in
+
+A board sets no cookie.
+A browser signs in with a session that the page keeps in the `localStorage` of its own origin (scheme, host and port), and sends it on every call as `Authorization: Bearer <session>`.
+
+- A standalone board (no `--home-url`) shows a token form to a browser that has no session: paste the token (`SHEEPDOG_TOKEN`, or what its token file holds) and press Sign in.
+  The page posts it to `POST /api/session` by script, so the token is never in a URL.
+- From a shell, `open "http://127.0.0.1:8787/#token=$(cat <token file>)"` (macOS; `xdg-open` elsewhere) opens a tab that is signed in.
+  The page removes the token from the address bar and the history entry first (a fragment is never sent to a server), then exchanges it for a session.
+  An old link, `http://127.0.0.1:8787/?token=<token>`, still works: the board answers it with a redirect to `/#ticket=<one-time ticket>`, never with the token.
+  The token was in that request's address, though, so prefer the fragment.
+- A board a farm runs is opened from the farm map: the farm asks the board for a one-time ticket (`POST /api/tickets`, with the board's token) and sends the browser to `<board>/#ticket=<ticket>` (and `&task=<key>` to open a task).
+  A ticket is good once and for 60 seconds, the board keeps only its hash, in memory (a restart forgets it), and at most 1000 are outstanding.
+  A farm board has no token form: a browser without a session is told to open the board from the farm map.
+- A session is 64 random hex characters.
+  The board stores its SHA-256 and its last use in its database, and never the session.
+  It ends when it has been idle for `--session-idle` (`SHEEPDOG_SESSION_IDLE`): whole hours, minutes and seconds, such as `720h` (the default), `90m` or `1h30m`, from 1 second to 87600 hours.
+  A use renews it at most once a minute.
+- Sign out (the link under the board's name) ends the session at once: `POST /api/logout`, then the page forgets it.
+  `POST /api/sessions/revoke` (main token) ends every session of the board.
+- A session may do what the main token may, except three things: `GET /api/decisions/wait` (it claims decisions), `POST /api/tickets` and `POST /api/sessions/revoke` (they make and end credentials).
+  A wrong token or ticket at `/api/session` or at `/?token=` is counted per address: five a minute, then 429 with `Retry-After`.
+- Why no cookies: a browser sends the cookies of a host name to every port on it, and any program on the machine (a plot, say) can listen on a port of its own and send the browser to `localhost:<port>`.
+  The browser would then hand that page the board's cookie, and a board that accepts a POST on its cookie can be made to decide.
+  The `localStorage` of `http://localhost:8787` is readable only by pages of that origin.
+- A board still deletes what the versions before sessions set, whenever a browser brings it: the cookie named `board_token_<port>` (or by `--cookie-name`) and `board_token`, on whatever the board answers.
+  `--cookie-name` is only that name now.
+- API clients (the CLI, the hooks, the farm) keep sending `Authorization: Bearer <main token>`.
 
 ## Several boards
 
 One board per project is a normal setup: run one `sheepdog serve` per project, each with its own port, database, tokens and `--allow` folders.
-Four settings tell the boards apart and keep them apart; each is a flag with an environment variable (the flag wins), and none is needed for a single board.
+Four settings name a board and keep it apart from the others; each is a flag with an environment variable (the flag wins), and none is needed for a single board.
 
 - `--name NAME` (`SHEEPDOG_NAME`) is the board's name.
   It shows in the browser tab (`NAME - sheepdog`) and in the header, in place of "sheepdog", and on the sign-in page.
@@ -60,25 +89,23 @@ Four settings tell the boards apart and keep them apart; each is a flag with an 
   Unset, the pages look as they always did.
 - `--home-url URL` (`SHEEPDOG_HOME_URL`) says the board is one a farm runs, and where the farm map is: the page that lists your boards.
   An absolute `http` or `https` URL; anything else is refused at start.
-  It adds an "All boards" link under the name, with a "Sign out" link beside it when the board asks for a token.
+  It adds an "All boards" link under the name.
   On a phone the "All boards" link is a 44 px tall tap target and the header is no taller for it.
-  A farmer opens such a board from the farm map, which signs them in, so its sign-in page says so in plain words ("To see this board, open it from the farm map.") with a button to the map, and has no token form and no talk of tokens.
-  `/?token=...` and `POST /login` still work, for the farm map and for scripts.
+  A farmer opens such a board from the farm map, which signs them in with a ticket, so the board page tells a browser that has no session so in plain words ("To see this board, open it from the farm map.") with a button to the map, and has no token form and no talk of tokens.
+  `/?token=...` still works (as a redirect to a ticket), for the farm map and for scripts.
   A board with no home URL is a standalone one and keeps the token form.
-  "Sign out" links to `GET /signout`, which needs no token, clears this board's sign-in cookie (and `board_token`, the name from before boards had their own, which still signs in, so leaving it would make signing out do nothing) and goes to the front page.
-- `--cookie-name NAME` (`SHEEPDOG_COOKIE`) is the name of the sign-in cookie: 1 to 64 letters, digits, `-`, `.` or `_`.
+  Every board that asks for a token has a "Sign out" link under its name (next to "All boards" on a farm board): it ends the session and shows the sign-in view.
+  `GET /signout` is only an old link now: it goes to the front page.
+- `--cookie-name NAME` (`SHEEPDOG_COOKIE`) is the name of the cookie the boards before sessions set: 1 to 64 letters, digits, `-`, `.` or `_`.
   The default is `board_token_<port>`, for example `board_token_8770`.
-  A browser sends the cookies of a host to every port on it, so boards on one host that shared a name would sign each other out: the board you signed into last would replace the others' cookie.
-  The port keeps the names apart; choose a name yourself only where two boards can share a port number, behind different proxies.
-  Boards before this change used `board_token`; a board still accepts that cookie, for one release, so nobody has to sign in again at once.
+  No board sets a cookie any more; a board deletes this one (and `board_token`, the older name) when a browser still brings it, so a farmer who used the old version loses nothing and keeps no token in a cookie jar.
 - `--canonical-url URL` (`SHEEPDOG_CANONICAL_URL`) is the one address the board answers at, for example `http://localhost:8770`.
   An absolute `http` or `https` URL, checked like `--home-url`; only its scheme, host and port count (a path, a query or a user name in it are ignored), and the default port (80 or 443) may be left out of the `Host` header.
   Before anything else, even before a sign-in, a request whose `Host` header is not that host and port is sent there.
-  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so an old bookmark such as `http://127.0.0.1:8770/?token=...` still lands on the board, signed in on `localhost` (a link on a page of another site does not sign anyone in: the cookie is `SameSite=Strict`).
+  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so an old bookmark such as `http://127.0.0.1:8770/?token=...` still lands on the board, and signs in on `localhost`.
   Any other method gets 421, with the address in the message, because a client that posts to the wrong host is set up wrong, not following a link.
-  Such a request sets no cookie.
-  Why: a browser sends the cookies of a host to every port on it, so a board signed in through `127.0.0.1` hands its cookie to every page the farmer opens on `127.0.0.1`, and a page there could use it.
-  Keep the boards on one host name (`localhost`, say) and what you do not trust, such as pages and previews that agents wrote, on another (`127.0.0.1`).
+  Why: the page keeps its session in the storage of its origin, so a board reached by two host names would need two sign-ins, and a page on a host name that is not the farmer's must not reach the board at all (a name that resolves to the board is the usual DNS rebinding trick).
+  The redirect also carries the deletion of an old sign-in cookie that the browser holds for the wrong host.
   Clients of the board (`SHEEPDOG_URL`, the `url` of a hook route) must use the canonical address too: a request to another host name gets the 302 or the 421, not an answer.
   Unset, the board answers on any host name, as before.
 
@@ -316,8 +343,8 @@ WantedBy=multi-user.target
 ## Access
 
 The server binds to 127.0.0.1 and speaks plain HTTP; never expose it to the public internet.
-SSH tunnel: `ssh -N -L 8787:127.0.0.1:8787 user@server`, then open `http://127.0.0.1:8787/?token=...`.
-Tailscale: run with `--host <tailscale-ip>` (or `--host 0.0.0.0` behind a firewall) and open `http://<tailscale-name>:8787/?token=...`.
+SSH tunnel: `ssh -N -L 8787:127.0.0.1:8787 user@server`, then open `http://127.0.0.1:8787/` and paste the token (or `http://127.0.0.1:8787/#token=...`).
+Tailscale: run with `--host <tailscale-ip>` (or `--host 0.0.0.0` behind a firewall) and open `http://<tailscale-name>:8787/`; a session lives in the page's own origin, so each address the board is opened by is a sign-in of its own.
 Agents on the server use the default `SHEEPDOG_URL`; agents elsewhere point `SHEEPDOG_URL` at the tunnel or the Tailscale address.
 Optionally set `SHEEPDOG_HOOK_TOKEN` (or `serve --hook-token`) to a second token, different from `SHEEPDOG_TOKEN`, that the server accepts on `POST /api/hook` only.
 It is for sessions that may report but must not decide, such as the agents a daemon spawns.

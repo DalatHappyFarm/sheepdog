@@ -52,8 +52,8 @@ func TestAnotherHostIsSentToTheCanonicalOne(t *testing.T) {
 		}
 	}
 	st, _, h := b.ask("GET", "/?token=tok", "localhost:8770", "", nil)
-	if c := h.Get("Set-Cookie"); st != 302 || h.Get("Location") != "/" || !strings.HasPrefix(c, "board_token_") { // signing in still works there
-		t.Errorf("sign-in on the canonical host: %d %q %q", st, h.Get("Location"), c)
+	if st != 302 || !strings.HasPrefix(h.Get("Location"), "/#ticket=") || len(h.Values("Set-Cookie")) != 0 { // signing in still works there: a ticket, never a cookie
+		t.Errorf("sign-in on the canonical host: %d %q %q", st, h.Get("Location"), h.Values("Set-Cookie"))
 	}
 	for _, host := range []string{b.ts.Listener.Addr().String(), "127.0.0.1", "localhost", "localhost:8771", "evil.example:8770", "localhost.:8770", "[::1]:8770"} {
 		for _, path := range []string{"/", "/?token=tok&x=a%20b", "/api/state?since=3", "/brand/icon-64.png", "/architecture", "/nope//x", "/signout"} {
@@ -72,6 +72,11 @@ func TestAnotherHostIsSentToTheCanonicalOne(t *testing.T) {
 				t.Errorf("%s %s on %s: %d %q %q", c.method, c.path, host, st, h.Values("Set-Cookie"), body)
 			}
 		}
+	}
+	// an old sign-in cookie that a browser still holds for the wrong host (the board before this change ran on 127.0.0.1) is deleted there too: the redirect carries the deletion
+	_, _, h = b.ask("GET", "/?x=1", "127.0.0.1", "", map[string]string{"Cookie": "board_token=old; other=1"})
+	if got := h.Values("Set-Cookie"); len(got) != 1 || got[0] != "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict" || h.Get("Location") != "http://localhost:8770/?x=1" {
+		t.Errorf("a redirect for a request that brings an old cookie: %q %q", h.Get("Location"), got)
 	}
 	// a body still on its way is read and dropped: a client that writes all of it (this one does not stop at the answer, like an http.Client) reads the 421, not a reset
 	c, err := net.Dial("tcp", b.ts.Listener.Addr().String())

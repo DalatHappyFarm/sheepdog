@@ -1,8 +1,8 @@
 [
  {
   "body": {
-   "bytes": 3467,
-   "sha256": "460a876de4010a74424e901f4abd906a33ce5609698fb6f13be00ce847da7e2a"
+   "bytes": 89218,
+   "sha256": "b288ae8ed61866581320464aa0b1b4c56bfad6fc92ec349d57ee3bd447cdade7"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -11,37 +11,23 @@
   },
   "request": "GET /",
   "status": 200,
-  "step": "001-farm-sign-in-page"
+  "step": "001-farm-board-page"
  },
  {
+  "button": null,
+  "heading": "so-tay-vuon",
+  "hint": null,
   "jargon": [],
+  "label": null,
   "link": "http://127.0.0.1:8792/?a=1&amp;b=2",
   "says": "To see this board, open it from the farm map.",
-  "step": "002-farm-sign-in-page-says",
-  "title": "so-tay-vuon - sheepdog - sign in",
+  "step": "002-farm-sign-in-view-says",
+  "title": "so-tay-vuon - sheepdog",
   "token_form": false
  },
  {
-  "body": {
-   "bytes": 3467,
-   "sha256": "460a876de4010a74424e901f4abd906a33ce5609698fb6f13be00ce847da7e2a"
-  },
-  "content_type": "text/html; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "POST /login",
-  "status": 401,
-  "step": "003-farm-wrong-token-form-post"
- },
- {
-  "jargon": [],
-  "link": "http://127.0.0.1:8792/?a=1&amp;b=2",
-  "says": "To see this board, open it from the farm map.",
-  "step": "004-farm-wrong-token-page-says",
-  "title": "so-tay-vuon - sheepdog - sign in",
-  "token_form": false
+  "header": "<div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout id=so>Sign out</a></div>",
+  "step": "003-farm-board-header"
  },
  {
   "body": "",
@@ -49,43 +35,11 @@
   "headers": {
    "Cache-Control": "no-store",
    "Location": "/",
-   "Set-Cookie": "board_token_<port>=contract-token-0123456789; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "POST /login",
-  "status": 303,
-  "step": "005-farm-right-token-form-post-signs-in"
- },
- {
-  "body": {
-   "bytes": 86939,
-   "sha256": "c1ce25b73e850fcf182083455aff590d4cbfc071256326e73d2642ff0c636494"
-  },
-  "content_type": "text/html; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 200,
-  "step": "006-farm-board-page"
- },
- {
-  "header": "<div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout>Sign out</a></div>",
-  "step": "007-farm-board-header"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "board_token_<port>=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0, board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /signout",
   "status": 302,
-  "step": "008-farm-signout-without-a-cookie"
+  "step": "004-farm-signout-is-an-old-link"
  },
  {
   "body": "",
@@ -93,25 +47,11 @@
   "headers": {
    "Cache-Control": "no-store",
    "Location": "/",
-   "Set-Cookie": "board_token_<port>=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0, board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /signout",
-  "status": 302,
-  "step": "009-farm-signout-with-the-cookie"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "board_token_<port>=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0, board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /signout?x=1",
   "status": 302,
-  "step": "010-farm-signout-with-a-query"
+  "step": "005-farm-signout-with-a-query"
  },
  {
   "body": {
@@ -124,7 +64,7 @@
   },
   "request": "POST /signout",
   "status": 404,
-  "step": "011-farm-signout-is-not-a-post"
+  "step": "006-farm-signout-is-not-a-post"
  },
  {
   "body": {
@@ -137,7 +77,107 @@
   },
   "request": "POST /signout",
   "status": 401,
-  "step": "012-farm-signout-is-not-a-post-without-a-token"
+  "step": "007-farm-signout-is-not-a-post-without-a-token"
+ },
+ {
+  "body": {
+   "bytes": 89314,
+   "sha256": "24f962880000bfcd641b842b667d6930b4c4ba992d6938f3688f4b85e36b8db5"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "008-alone-board-page"
+ },
+ {
+  "button": "Sign in",
+  "heading": "alpha",
+  "hint": "The token is in SHEEPDOG_TOKEN on the server (the .token file next to the sheepdog binary)",
+  "jargon": [
+   "SHEEPDOG_TOKEN",
+   "token",
+   ".token"
+  ],
+  "label": "Access token",
+  "link": null,
+  "says": null,
+  "step": "009-alone-sign-in-view-says",
+  "title": "alpha - sheepdog",
+  "token_form": true
+ },
+ {
+  "header": "<div class=hl><a href=/signout id=so>Sign out</a></div>",
+  "step": "010-alone-board-header"
+ },
+ {
+  "body": {
+   "bytes": 89141,
+   "sha256": "c6d77be214e745914c067f4d67adc40053b63b307701611478414fa251893f59"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "011-no-token-board-page"
+ },
+ {
+  "header": "<div class=hl><a href=\"http://127.0.0.1:8792/\">All boards</a></div>",
+  "step": "012-no-token-board-header"
+ },
+ {
+  "body": {
+   "bytes": 89257,
+   "sha256": "aa58cde75aca8e5a6678411f84321a0c1bb580bc5f10c4220a61f929621e2b16"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "013-no-token-no-home-board-page"
+ },
+ {
+  "header": "",
+  "step": "014-no-token-no-home-board-header"
+ },
+ {
+  "body": {
+   "bytes": 89174,
+   "sha256": "91fa8badfb4eb77b64cfc8bb5f8c2951381d8a37bdd9e5f3e3a988485cea9dcd"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "015-old-cookie-name-is-deleted-once"
+ },
+ {
+  "body": {
+   "bytes": 89174,
+   "sha256": "91fa8badfb4eb77b64cfc8bb5f8c2951381d8a37bdd9e5f3e3a988485cea9dcd"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Set-Cookie": "farm.one-1=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict, board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "016-chosen-cookie-name-and-board-token-are-both-deleted"
  },
  {
   "body": {
@@ -146,16 +186,31 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Set-Cookie": "farm.one-1=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
-  "request": "GET /api/standup?off=0",
+  "request": "GET /api/state",
   "status": 401,
-  "step": "013-farm-cookie-after-signout-is-empty"
+  "step": "017-chosen-cookie-name-is-deleted-on-an-api-answer"
  },
  {
   "body": {
-   "bytes": 3282,
-   "sha256": "9e6e864ec215651fa5a5878e44c3fb7bb2d795c7ac430acdee87cc496cde82f1"
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /nope",
+  "status": 401,
+  "step": "018-chosen-cookie-name-is-deleted-on-an-error-too"
+ },
+ {
+  "body": {
+   "bytes": 89174,
+   "sha256": "91fa8badfb4eb77b64cfc8bb5f8c2951381d8a37bdd9e5f3e3a988485cea9dcd"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -164,80 +219,6 @@
   },
   "request": "GET /",
   "status": 200,
-  "step": "014-alone-sign-in-page"
- },
- {
-  "jargon": [
-   "SHEEPDOG_TOKEN",
-   "token",
-   ".token"
-  ],
-  "link": null,
-  "says": null,
-  "step": "015-alone-sign-in-page-says",
-  "title": "alpha - sheepdog - sign in",
-  "token_form": true
- },
- {
-  "body": {
-   "bytes": 86819,
-   "sha256": "013f00580b3ec0a4732eebd6c894ec573e054da88e194872e2d3f1509153ed5d"
-  },
-  "content_type": "text/html; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 200,
-  "step": "016-alone-board-page"
- },
- {
-  "header": "",
-  "step": "017-alone-board-header"
- },
- {
-  "body": {
-   "bytes": 86886,
-   "sha256": "4dc4414961f898fe7f35abdd9c171b87ece3a7d8fd75ab1466ee0b7fac13148c"
-  },
-  "content_type": "text/html; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 200,
-  "step": "018-no-token-board-page"
- },
- {
-  "header": "<div class=hl><a href=\"http://127.0.0.1:8792/\">All boards</a></div>",
-  "step": "019-no-token-board-header"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /signout",
-  "status": 302,
-  "step": "020-old-cookie-name-signout-clears-it-once"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "Set-Cookie": "farm.one-1=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0, board_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /signout",
-  "status": 302,
-  "step": "021-chosen-cookie-name-signout-clears-both"
+  "step": "019-a-cookie-of-another-name-is-left-alone"
  }
 ]

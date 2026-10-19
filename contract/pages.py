@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch every HTML page a sheepdog server sends and write the raw bodies to a folder.
+"""Fetch the two HTML pages a sheepdog server sends (the board page and the architecture page) and write the raw bodies to a folder.
 
   python3 contract/pages.py OUTDIR [--server "python3 sheepdog.py serve"]
 
@@ -47,12 +47,9 @@ def main():
                 c.request(method, path, body, headers or {})
                 return c.getresponse().read()
 
-            auth = {"Authorization": "Bearer " + TOKEN}
-            pages = {
-                "board.html": req("GET", "/", headers=auth),
-                "architecture.html": req("GET", "/architecture", headers=auth),
-                "login.html": req("GET", "/", headers={"Accept": "text/html"}),
-                "login-error.html": req("POST", "/login", b"token=wrong", {"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"}),
+            pages = {  # both are public: they hold no board data
+                "board.html": req("GET", "/"),
+                "architecture.html": req("GET", "/architecture"),
             }
             os.makedirs(a.out, exist_ok=True)
             for name, body in pages.items():

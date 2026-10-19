@@ -9,11 +9,11 @@ We aim to acknowledge a report within 7 days.
 
 ## In scope
 
-- Token auth, the sign-in cookie and the canonical host check (`--canonical-url`; `internal/server`, `sheepdog.py`).
+- Token auth, one-time tickets, browser sessions and the canonical host check (`--canonical-url`; `internal/server`, `internal/store`, `sheepdog.py`).
 - Hook ingest and the folder allowlist (`SHEEPDOG_ALLOW`).
 - Hook routing and its token files (`SHEEPDOG_ROUTES`; `internal/cli`, `sheepdog.py`).
 - Redaction of secrets and the rewriting of paths and names before storage.
-- The pages in `web/` (XSS, CSP, token handling).
+- The pages in `web/` (XSS, CSP, how the page keeps and sends a session, the tokens and tickets in a link).
 - The CLI (`task`, `agent`, `brief`, `wait`, `done`, `archive`, `hook`, `purge`, `scrub`).
 
 ## Out of scope
@@ -24,24 +24,41 @@ We aim to acknowledge a report within 7 days.
 
 ## Security model in short
 
-- One bearer token (`SHEEPDOG_TOKEN`) guards every route except the public brand images and the sign-in page; the server binds to 127.0.0.1 by default.
+- Credentials are `Authorization: Bearer <x>` and nothing else; no cookie authenticates anything.
+  The main token (`SHEEPDOG_TOKEN`) is for API clients and the farm, and is accepted everywhere.
+  A browser session (below) is accepted everywhere the main token is, except `GET /api/decisions/wait`, `POST /api/tickets` and `POST /api/sessions/revoke`, which take the main token only.
+  The server binds to 127.0.0.1 by default.
+  Every route needs one of them except the public brand images, the board page (`GET /`), the architecture page (`GET /architecture`) and `POST /api/session` (the way in).
+  The two pages hold no board data: the board page is the same bytes for everyone (the name, the home link, the code that signs in), and the architecture page lists routes, table columns and numbers about the code, never the board's contents.
 - An optional second token (`SHEEPDOG_HOOK_TOKEN`, or `serve --hook-token`) is accepted on `POST /api/hook` only, for sessions that may report but must not decide; it must differ from the main token.
   Its holder can write events and agent rows, and create a minimal task row, from hook payloads.
   It cannot answer, claim or acknowledge a decision (a prompt hook sent with it never gets one, and never takes one from `sheepdog wait`), and it cannot call any other API: every other route answers it with 401.
-- The sign-in cookie is `HttpOnly` and `SameSite=Strict`, and it is named for its instance: `board_token_<port>` (the port the server listens on), or the name given with `--cookie-name` / `SHEEPDOG_COOKIE`.
-  A browser sends the cookies of a host to every port on it, so boards on one host that shared a cookie name would replace each other's sign-in; with their own names each board reads only its own.
-  The name before this change, `board_token`, is still read, for one release; it is compared with this board's token like any other, so another board's cookie never signs in.
-- `GET /signout` clears the board's sign-in cookie (and the old name `board_token`, which still signs in) and goes to the front page; it needs no token.
-  A page that makes the browser load it can only sign the farmer out of that board (they open it again from the farm map), never in.
-  A board with a home URL (one a farm runs) has a sign-in page with no token form, so nothing there asks a farmer to type or paste a token; `/?token=` and `POST /login` behave as before.
+  It is not a way to sign in either (`POST /api/session` takes the main token only).
+- No cookies, because a browser sends the cookies of a host name to every port on it, and any program on the machine (a plot, a preview, anything an agent wrote) can listen on a port of its own and send the browser to `localhost:<port>`.
+  The browser would hand that page the board's cookie (`SameSite=Strict` does not stop a request between ports of one host), and a board that accepts a POST on its cookie can be made to decide, a harvest included.
+  A browser keeps a session in the `localStorage` of the page's own origin (scheme, host and port), which no page of another port can read, and the page sends it as `Authorization: Bearer <session>`.
+- A session is 64 random hex characters (`crypto/rand`, `secrets`).
+  The board stores only its SHA-256 and its last use; a copy of the database holds no session that works.
+  It ends after `--session-idle` (`SHEEPDOG_SESSION_IDLE`, default `720h`) without a use (a use renews it at most once a minute), when the page signs out (`POST /api/logout`) or when the main token revokes every session (`POST /api/sessions/revoke`).
+  An expired session is deleted when it is met, and a new session deletes the expired ones.
+- A page gets a session from `POST /api/session`, which takes exactly one of a one-time ticket or the main token.
+  A ticket (`POST /api/tickets`, main token only) is 64 random hex characters, good once and for 60 seconds, kept in memory as a hash (a restart forgets it), at most 1000 outstanding (the oldest goes).
+  A wrong or used ticket and a wrong token are 401 and count against the address, five a minute, then 429 with `Retry-After` (the right one is refused too while throttled); the old `/?token=` link counts the same.
+  The farm opens a board with a ticket, so a board's token never reaches a browser.
+- A link carries a ticket or a token in its fragment (`/#ticket=<t>` or `/#token=<t>`, optionally `&task=<key>`), which a browser never sends to a server.
+  The page removes it from the address bar and the history entry before it does anything else, then exchanges it, and stores the session (and ends the one it had).
+  An old link, `/?token=<main token>`, is answered with a redirect to `/#ticket=<a new ticket>`, or to `/` when the token is wrong; the token itself never appears in an answer, but it was in that request's address (history, logs), so the documented way is the fragment or the form.
+- The page does not touch cookies; it sends its calls with `credentials: omit`.
+  What the boards before sessions set is deleted whenever a browser still brings it (this board's `--cookie-name`, default `board_token_<port>`, and `board_token`), on whatever the board answers, a redirect to the canonical host included.
+- `GET /signout` is only an old link (it goes to the front page); the page signs out by itself.
+  A board with a home URL (one a farm runs) has no token form on its sign-in view, so nothing there asks a farmer to type or paste a token.
 - The board's name (`--name`), home URL (`--home-url`) and canonical URL (`--canonical-url`) are operator settings, checked at start (a short name with no control characters or braces; absolute `http` or `https` URLs) and HTML-escaped wherever a page shows them.
   Both servers accept exactly the same URLs, and a URL with a non-numeric port, a `%` or a `\` before its path (`http://%41.com`, `http://evil.com\@example.com`, where a browser sees host `evil.com`) is refused.
 - With `--canonical-url` a board answers only at that host and port.
-  Before a sign-in, a cookie or any other work, a request with another `Host` header gets a 302 to the same path and query on the canonical URL (GET, HEAD) or a 421 (other methods), and sets no cookie.
-  A browser shares cookies across the ports of one host, so a board signed in through `127.0.0.1` would hand its cookie to every page on `127.0.0.1` (a plot or a preview written by an agent could replay it).
-  With the boards on `localhost` and the agent-written pages on `127.0.0.1`, those pages never see a board's cookie.
-  A page on another host name that resolves to the board (the usual DNS rebinding trick) is not answered either.
+  Before a sign-in or any other work, a request with another `Host` header gets a 302 to the same path and query on the canonical URL (GET, HEAD) or a 421 (other methods).
+  A page keeps its session in the storage of one origin, so a board that answered under two host names would hold two sign-ins, and a page on another host name that resolves to the board (the usual DNS rebinding trick) must not reach it at all.
   The redirect only ever points at the canonical origin, so it cannot be turned into an open redirect, and the token in a `/?token=` query travels to the same machine.
+  The redirect carries the deletion of an old sign-in cookie that the browser holds for the wrong host (a board that ran on `127.0.0.1` left one there).
 - `sheepdog hook` can send a session's hooks to the board of its folder (`SHEEPDOG_ROUTES`, a JSON file of folder, URL and token file).
   The token is read from the route's file on every hook and sent only to that route's URL, which must be `http` or `https`.
   The route whose folder is the longest that holds the session's is the route, and the only one: when it cannot be used (its token file is missing, empty, readable by group or others, not an absolute path or not a plain file, or its URL is not http or https) the hook posts nothing, silently, and never to a shorter route's board or to the default board.
@@ -49,7 +66,8 @@ We aim to acknowledge a report within 7 days.
   A folder no route holds goes to the default board, and a broken routes file means no routes; the command still exits 0 and prints nothing but a decision.
   The hook never waits for a file: the routes file and the token files are opened without blocking and refused unless they are plain files, so a FIFO cannot hang it (it runs on every event of a Claude session).
   The routes file says where tokens are sent, so keep it private.
-- `GET /api/decisions/wait` claims decisions, so it accepts the main token in the `Authorization` header only; the sign-in cookie, which a browser sends with anything a page makes it load, is not enough.
+- `GET /api/decisions/wait` claims decisions, so it accepts the main token in the `Authorization` header only: not a cookie (none authenticates), and not a browser session either.
+  A card can hold a picture whose address is this very route, and the browser requests it when the farmer merely opens the card; the request carries no credential, and claims nothing.
 - Hooks are accepted only from the folders in `SHEEPDOG_ALLOW` when it is set; anything else is dropped before it is stored.
 - Secrets (tokens, passwords, keys, bearer headers) are redacted, and home, temp and root paths, the user name and the host name are rewritten, before anything is written to the database.
 - Card markdown is escaped before it is shown; links and pictures (`![alt](url)`) are made only from http and https addresses.

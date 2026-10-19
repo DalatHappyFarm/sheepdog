@@ -435,8 +435,8 @@ def parse_options(opts, primary=None):
 BODY_MAX, HOOK_MAX, WAIT_MAX = 1 << 20, 8 << 20, 55  # request body caps (a failed Write can carry a whole file) and the longest long-poll
 # The router: (method, path regex, handler Handler.r_<name>, what it does). /architecture is generated from this table.
 ROUTES = [
-    ("GET", r"/", "page", "the board page, one HTML document"),
-    ("GET", r"/architecture", "arch", "this page"),
+    ("GET", r"/", "page", "the board page, one HTML document: the same for everyone, it holds no board data (the page signs in by itself)"),
+    ("GET", r"/architecture", "arch", "this page (public: routes, tables and numbers, no board data)"),
     ("GET", r"/api/state", "state", "tasks, agents and events changed since ?since=rev; the page polls it every 3 s"),
     ("GET", r"/api/standup", "standup", "plain-text standup (Copy standup)"),
     ("GET", r"/api/task/(?P<key>[^/]+)/events", "events", "one task's timeline events"),
@@ -452,9 +452,8 @@ ROUTES = [
     ("POST", r"/api/session", "session", "a ticket or the main token, for a browser session; wrong ones are throttled"),
     ("POST", r"/api/logout", "logout", "a browser session: ends it"),
     ("POST", r"/api/sessions/revoke", "revoke", "main token only: ends every browser session"),
-    ("GET", r"/brand/(?P<name>[^/]+)", "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in page uses them)"),
-    ("POST", r"/login", "login", "token form, sets the cookie"),
-    ("GET", r"/signout", "signout", "clears this board's sign-in cookie and goes to the front page; no token needed"),
+    ("GET", r"/brand/(?P<name>[^/]+)", "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in view uses them)"),
+    ("GET", r"/signout", "signout", "an old link: goes to the front page (the page signs out by itself)"),
 ]
 HOOK_EVENTS = {  # the hook events DB.ingest handles; a test keeps this in step with the code
     "SessionStart": "logged", "SessionEnd": "logged", "Stop": "turn finished, logged", "Notification": "logged",
@@ -481,7 +480,7 @@ THEME_JS = web("theme.js")  # the stored System/Light/Dark choice, applied befor
 ARCH_DIAGRAM = web("arch-diagram.html")
 ARCH_TPL = web("arch.html").replace("\n", "")  # arch.html: its newlines are formatting only, not part of the page
 BASE_CSS = web("base.css")  # the board's own tokens and base type, shared by the board and architecture pages
-BOARD_TPL, LOGIN_TPL, LOGIN_FORM_TPL, LOGIN_FARM_TPL = web("board.html"), web("login.html"), web("login-form.html"), web("login-farm.html")
+BOARD_TPL, SIGNIN_FORM_TPL, SIGNIN_FARM_TPL = web("board.html"), web("signin-form.html"), web("signin-farm.html")
 
 
 _URL_RE = re.compile(r"(?i:https?)://(?:([A-Za-z0-9\-._:~!$&'()*+,;=@]*)@)?([^/?#@]*)(/[^?#]*)?(?:\?[^#]*)?(?:#(.*))?")  # scheme://[user@]host[:port][/path][?query][#fragment]
@@ -535,7 +534,7 @@ def parse_idle(s):
 def check_board(name, home_url, cookie, canonical, session_idle=""):
     """the board's name, home URL, sign-in cookie name, canonical URL and session idle time, trimmed and validated; "" means not set. ValueError says what is wrong."""
     name, home_url, cookie, canonical, session_idle = ((x or "").strip(" \t\r\n") for x in (name, home_url, cookie, canonical, session_idle))
-    if name and not re.fullmatch(r"[^\x00-\x1f\x7f-\x9f{}\ud800-\udfff]{1,64}", name):  # braces: the sign-in page is filled again per request
+    if name and not re.fullmatch(r"[^\x00-\x1f\x7f-\x9f{}\ud800-\udfff]{1,64}", name):  # braces: a name must never look like a placeholder to a fill
         raise ValueError("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
     if home_url and not is_http_url(home_url):
         raise ValueError("the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL")
@@ -549,25 +548,22 @@ def check_board(name, home_url, cookie, canonical, session_idle=""):
 
 
 def cookie_name(port):
-    """the sign-in cookie of the board on this port: browsers share cookies across ports, so boards on one host need names of their own."""
+    """the name the sign-in cookie of the board on this port had before D30 (browsers share cookies across ports, so each board had a name of its own): the board deletes it when a browser still brings it."""
     return "board_token_%d" % port
 
 
 def brand(name="", home_url="", signout=False):
-    """TITLE, BOARD and HOME of web/board.html and web/login.html (web/README.md). With no name and no home URL they are the plain sheepdog pages."""
+    """TITLE, BOARD and HOME of web/board.html (web/README.md). With no name and no home URL they are the plain sheepdog page. HOME is the links under the name: All boards (a board a farm
+    runs) and Sign out (a board that asks for a token)."""
     e = lambda s: html.escape(s, quote=True)
-    home = '<div class=hl><a href="%s">All boards</a>%s</div>' % (e(home_url), "<a href=/signout>Sign out</a>" if signout else "") if home_url else ""
-    return {"TITLE": e(name) + " - sheepdog" if name else "sheepdog", "BOARD": e(name) if name else "sheepdog", "HOME": home}
+    links = ('<a href="%s">All boards</a>' % e(home_url) if home_url else "") + ("<a href=/signout id=so>Sign out</a>" if signout else "")
+    return {"TITLE": e(name) + " - sheepdog" if name else "sheepdog", "BOARD": e(name) if name else "sheepdog", "HOME": "<div class=hl>%s</div>" % links if links else ""}
 
 
 def board_page(name="", home_url="", signout=False):
-    return fill(BOARD_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, **brand(name, home_url, signout))
-
-
-def login_page(name="", home_url=""):  # still holds {{ERR}} (not on a farm board's page): "" or the wrong-token line
-    """a board a farm runs (it has a home URL) is opened from the farm map, so its page sends the farmer there instead of asking for a token."""
-    signin = fill(LOGIN_FARM_TPL, HOME_URL=html.escape(home_url, quote=True)) if home_url else LOGIN_FORM_TPL
-    return fill(LOGIN_TPL, THEME_JS=THEME_JS, SIGNIN=signin, **brand(name))
+    """the page every browser gets, signed in or not (it holds no board data). A board a farm runs (it has a home URL) is opened from the farm map, so its sign-in view says so instead of asking for a token."""
+    signin = fill(SIGNIN_FARM_TPL, HOME_URL=html.escape(home_url, quote=True)) if home_url else SIGNIN_FORM_TPL
+    return fill(BOARD_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, SIGNIN=signin, **brand(name, home_url, signout))
 
 
 BRAND = {"icon-126.png", "icon-64.png", "favicon-32.png", "hero.png"}
@@ -1178,10 +1174,6 @@ def _sha(s):
     return hashlib.sha256(s.encode()).hexdigest()
 
 
-def _cookie(name, tok):
-    return "%s=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000" % (name, urllib.parse.quote(tok, safe=""))
-
-
 class Handler(BaseHTTPRequestHandler):
     timeout = 10
     server_version = "sheepdog"
@@ -1205,6 +1197,16 @@ class Handler(BaseHTTPRequestHandler):
             self.drain(_int(self.headers.get("Content-Length")) or 0)
             self.send(421, {"error": "this board answers at " + c[0]})
         return False
+
+    def end_headers(self):
+        """ponytail: the sign-in cookie of the boards before D30 (this board's name, and board_token) is deleted when a browser still brings it, on whatever it is answered, a redirect
+        to the canonical host included; drop this after one release."""
+        cookies = self.headers.get("Cookie", "") if getattr(self, "headers", None) else ""
+        brought = {part.strip().partition("=")[0] for part in cookies.split(";")}
+        for name in dict.fromkeys([self.server.cookie, "board_token"]):
+            if name in brought:
+                self.send_header("Set-Cookie", "%s=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict" % name)
+        super().end_headers()
 
     def drain(self, n):
         """read what the client is sending (up to a limit) and drop it, so it can read our answer instead of a reset."""
@@ -1234,15 +1236,9 @@ class Handler(BaseHTTPRequestHandler):
         return self._session
 
     def authed(self):
-        """the main token or a browser session, in the header, or the main token in the sign-in cookie."""
-        if self.bearer() or self.session():
-            return True
-        tok = self.server.token
-        for part in self.headers.get("Cookie", "").split(";"):
-            k, _, v = part.strip().partition("=")
-            if k in (self.server.cookie, "board_token") and _eq(urllib.parse.unquote(v), tok):  # ponytail: "board_token" is the name before boards had their own; read it for one release, then drop it
-                return True
-        return False
+        """the main token or a browser session, in the Authorization header: nothing else. A cookie authenticates nothing: a browser sends the cookies of a host name to every
+        port on it, so a program that listens on another port (a plot, say) could have the browser hand it the farmer's."""
+        return self.bearer() or self.session()
 
     def hook_authed(self):
         """the hook-only token (Authorization header only, no cookie); allowed on POST /api/hook and nowhere else."""
@@ -1265,22 +1261,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         qs = urllib.parse.parse_qs(u.query)
-        tok = self.server.token
-        if u.path == "/" and tok is not None and "token" in qs and _eq(qs["token"][0], tok):
-            return self.send(302, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(self.server.cookie, tok))])
+        if u.path == "/" and self.server.token is not None and "token" in qs:
+            return self.token_link(qs["token"][0])
         if u.path.startswith("/brand/"):
             return self.r_brand(qs, name=urllib.parse.unquote(u.path[7:]))
-        if u.path == "/signout":
-            return self.r_signout(qs)
-        if not self.authed():
-            if u.path == "/" and "text/html" in self.headers.get("Accept", ""):
-                return self.send(200, self.server.login.replace("{{ERR}}", "").encode(), "text/html")
-            return self.send(401, {"error": "unauthorized"} if u.path != "/" else b"unauthorized: open /?token=<SHEEPDOG_TOKEN> once",
-                             "application/json" if u.path != "/" else "text/plain")
         fn, g = self.find("GET", u.path)
+        if fn not in (self.r_page, self.r_arch, self.r_signout) and not self.authed():  # the board page and this page hold no board data: anyone may load them
+            return self.send(401, {"error": "unauthorized"})
         if fn is None:
             return self.send(404, {"error": "not found"})
         fn(qs, **g)
+
+    def token_link(self, tok):
+        """an old link, /?token=<main token>: a one-time ticket in the fragment (the page exchanges it, and it is never in the address); a wrong token goes to the front page and counts like any wrong token."""
+        if self.throttled():
+            return self.too_many()
+        if _eq(tok, self.server.token):
+            return self.send(302, b"", "text/plain", [("Location", "/#ticket=" + self.server.mint_ticket())])
+        self.failed()
+        self.send(302, b"", "text/plain", [("Location", "/")])
 
     def find(self, method, path):
         """the ROUTES table is the only router: (handler, named groups) or (None, None)."""
@@ -1306,10 +1305,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def r_signout(self, qs):
-        """clears this board's sign-in cookie, and the name from before boards had their own (it still signs in, so leaving it would make signing out do nothing), then goes to
-        the front page. No token is needed: clearing a cookie is harmless."""
-        names = [self.server.cookie] + ([] if self.server.cookie == "board_token" else ["board_token"])
-        self.send(302, b"", "text/plain", [("Location", "/")] + [("Set-Cookie", "%s=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" % n) for n in names])
+        """an old link (the Sign out of the boards before D30): the front page. The page signs out by itself."""
+        self.send(302, b"", "text/plain", [("Location", "/")])
 
     def r_arch(self, qs):
         self.send(200, arch_page(self.server.db, self.server.page).encode(), "text/html")
@@ -1362,21 +1359,9 @@ class Handler(BaseHTTPRequestHandler):
     def too_many(self):
         self.send(429, {"error": "too many attempts, wait a minute"}, extra=[("Retry-After", "60")])
 
-    def login(self):
-        if self.throttled():
-            return self.send(429, b"too many attempts, wait a minute", "text/plain", [("Retry-After", "60")])
-        n = min(int(self.headers.get("Content-Length") or 0), 4096)
-        tok = urllib.parse.parse_qs(self.rfile.read(n).decode("utf-8", "replace")).get("token", [""])[0]
-        if self.server.token is not None and _eq(tok, self.server.token):
-            return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(self.server.cookie, self.server.token))])
-        self.failed()
-        self.send(401, self.server.login.replace("{{ERR}}", "<p class=err>Wrong token</p>").encode(), "text/html")
-
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
         fn, g = self.find("POST", path)
-        if fn == self.r_login if fn else False:
-            return self.login()
         if fn == self.r_session if fn else False:  # the way in: nothing to show yet
             pass
         elif fn in (self.r_tickets, self.r_revoke) if fn else False:  # they make or end credentials: the main token only, never a browser session
@@ -1431,9 +1416,6 @@ class Handler(BaseHTTPRequestHandler):
     def r_done(self, d, id):
         out = self.server.db.finish_decision(int(id))
         return out if out else self.send(404, {"error": "no such decision"})
-
-    def r_login(self, d=None):
-        return self.login()
 
     def r_tickets(self, d):
         return {"ticket": self.server.mint_ticket(), "expires_in": int(self.server.ticket_ttl)}
@@ -1501,7 +1483,7 @@ def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, ho
     srv.token = token
     srv.hook_token = hook_token  # a second token, accepted on POST /api/hook only (None: off)
     srv.fails = {}
-    srv.page, srv.login = board_page(name, home_url, token is not None), login_page(name, home_url)  # name and home URL as check_board left them
+    srv.page = board_page(name, home_url, token is not None)  # name and home URL as check_board left them
     srv.cookie = cookie or cookie_name(srv.server_address[1])  # the port it really got, also for port 0
     srv.canon = canon_of(canonical) if canonical else None  # (origin, Host values): answer only there, see Handler.parse_request; None: any host
     return srv
@@ -1702,8 +1684,8 @@ def main():
     s.add_argument("--allow", action="append", default=[], metavar="DIR", help="accept hooks only from DIR and below (repeatable; adds to $SHEEPDOG_ALLOW; none = every folder)")
     s.add_argument("--name", help="the board's name, shown in the page title and the header (default: $SHEEPDOG_NAME)")
     s.add_argument("--home-url", metavar="URL", help='an "All boards" link in the header, an http or https URL (default: $SHEEPDOG_HOME_URL)')
-    s.add_argument("--cookie-name", metavar="NAME", help="the sign-in cookie's name (default: $SHEEPDOG_COOKIE, else board_token_<port>: boards on one host must not share it)")
-    s.add_argument("--canonical-url", metavar="URL", help="the only URL the board answers at, an http or https URL; a request on another host name is sent there before any sign-in or cookie (default: $SHEEPDOG_CANONICAL_URL; none = any host)")
+    s.add_argument("--cookie-name", metavar="NAME", help="the name of the old sign-in cookie this board deletes when a browser still brings it; no cookie is set any more (default: $SHEEPDOG_COOKIE, else board_token_<port>)")
+    s.add_argument("--canonical-url", metavar="URL", help="the only URL the board answers at, an http or https URL; a request on another host name is sent there before any sign-in (default: $SHEEPDOG_CANONICAL_URL; none = any host)")
     s.add_argument("--session-idle", metavar="DURATION", help="how long a browser session may sit unused before it ends: whole hours, minutes and seconds, such as 720h, 90m or 1h30m (default: $SHEEPDOG_SESSION_IDLE, else 720h)")
     t = sub.add_parser("task", help="create or update a task")
     t.add_argument("key")
@@ -1760,7 +1742,7 @@ def main():
 
 
 # ---------------------------------------------------------------- the page (web/board.html)
-PAGE = board_page()  # the page with no name and no home link; each server fills its own (make_server)
+PAGE = board_page(signout=True)  # the page of a board with no name and no home link that asks for a token; each server fills its own (make_server)
 
 if __name__ == "__main__":
     main()

@@ -38,8 +38,8 @@ type route struct {
 
 // routes is the router: the /architecture page is generated from this table.
 var routes = []route{
-	{"GET", `/`, "page", "the board page, one HTML document", nil},
-	{"GET", `/architecture`, "arch", "this page", nil},
+	{"GET", `/`, "page", "the board page, one HTML document: the same for everyone, it holds no board data (the page signs in by itself)", nil},
+	{"GET", `/architecture`, "arch", "this page (public: routes, tables and numbers, no board data)", nil},
 	{"GET", `/api/state`, "state", "tasks, agents and events changed since ?since=rev; the page polls it every 3 s", nil},
 	{"GET", `/api/standup`, "standup", "plain-text standup (Copy standup)", nil},
 	{"GET", `/api/task/(?P<key>[^/]+)/events`, "events", "one task's timeline events", nil},
@@ -55,9 +55,8 @@ var routes = []route{
 	{"POST", `/api/session`, "session", "a ticket or the main token, for a browser session; wrong ones are throttled", nil},
 	{"POST", `/api/logout`, "logout", "a browser session: ends it", nil},
 	{"POST", `/api/sessions/revoke`, "revoke", "main token only: ends every browser session", nil},
-	{"GET", `/brand/(?P<name>[^/]+)`, "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in page uses them)", nil},
-	{"POST", `/login`, "login", "token form, sets the cookie", nil},
-	{"GET", `/signout`, "signout", "clears this board's sign-in cookie and goes to the front page; no token needed", nil},
+	{"GET", `/brand/(?P<name>[^/]+)`, "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in view uses them)", nil},
+	{"GET", `/signout`, "signout", "an old link: goes to the front page (the page signs out by itself)", nil},
 }
 
 type hookEvent struct{ name, doc string }
@@ -81,7 +80,7 @@ func init() {
 type Board struct {
 	Name      string // shown in the page title and the header; empty keeps the plain sheepdog look
 	HomeURL   string // an "All boards" link in the header (http or https); empty: no link
-	Cookie    string // the sign-in cookie's name; empty: board_token, the name from before boards had their own
+	Cookie    string // the name of the old sign-in cookie the board deletes when a browser still brings it (no cookie is set any more); empty: board_token
 	Canonical string // the only URL the board answers at (http or https; its scheme, host and port); a request on any other host is sent there. Empty: any host
 	// SessionIdle is how long a browser session may sit unused before it ends: whole hours, minutes and seconds written as a Go duration ("720h", "90m", "1h30m"). Empty: 720h
 	SessionIdle string
@@ -93,7 +92,7 @@ var cookieRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 func CheckBoard(b Board) (Board, error) {
 	trim := func(s string) string { return strings.Trim(s, " \t\r\n") }
 	b.Name, b.HomeURL, b.Cookie, b.Canonical, b.SessionIdle = trim(b.Name), trim(b.HomeURL), trim(b.Cookie), trim(b.Canonical), trim(b.SessionIdle)
-	// braces: the sign-in page is filled again per request
+	// braces: a name must never look like a placeholder to a fill
 	if n := b.Name; n != "" && (utf8.RuneCountInString(n) > 64 || !utf8.ValidString(n) || strings.ContainsAny(n, "{}") || strings.IndexFunc(n, unicode.IsControl) >= 0) {
 		return b, errors.New("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
 	}
@@ -197,8 +196,7 @@ type Server struct {
 	cookie string // the sign-in cookie's name
 	canon  *canon // nil: the board answers on any host
 	idle   int64  // seconds a browser session may sit unused
-	board  []byte // the filled pages, built once
-	login  string // still holds {{ERR}}
+	board  []byte // the filled page, built once
 	arch   string // template, newlines dropped
 
 	failMu sync.Mutex
@@ -221,23 +219,25 @@ func New(db *store.DB, token *string, b Board) *Server {
 	if s.cookie == "" {
 		s.cookie = "board_token"
 	}
-	title, brand, home, signin := "sheepdog", "sheepdog", "", sheepdog.LoginFormHTML
+	title, brand, links, signin := "sheepdog", "sheepdog", "", sheepdog.SigninFormHTML
 	if b.Name != "" {
 		brand = pyEscaper.Replace(b.Name)
 		title = brand + " - sheepdog"
 	}
-	if b.HomeURL != "" { // a board a farm runs: the farmer opens it from the farm map, so the sign-in page sends them there instead of asking for a token
+	if b.HomeURL != "" { // a board a farm runs: the farmer opens it from the farm map, so its sign-in view sends them there instead of asking for a token
 		url := pyEscaper.Replace(b.HomeURL)
-		home = `<div class=hl><a href="` + url + `">All boards</a>`
-		if token != nil {
-			home += `<a href=/signout>Sign out</a>`
-		}
-		home += `</div>`
-		signin = strings.NewReplacer("{{HOME_URL}}", url).Replace(sheepdog.LoginFarmHTML)
+		links = `<a href="` + url + `">All boards</a>`
+		signin = strings.NewReplacer("{{HOME_URL}}", url).Replace(sheepdog.SigninFarmHTML)
 	}
-	r := strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{BASE_CSS}}", sheepdog.BaseCSS, "{{TITLE}}", title, "{{BOARD}}", brand, "{{HOME}}", home)
+	if token != nil {
+		links += `<a href=/signout id=so>Sign out</a>`
+	}
+	home := ""
+	if links != "" {
+		home = `<div class=hl>` + links + `</div>`
+	}
+	r := strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{BASE_CSS}}", sheepdog.BaseCSS, "{{TITLE}}", title, "{{BOARD}}", brand, "{{HOME}}", home, "{{SIGNIN}}", signin)
 	s.board = []byte(r.Replace(sheepdog.BoardHTML))
-	s.login = strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{TITLE}}", title, "{{BOARD}}", brand, "{{SIGNIN}}", signin).Replace(sheepdog.LoginHTML)
 	s.arch = strings.ReplaceAll(sheepdog.ArchHTML, "\n", "")
 	return s
 }
@@ -287,10 +287,6 @@ func first(qs map[string][]string, k, def string) string {
 		return v[0]
 	}
 	return def
-}
-
-func (s *Server) setCookie(tok string) string {
-	return s.cookie + "=" + store.Quote(tok) + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000"
 }
 
 var pyEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#x27;")
@@ -362,19 +358,9 @@ func (q *req) session() bool {
 	return q.sess == 2
 }
 
-// authed says whether the request carries the main token or a browser session, in the header, or the main token in the sign-in cookie.
-func (q *req) authed() bool {
-	if q.bearer() || q.session() {
-		return true
-	}
-	for _, part := range strings.Split(q.r.Header.Get("Cookie"), ";") {
-		k, v, _ := strings.Cut(strings.TrimSpace(part), "=")
-		if (k == q.s.cookie || k == "board_token") && eq(pyUnquote(v), *q.s.Token) { // ponytail: "board_token" is the name before boards had their own; read it for one release, then drop it
-			return true
-		}
-	}
-	return false
-}
+// authed says whether the request carries the main token or a browser session in the Authorization header: nothing else. A cookie authenticates nothing: a browser sends the
+// cookies of a host name to every port on it, so a program that listens on another port (a plot, say) could have the browser hand it the farmer's.
+func (q *req) authed() bool { return q.bearer() || q.session() }
 
 // hookAuthed says whether the request carries the hook-only token (Authorization header only, no cookie); the caller allows it on POST /api/hook and nowhere else.
 func (q *req) hookAuthed() bool {
@@ -434,6 +420,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			q.json(500, map[string]string{"error": msg})
 		}
 	}()
+	q.clearOldCookies()
 	if !q.canonical() {
 		return
 	}
@@ -447,7 +434,24 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// canonical comes first, before any sign-in or cookie: a request that did not arrive by the canonical host and port is sent there (302 for GET and HEAD, the same
+// clearOldCookies puts a deletion on the answer for each sign-in cookie of the boards before D30 that the browser still brings (this board's name, and board_token), whatever the
+// answer turns out to be, a redirect to the canonical host included.
+// ponytail: drop this after one release.
+func (q *req) clearOldCookies() {
+	brought := map[string]bool{}
+	for _, part := range strings.Split(strings.Join(q.r.Header.Values("Cookie"), ";"), ";") {
+		k, _, _ := strings.Cut(strings.TrimSpace(part), "=")
+		brought[k] = true
+	}
+	for _, name := range []string{q.s.cookie, "board_token"} {
+		if brought[name] {
+			q.w.Header().Add("Set-Cookie", name+"=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")
+			brought[name] = false // this board's name may be board_token
+		}
+	}
+}
+
+// canonical comes first, before any sign-in: a request that did not arrive by the canonical host and port is sent there (302 for GET and HEAD, the same
 // path and query; 421 for any other method, since a client that posts to the wrong host is misconfigured, not following a link). It says whether the request may go on.
 func (q *req) canonical() bool {
 	c := q.s.canon
@@ -471,31 +475,23 @@ func (q *req) get() {
 	path, rawq := rawPath(q.r)
 	q.qs = parseQS(rawq)
 	s := q.s
-	if path == "/" && s.Token != nil && len(q.qs["token"]) > 0 && eq(q.qs["token"][0], *s.Token) {
-		q.send(302, []byte{}, "text/plain", [2]string{"Location", "/"}, [2]string{"Set-Cookie", s.setCookie(*s.Token)})
+	if path == "/" && s.Token != nil && len(q.qs["token"]) > 0 {
+		q.tokenLink(q.qs["token"][0])
 		return
 	}
 	if strings.HasPrefix(path, "/brand/") {
 		q.brand(pyUnquote(path[7:]))
 		return
 	}
-	if path == "/signout" {
-		q.signout()
-		return
-	}
-	if !q.authed() {
-		if path == "/" && strings.Contains(q.r.Header.Get("Accept"), "text/html") {
-			q.send(200, strings.Replace(s.login, "{{ERR}}", "", 1), "text/html")
-			return
-		}
-		if path != "/" {
-			q.json(401, map[string]string{"error": "unauthorized"})
-		} else {
-			q.send(401, "unauthorized: open /?token=<SHEEPDOG_TOKEN> once", "text/plain")
-		}
-		return
-	}
 	rt, g := find("GET", path)
+	if rt != nil && rt.name == "signout" { // an old link (the Sign out of the boards before D30): the page signs out by itself
+		q.send(302, []byte{}, "text/plain", [2]string{"Location", "/"})
+		return
+	}
+	if public := rt != nil && (rt.name == "page" || rt.name == "arch"); !public && !q.authed() { // the board page and the architecture page hold no board data: anyone may load them
+		q.json(401, map[string]string{"error": "unauthorized"})
+		return
+	}
 	if rt == nil {
 		q.json(404, map[string]string{"error": "not found"})
 		return
@@ -538,18 +534,20 @@ func (q *req) get() {
 	}
 }
 
-// signout clears this board's sign-in cookie, and the name from before boards had their own (it still signs in, so leaving it would make signing out do nothing), then goes
-// to the front page. No token is needed: clearing a cookie is harmless.
-func (q *req) signout() {
-	names := []string{q.s.cookie}
-	if q.s.cookie != "board_token" {
-		names = append(names, "board_token")
+// tokenLink answers an old link, /?token=<main token>: a one-time ticket in the fragment (the page exchanges it, and it is never in the address); a wrong token goes to the front
+// page and counts like any wrong token.
+func (q *req) tokenLink(tok string) {
+	s, host := q.s, q.remote()
+	if s.throttled(host) {
+		q.tooMany()
+		return
 	}
-	extra := [][2]string{{"Location", "/"}}
-	for _, n := range names {
-		extra = append(extra, [2]string{"Set-Cookie", n + "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
+	if eq(tok, *s.Token) {
+		q.send(302, []byte{}, "text/plain", [2]string{"Location", "/#ticket=" + s.mintTicket()})
+		return
 	}
-	q.send(302, []byte{}, "text/plain", extra...)
+	s.failed(host)
+	q.send(302, []byte{}, "text/plain", [2]string{"Location", "/"})
 }
 
 func isDigits(s string) bool {
@@ -664,35 +662,9 @@ func (q *req) tooMany() {
 	q.send(429, map[string]string{"error": "too many attempts, wait a minute"}, "application/json", [2]string{"Retry-After", "60"})
 }
 
-func (q *req) login() {
-	s := q.s
-	host := q.remote()
-	if s.throttled(host) {
-		q.send(429, "too many attempts, wait a minute", "text/plain", [2]string{"Retry-After", "60"})
-		return
-	}
-	n := int64(0)
-	if q.r.ContentLength > 0 {
-		n = min(q.r.ContentLength, 4096)
-	}
-	http.NewResponseController(q.w).SetReadDeadline(time.Now().Add(30 * time.Second))
-	body, _ := io.ReadAll(io.LimitReader(q.r.Body, n))
-	tok := first(parseQS(strings.ToValidUTF8(string(body), "�")), "token", "")
-	if s.Token != nil && eq(tok, *s.Token) {
-		q.send(303, []byte{}, "text/plain", [2]string{"Location", "/"}, [2]string{"Set-Cookie", s.setCookie(*s.Token)})
-		return
-	}
-	s.failed(host)
-	q.send(401, strings.Replace(s.login, "{{ERR}}", "<p class=err>Wrong token</p>", 1), "text/html")
-}
-
 func (q *req) post() {
 	path, _ := rawPath(q.r)
 	rt, g := find("POST", path)
-	if rt != nil && rt.name == "login" {
-		q.login()
-		return
-	}
 	name := ""
 	if rt != nil {
 		name = rt.name

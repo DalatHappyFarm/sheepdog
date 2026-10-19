@@ -191,7 +191,7 @@ func TestAuth(t *testing.T) {
 	for _, tc := range []struct {
 		path, tok string
 		want      int
-	}{{"/api/state", "", 401}, {"/api/state", "wrong", 401}, {"/", token, 200}, {"/", "", 401}} {
+	}{{"/api/state", "", 401}, {"/api/state", "wrong", 401}, {"/api/state", token, 200}, {"/", token, 200}, {"/", "", 200}, {"/", "wrong", 200}} { // the page is the same for everyone
 		if st, _, _ := e.do("GET", tc.path, nil, auth(tc.tok)); st != tc.want {
 			t.Errorf("GET %s tok=%q: %d, want %d", tc.path, tc.tok, st, tc.want)
 		}
@@ -199,49 +199,92 @@ func TestAuth(t *testing.T) {
 	if st, _ := e.raw("/api/task", []byte("{}"), ""); st != 401 {
 		t.Errorf("POST without token: %d", st)
 	}
+	// an old link, /?token=: a one-time ticket in the fragment, never a cookie, and the token is not in the answer
 	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, _ := noRedirect.Get(e.ts.URL + "/?token=" + token)
-	if resp.StatusCode != 302 {
-		t.Fatalf("token query: %d", resp.StatusCode)
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	loc := resp.Header.Get("Location")
+	if resp.StatusCode != 302 || !regexp.MustCompile(`^/#ticket=[0-9a-f]{64}$`).MatchString(loc) || len(resp.Header.Values("Set-Cookie")) != 0 || len(body) != 0 || strings.Contains(fmt.Sprint(resp.Header), token) {
+		t.Fatalf("token query: %d %q %q %q", resp.StatusCode, loc, resp.Header.Values("Set-Cookie"), body)
 	}
-	cookie := resp.Header.Get("Set-Cookie")
-	if !strings.Contains(cookie, "HttpOnly") || !strings.Contains(cookie, "SameSite=Strict") {
-		t.Errorf("cookie: %s", cookie)
+	ticket := strings.TrimPrefix(loc, "/#ticket=")
+	st, out := e.postTok("/api/session", obj{"ticket": ticket}, "")
+	if sess, _ := out["session"].(string); st != 200 || !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(sess) {
+		t.Fatalf("the ticket of the link: %d %v", st, out)
 	}
-	st, _, _ := e.do("GET", "/api/state", nil, map[string]string{"Cookie": strings.SplitN(cookie, ";", 2)[0]})
-	if st != 200 {
-		t.Errorf("cookie sign-in: %d", st)
+	if st, _ := e.postTok("/api/session", obj{"ticket": ticket}, ""); st != 401 {
+		t.Errorf("the ticket is good once: %d", st)
+	}
+	resp, _ = noRedirect.Get(e.ts.URL + "/?token=wrong") // a wrong token goes to the front page, signs nobody in
+	resp.Body.Close()
+	if resp.StatusCode != 302 || resp.Header.Get("Location") != "/" || len(resp.Header.Values("Set-Cookie")) != 0 {
+		t.Errorf("wrong token query: %d %q %q", resp.StatusCode, resp.Header.Get("Location"), resp.Header.Values("Set-Cookie"))
+	}
+	// a cookie authenticates nothing, whatever its name and value
+	for _, c := range []string{"board_token=" + token, "board_token_1=" + token, "session=" + token, "sheepdog_session=" + token} {
+		if st, _, _ := e.do("GET", "/api/state", nil, map[string]string{"Cookie": c}); st != 401 {
+			t.Errorf("cookie %q: %d, want 401", strings.SplitN(c, "=", 2)[0], st)
+		}
 	}
 }
 
-func TestLoginPageAndThrottle(t *testing.T) {
+// The way in is /?token= (an old link) and POST /api/session: both count a wrong token against the address, five a minute, then 429 even for the right one.
+func TestWrongTokensAreThrottled(t *testing.T) {
 	e := newEnv(t)
-	html := map[string]string{"Accept": "text/html", "Content-Type": "application/x-www-form-urlencoded"}
-	st, b, _ := e.do("GET", "/", nil, html)
-	if st != 200 || !strings.Contains(string(b), "Sign in") {
-		t.Fatalf("login page: %d", st)
-	}
-	if st, _, _ := e.do("GET", "/", nil, nil); st != 401 {
-		t.Errorf("non-HTML clients keep 401: %d", st)
-	}
-	st, b, _ = e.do("POST", "/login", []byte("token=wrong"), html)
-	if st != 401 || !strings.Contains(string(b), "Wrong token") {
-		t.Errorf("wrong token: %d", st)
-	}
 	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, _ := noRedirect.Post(e.ts.URL+"/login", "application/x-www-form-urlencoded", strings.NewReader("token="+token))
-	if resp.StatusCode != 303 || resp.Header.Get("Location") != "/" {
-		t.Errorf("right token: %d %s", resp.StatusCode, resp.Header.Get("Location"))
-	}
-	e2 := newEnv(t) // a fresh throttle: five wrong attempts, then 429 even with the right token
 	var codes []int
 	for i := 0; i < 6; i++ {
-		st, _, _ := e2.do("POST", "/login", []byte("token=wrong"), html)
-		codes = append(codes, st)
+		resp, _ := noRedirect.Get(e.ts.URL + "/?token=wrong")
+		resp.Body.Close()
+		codes = append(codes, resp.StatusCode)
 	}
-	eqv(t, codes, []int{401, 401, 401, 401, 401, 429}, "throttle")
-	if st, _, h := e2.do("POST", "/login", []byte("token="+token), html); st != 429 || h.Get("Retry-After") != "60" {
-		t.Errorf("right token while throttled: %d", st)
+	eqv(t, codes, []int{302, 302, 302, 302, 302, 429}, "throttle")
+	resp, _ := noRedirect.Get(e.ts.URL + "/?token=" + token)
+	resp.Body.Close()
+	if resp.StatusCode != 429 || resp.Header.Get("Retry-After") != "60" {
+		t.Errorf("right token while throttled: %d", resp.StatusCode)
+	}
+	if st, _ := e.postTok("/api/session", obj{"token": token}, ""); st != 429 { // the same address, the same count
+		t.Errorf("POST /api/session while throttled: %d", st)
+	}
+	e2 := newEnv(t) // a fresh throttle: wrong ones through the API count the same
+	for i := 0; i < 5; i++ {
+		e2.postTok("/api/session", obj{"token": "wrong"}, "")
+	}
+	resp, _ = noRedirect.Get(e2.ts.URL + "/?token=" + token)
+	resp.Body.Close()
+	if resp.StatusCode != 429 {
+		t.Errorf("five wrong tokens at /api/session, then the right one at /?token=: %d", resp.StatusCode)
+	}
+	if st, _ := e.raw("/login", []byte("token="+token), ""); st != 401 { // /login is gone
+		t.Errorf("POST /login: %d, want 401 (no such route, and no token)", st)
+	}
+	if st, _ := e.raw("/login", []byte("token="+token), token); st != 404 {
+		t.Errorf("POST /login with the token: %d, want 404", st)
+	}
+}
+
+// The board page holds no board data: it is the same bytes for everyone, whatever is on the board.
+func TestBoardPageIsTheSameForEveryoneAndHoldsNoData(t *testing.T) {
+	e := newEnv(t)
+	e.post("/api/task", obj{"key": "SEC1", "title": "zq title marker", "next": "zq next marker"})
+	e.hook(obj{"hook_event_name": "Notification", "session_id": "s", "cwd": "/work/x", "message": "zq event marker"})
+	_, signedIn, _ := e.do("GET", "/", nil, auth(token))
+	for name, h := range map[string]map[string]string{"nobody": nil, "html": {"Accept": "text/html"}, "a wrong token": auth("nope")} {
+		st, b, hd := e.do("GET", "/", nil, h)
+		if st != 200 || !bytes.Equal(b, signedIn) || !strings.HasPrefix(hd.Get("Content-Type"), "text/html") {
+			t.Errorf("%s: %d, %d bytes (the signed-in page has %d)", name, st, len(b), len(signedIn))
+		}
+	}
+	for _, data := range []string{"zq title", "zq next", "zq event", "SEC1", token} {
+		if strings.Contains(string(signedIn), data) {
+			t.Errorf("the board page holds %q", data)
+		}
+	}
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if resp, _ := noRedirect.Get(e.ts.URL + "/signout"); resp.StatusCode != 302 || resp.Header.Get("Location") != "/" {
+		t.Errorf("an old Sign out link: %d %q, want a redirect to the front page", resp.StatusCode, resp.Header.Get("Location"))
 	}
 }
 
@@ -270,7 +313,7 @@ func TestHookTokenWorksOnPostHookAndNowhereElse(t *testing.T) {
 	rev := e.state(0)["cursor"] // the refused calls below must not move it
 	for _, tc := range []struct{ method, path string }{
 		{"GET", "/api/state"}, {"GET", "/api/standup?off=0"}, {"GET", "/api/task/HK1/events"}, {"GET", "/api/decisions/wait?cwd=/work/hk1&timeout=0"},
-		{"GET", "/"}, {"GET", "/architecture"}, {"GET", "/api/hook"},
+		{"GET", "/api/hook"},
 		{"POST", "/api/task"}, {"POST", "/api/task/HK1/brief"}, {"POST", "/api/task/HK1/decision"}, {"POST", "/api/decision/1/done"}, {"POST", "/api/agent"}, {"POST", "/api/archive"},
 	} {
 		var body []byte
@@ -281,12 +324,17 @@ func TestHookTokenWorksOnPostHookAndNowhereElse(t *testing.T) {
 			t.Errorf("%s %s with the hook-only token: %d %s, want 401", tc.method, tc.path, st, b)
 		}
 	}
-	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	if resp, err := noRedirect.Get(e.ts.URL + "/?token=" + hookOnly); err != nil || resp.StatusCode != 401 || resp.Header.Get("Set-Cookie") != "" {
-		t.Errorf("/?token= with the hook-only token must not sign in: %v %v", err, resp)
+	for _, path := range []string{"/", "/architecture"} { // the pages hold no board data: anyone may load them, the hook-only token too
+		if st, _, _ := e.do("GET", path, nil, auth(hookOnly)); st != 200 {
+			t.Errorf("GET %s with the hook-only token: %d, want 200", path, st)
+		}
 	}
-	if st, _, h := e.do("POST", "/login", []byte("token="+hookOnly), map[string]string{"Content-Type": "application/x-www-form-urlencoded"}); st != 401 || h.Get("Set-Cookie") != "" {
-		t.Errorf("/login with the hook-only token must not sign in: %d", st)
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if resp, err := noRedirect.Get(e.ts.URL + "/?token=" + hookOnly); err != nil || resp.StatusCode != 302 || resp.Header.Get("Location") != "/" || resp.Header.Get("Set-Cookie") != "" {
+		t.Errorf("/?token= with the hook-only token must not sign in (a redirect to the front page, no ticket): %v %v", err, resp)
+	}
+	if st, out := e.postTok("/api/session", obj{"token": hookOnly}, ""); st != 401 || out["session"] != nil {
+		t.Errorf("POST /api/session with the hook-only token must not sign in: %d %v", st, out)
 	}
 	if st, _, _ := e.do("POST", "/api/hook", []byte("{}"), map[string]string{"Cookie": "board_token=" + hookOnly}); st != 401 {
 		t.Errorf("a cookie never carries the hook-only token: %d", st)
@@ -383,8 +431,8 @@ func TestHookTokenReportsButNeverClaimsADecision(t *testing.T) {
 	}
 }
 
-// The wait route claims decisions, so it needs the token in the Authorization header: the cookie is not enough. A card can hold a picture
-// whose address is this very route, and the browser sends the cookie with it when the farmer merely opens the card.
+// The wait route claims decisions, so it needs the main token in the Authorization header: a cookie is not enough (it authenticates nothing now), and neither is a browser session.
+// A card can hold a picture whose address is this very route, and the browser requests it, with whatever it sends to that address, when the farmer merely opens the card.
 func TestWaitNeedsTheTokenAsHeaderNotCookie(t *testing.T) {
 	e := newEnv(t)
 	e.brief("WC", "/work/wc")
@@ -397,8 +445,8 @@ func TestWaitNeedsTheTokenAsHeaderNotCookie(t *testing.T) {
 		}
 	}
 	eqv(t, e.db.Q("SELECT status FROM decisions")[0]["status"], "pending", "nothing was claimed")
-	if st, _, _ := e.do("GET", "/api/state", nil, map[string]string{"Cookie": "board_token=" + token}); st != 200 { // the board itself keeps working on the cookie
-		t.Errorf("the cookie still signs the board in: %d", st)
+	if st, _, _ := e.do("GET", "/api/state", nil, map[string]string{"Cookie": "board_token=" + token}); st != 401 { // the board does not work on the cookie either
+		t.Errorf("the cookie signs the board in: %d", st)
 	}
 	st, b, _ := e.do("GET", wait, nil, map[string]string{"Authorization": "bearer " + token}) // any case of "bearer"
 	var got []obj
@@ -1281,23 +1329,24 @@ func TestBoardPageSizeBudget(t *testing.T) {
 
 func TestArchitecturePageCoversRoutesTablesAndEvents(t *testing.T) {
 	e := newEnv(t)
-	if st, _, _ := e.do("GET", "/architecture", nil, nil); st != 401 {
-		t.Error("needs a token")
+	e.post("/api/task", obj{"key": "AR1", "title": "zq title marker"})
+	st, b, _ := e.do("GET", "/architecture", nil, nil) // public: routes, tables and numbers are not board data
+	if strings.Contains(string(b), "zq title") || strings.Contains(string(b), "AR1") {
+		t.Error("the architecture page holds board data")
 	}
-	st, b, _ := e.get("/architecture")
 	page := string(b)
-	if st != 200 || len(b) >= 17*1024 || !strings.Contains(page, "<svg") || !strings.Contains(page, "Parents and sub-tasks") || strings.Index(page, "<svg") > strings.Index(page, "<h2>") {
+	if st != 200 || len(b) >= 16*1024 || !strings.Contains(page, "<svg") || !strings.Contains(page, "Parents and sub-tasks") || strings.Index(page, "<svg") > strings.Index(page, "<h2>") {
 		t.Fatalf("page: %d, %d bytes", st, len(b))
 	}
 	if !regexp.MustCompile(`<code>tasks</code></td><td>[^<]*\bparent\b`).MatchString(page) {
 		t.Error("tasks.parent missing from the generated table")
 	}
-	for _, rt := range []string{"/api/task/&lt;key&gt;/events", "/api/decision/&lt;id&gt;/done", "/brand/&lt;name&gt;", "/login", "/api/decisions/wait"} {
+	for _, rt := range []string{"/api/task/&lt;key&gt;/events", "/api/decision/&lt;id&gt;/done", "/brand/&lt;name&gt;", "/api/session", "/api/tickets", "/api/logout", "/api/sessions/revoke", "/api/decisions/wait"} {
 		if !strings.Contains(page, rt) {
 			t.Errorf("route %s missing", rt)
 		}
 	}
-	for _, tb := range []string{"tasks", "agents", "events", "decisions"} {
+	for _, tb := range []string{"tasks", "agents", "events", "decisions", "sessions"} {
 		if !strings.Contains(page, "<code>"+tb+"</code>") {
 			t.Errorf("table %s missing", tb)
 		}
@@ -1528,7 +1577,7 @@ func TestNothingIdentifyingIsStoredOrServed(t *testing.T) {
 		hook(p)
 	}
 	var blobs []string
-	for _, tb := range []string{"tasks", "agents", "events", "decisions"} {
+	for _, tb := range []string{"tasks", "agents", "events", "decisions", "sessions"} {
 		for _, r := range e.db.Q("SELECT * FROM " + tb) {
 			b, _ := json.Marshal(r)
 			blobs = append(blobs, string(b))
