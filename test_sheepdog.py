@@ -2250,7 +2250,7 @@ class PageSmokeTest(unittest.TestCase):
     def test_answer_toast_says_the_answer_is_saved(self):
         # a card with a folder: the decision is stored for the session to pick up, so the board says so (the clipboard copy is only a backup and may fail)
         import re
-        answer = ("setTimeout(()=>decide('S1',{action:'option',option:'merge'},'Approve and merge'),1500);setTimeout(()=>document.body.dataset.focus=document.activeElement.id,2300);"
+        answer = ("setTimeout(()=>decide('S1',{action:'option',option:'merge'},'Approve and merge'),1500);setTimeout(()=>document.body.dataset.focus=document.activeElement.id,3000);"
                   "loop();\n</script></body></html>")
         dom = self.dom(hash="S1", mangle=lambda h: h.replace("loop();\n</script></body></html>", answer))
         self.assertNotIn("data-err", dom)
@@ -2261,6 +2261,17 @@ class PageSmokeTest(unittest.TestCase):
         self.assertRegex(dom, r'id="rv-st" role="status"><span title="Approve and merge">Decided: Approve and merge</span> · \d\d:\d\d · sent, waiting for the agent</div>')
         self.assertIn('<div id="rv-opts"></div>', dom)  # once answered the buttons are gone, not greyed out, so the answer bar shrinks to its status line
         self.assertIn('data-focus="pc"', dom)  # and the focus they had moves to Close, still inside the dialog
+
+    def test_a_clipboard_that_never_answers_does_not_hold_the_answer_back(self):
+        # the copy is only a backup: a browser that leaves clipboard.writeText pending (no focus, a permission prompt, a loaded machine) must not hold the toast and the card back
+        import re
+        stub = "Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>new Promise(()=>{})},configurable:true});"
+        answer = stub + "setTimeout(()=>decide('S1',{action:'option',option:'merge'},'Approve and merge'),1500);loop();\n</script></body></html>"
+        dom = self.dom(hash="S1", mangle=lambda h: h.replace("loop();\n</script></body></html>", answer))
+        self.assertNotIn("data-err", dom)
+        box = dom[dom.index('<div id="ts"'):].split("<script>", 1)[0]
+        self.assertEqual(re.findall(r'<div class="to[^"]*" role="status">.*?<span>(.*?)</span>', box, re.S), ["Saved - the agent gets it when it next checks in"])  # saved; not copied, as far as it knows
+        self.assertRegex(dom, r'id="rv-st" role="status"><span title="Approve and merge">Decided: Approve and merge</span>')  # and the card moved on
 
     def test_css_colors_live_only_in_root_tokens(self):
         import re

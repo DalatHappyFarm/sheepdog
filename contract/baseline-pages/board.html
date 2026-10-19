@@ -555,7 +555,7 @@ async function decide(k,body,label){
   let o;try{o=tasks[k]=await api('/api/task/'+encodeURIComponent(k)+'/decision',body)}
   catch(e){dec.delete(k);toast('Could not record the decision: '+e.message,1);return}
   dec.delete(k);if(body.action==='reply')pr={open:0};
-  const ok=await cp;
+  const ok=await Promise.race([cp,new Promise(r=>setTimeout(r,700,false))]); //the copy is a backup: a stuck clipboard must not stall the card
   if(o.waiter)toast('Sent to the agent');
   else if(dpend(o))toast('Saved - the agent gets it when it next checks in'+(ok?'. Copied as a backup':''),0,6000);
   else if(ok)toast('Copied - paste it in the terminal');
