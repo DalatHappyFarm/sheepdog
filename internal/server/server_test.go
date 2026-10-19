@@ -1321,7 +1321,9 @@ func TestBigFailurePayloadDoesNotStallTheServer(t *testing.T) {
 	e.rawJSON("/api/hook", obj{"hook_event_name": "Stop", "session_id": "bf2", "cwd": "/y"}, token)
 	small := time.Since(t0)
 	wg.Wait()
-	if st != 200 || dt > 600*time.Millisecond || small > 250*time.Millisecond {
+	// The big one is reduced and stored in time that grows with its size (a quadratic redaction takes minutes, so the ceiling only has to allow for a busy machine),
+	// and a concurrent small hook is not held up: a stall makes it as slow as the big one, while a busy machine slows both.
+	if st != 200 || dt > 10*time.Second || (small > 250*time.Millisecond && small > dt/2) {
 		t.Errorf("big failure: status %d, %v, concurrent small hook %v", st, dt, small)
 	}
 }

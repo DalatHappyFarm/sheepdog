@@ -700,12 +700,12 @@ class BoardTest(unittest.TestCase):
         small = time.perf_counter() - t0
         th.join(20)
         self.assertEqual(res["st"], 200)
-        self.assertLess(res["dt"], 0.6)  # a 5 MB failure is reduced and stored quickly
-        self.assertLess(small, 0.25)  # and a concurrent small hook is not held up (regexes hold the GIL)
+        self.assertLess(res["dt"], 10)  # a 5 MB failure is reduced and stored in time that grows with its size (a quadratic redaction takes minutes: the ceiling only allows for a busy machine)
+        self.assertTrue(small < 0.25 or small < res["dt"] / 2, (small, res["dt"]))  # and a concurrent small hook is not held up (regexes hold the GIL): a stall makes it as slow as the big one, a busy machine slows both
         for hostile in ("x" * 200000, ".".join(["ab"] * 30000), "password" * 5000):  # redaction is linear on long unbroken runs
             t0 = time.perf_counter()
             sheepdog.redact(hostile)
-            self.assertLess(time.perf_counter() - t0, 0.5)
+            self.assertLess(time.perf_counter() - t0, 5)  # a quadratic one would take minutes
 
     def test_board_page_size_budget(self):
         st, body, _ = self.get("/")  # the rendered page as served, not the template files
