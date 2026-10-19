@@ -160,8 +160,8 @@ def scenario(r):
     r.get("state-bad-token", "/api/state", token="nope")
     r.get("standup-lowercase-bearer", "/api/standup?off=0", auth=False, hdr={"Authorization": "bearer " + TOKEN})
     r.get("token-query-gives-a-ticket", "/?token=" + TOKEN, auth=False)  # an old link: a one-time ticket in the fragment, never a cookie
-    r.get("token-query-wrong", "/?token=wrong", auth=False)  # to the front page; a wrong attempt (1 of 5 before the throttle at the end)
-    r.get("token-query-wrong-html", "/?token=wrong", auth=False, hdr={"Accept": "text/html"})  # (2)
+    r.get("token-query-wrong", "/?token=wrong", auth=False)  # to the front page; it never counts against the throttle at the end
+    r.get("token-query-wrong-html", "/?token=wrong", auth=False, hdr={"Accept": "text/html"})
     r.get("cookie-signs-nobody-in", "/api/standup?off=0", auth=False, hdr={"Cookie": "other=1; %s=%s" % (r.cookie, urllib.parse.quote(TOKEN))})  # no cookie authenticates anything; the old one is deleted
     r.get("cookie-wrong-value", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=wrong"})
     r.post("post-no-token", "/api/task", {"key": "X"}, auth=False)
@@ -365,13 +365,17 @@ def scenario(r):
     # ---------------------------------------------------------------- the CLI (client side of the same routes)
     cli_scenario(r)
 
-    # ---------------------------------------------------------------- sign-in throttle (last: five failures per address per minute, whatever the way in)
-    r.post("session-wrong-token", "/api/session", {"token": "wrong"}, auth=False)  # (3)
-    r.post("session-wrong-ticket", "/api/session", {"ticket": "0" * 64}, auth=False)  # (4)
-    r.get("token-query-wrong-again", "/?token=wrong", auth=False)  # (5)
-    r.post("session-sixth-attempt-throttled", "/api/session", {"token": "wrong"}, auth=False)
+    # ---------------------------------------------------------------- sign-in throttle (last: only a wrong token at /api/session counts, five per address per minute)
+    r.post("session-wrong-ticket-is-not-counted", "/api/session", {"ticket": "0" * 64}, auth=False)  # a wrong ticket: 401, never counted
+    r.get("token-query-wrong-again", "/?token=wrong", auth=False)  # nor is a wrong /?token= link: four uncounted failures by now (three wrong links and a wrong ticket)
+    for n in range(1, 6):
+        r.post("session-wrong-token-%d-of-5" % n, "/api/session", {"token": "wrong"}, auth=False)
+    r.post("session-sixth-wrong-token-throttled", "/api/session", {"token": "wrong"}, auth=False)
     r.post("session-right-token-also-throttled", "/api/session", {"token": TOKEN}, auth=False)
-    r.get("token-query-right-token-also-throttled", "/?token=" + TOKEN, auth=False)
+    r.get("token-query-right-token-is-not-throttled", "/?token=" + TOKEN, auth=False)  # the old link is not the form: a ticket, throttle or not
+    r.post("session-ticket-is-not-throttled", "/api/session", {"ticket": r.post("ticket-while-throttled", "/api/tickets")[1]["ticket"]}, auth=False)
+    r.post("session-wrong-ticket-is-not-throttled", "/api/session", {"ticket": "0" * 64}, auth=False)  # a 401, not a 429
+    r.post("session-bad-body-is-not-throttled", "/api/session", {}, auth=False)  # a 400: it is no guess
 
 
 def cli_scenario(r):
@@ -812,7 +816,7 @@ def sessions_stage(cmd, tmp, cli_cmd):
         r.post("ticket-with-no-credential", "/api/tickets", auth=False)
         r.post("ticket-with-a-wrong-token", "/api/tickets", token="nope")
         _, a = r.post("session-from-a-ticket", "/api/session", {"ticket": t["ticket"]}, auth=False)
-        r.post("the-ticket-is-used-up", "/api/session", {"ticket": t["ticket"]}, auth=False)  # a wrong attempt (1 of 5)
+        r.post("the-ticket-is-used-up", "/api/session", {"ticket": t["ticket"]}, auth=False)  # a 401, never counted: only wrong tokens count
         _, b = r.post("session-from-the-main-token", "/api/session", {"token": TOKEN}, auth=False)
         sa, sb = a["session"], b["session"]
         # a session works where the main token does
@@ -832,7 +836,7 @@ def sessions_stage(cmd, tmp, cli_cmd):
         r.post("session-body-bad-json", "/api/session", b'{"token":', auth=False, syntax=True)
         r.post("session-body-over-4096-bytes", "/api/session", b'{"token":"' + b"x" * 5000 + b'"}', auth=False)
         # JSON and nothing else: another content type is a 415 before any credential is looked at, and it never counts against the throttle (a page of another origin can send
-        # text/plain and form posts without asking first, and everything local is one address); five of them here, between wrong attempt 1 and 2
+        # text/plain and form posts without asking first, and everything local is one address); five of them here, before the first wrong token
         for name, ct in (("text-plain", "text/plain"), ("a-form", "application/x-www-form-urlencoded"), ("no-content-type", ""), ("multipart", "multipart/form-data; boundary=x"), ("a-json-lookalike", "application/jsonx")):
             r.post("session-as-" + name, "/api/session", {"token": TOKEN}, auth=False, hdr={"Content-Type": ct})
         r.post("task-as-text-plain", "/api/task", {"key": "S2", "title": "never made"}, hdr={"Content-Type": "text/plain"})
@@ -843,8 +847,8 @@ def sessions_stage(cmd, tmp, cli_cmd):
         r.get("state-after-the-refused-logout", "/api/standup?off=0", token=sa)
         for name, ct in (("a-charset", "application/json; charset=utf-8"), ("upper-case", "Application/JSON")):  # parameters and case are fine
             r.post("session-with-" + name, "/api/session", {"token": TOKEN}, auth=False, hdr={"Content-Type": ct})
-        r.post("session-from-an-unknown-ticket", "/api/session", {"ticket": "0" * 64}, auth=False)  # a wrong attempt (2 of 5)
-        r.post("session-from-a-wrong-token", "/api/session", {"token": "wrong"}, auth=False)  # (3 of 5)
+        r.post("session-from-an-unknown-ticket", "/api/session", {"ticket": "0" * 64}, auth=False)  # a 401, never counted
+        r.post("session-from-a-wrong-token", "/api/session", {"token": "wrong"}, auth=False)  # a wrong token: 1 of 5
         # logout ends that session only
         r.post("logout-with-a-session", "/api/logout", token=sa)
         r.get("state-with-the-ended-session", "/api/state", token=sa)
@@ -859,13 +863,17 @@ def sessions_stage(cmd, tmp, cli_cmd):
         r.get("state-with-a-revoked-session", "/api/state", token=c["session"])
         r.get("state-with-the-main-token-after-revoke", "/api/standup?off=0")
         r.post("revoke-with-no-session-left", "/api/sessions/revoke")
-        # the throttle: five wrong attempts a minute, then 429 for everything, the right token too
-        r.post("session-from-a-wrong-token-again", "/api/session", {"token": "wrong"}, auth=False)  # (4 of 5)
-        r.post("session-from-a-wrong-token-last", "/api/session", {"ticket": "wrong"}, auth=False)  # (5 of 5)
+        # the throttle: five wrong tokens a minute, then 429 for a token, the right one too; a ticket is never counted or held back
+        r.post("session-from-a-wrong-token-again", "/api/session", {"token": "wrong"}, auth=False)  # 2 of 5
+        r.post("session-from-a-wrong-token-third", "/api/session", {"token": "wrong"}, auth=False)  # 3 of 5
+        r.post("session-from-a-wrong-token-fourth", "/api/session", {"token": "wrong"}, auth=False)  # 4 of 5
+        r.post("session-from-a-wrong-token-last", "/api/session", {"token": "wrong"}, auth=False)  # 5 of 5
         r.post("session-throttled", "/api/session", {"token": "wrong"}, auth=False)
         r.post("session-right-token-throttled", "/api/session", {"token": TOKEN}, auth=False)
-        r.post("session-ticket-throttled", "/api/session", {"ticket": r.post("ticket-while-throttled", "/api/tickets")[1]["ticket"]}, auth=False)
-        r.post("session-bad-body-throttled", "/api/session", {}, auth=False)
+        r.post("session-ticket-not-throttled", "/api/session", {"ticket": r.post("ticket-while-throttled", "/api/tickets")[1]["ticket"]}, auth=False)
+        r.post("session-wrong-ticket-not-throttled", "/api/session", {"ticket": "wrong"}, auth=False)  # a 401, not a 429
+        r.post("session-bad-body-not-throttled", "/api/session", {}, auth=False)  # a 400: it is no guess
+        r.get("token-query-not-throttled", "/?token=" + TOKEN, auth=False)  # the old link is not the form
     finally:
         srv.stop()
     out = {"steps": r.http_steps, "db": dump_db(db)}

@@ -2260,7 +2260,13 @@
     "ts": "<ts>"
    }
   ],
-  "sessions": [],
+  "sessions": [
+   {
+    "created_at": "<ts>",
+    "hash": "<hash>",
+    "last_used": "<ts>"
+   }
+  ],
   "sqlite_sequence": [
    {
     "name": "events",

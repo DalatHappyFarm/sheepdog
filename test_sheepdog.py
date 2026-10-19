@@ -86,20 +86,34 @@ class BoardTest(unittest.TestCase):
             self.assertEqual(c.getresponse().status, 401, cookie.split("=")[0])
 
     def test_wrong_tokens_are_throttled(self):
-        """the way in is /?token= (an old link) and POST /api/session: both count a wrong token against the address, five a minute, then 429 even for the right one"""
+        """a wrong token at POST /api/session is the one thing counted: five a minute, then 429 even for the right one. The old /?token= link never counts and is never held back."""
         self.srv.fails.clear()
-        codes = [self.get("/?token=wrong", token=None)[0] for _ in range(6)]
-        self.assertEqual(codes, [302] * 5 + [429])
+        codes = [self.post("/api/session", {"token": "wrong"}, token=None)[0] for _ in range(6)]
+        self.assertEqual(codes, [401] * 5 + [429])
+        self.assertEqual(self.post("/api/session", {"token": TOKEN}, token=None)[0], 429)  # the right token is refused too
         st, _, r = self.get("/?token=" + TOKEN, token=None)
-        self.assertEqual((st, r.getheader("Retry-After")), (429, "60"))
-        self.assertEqual(self.post("/api/session", {"token": TOKEN}, token=None)[0], 429)  # the same address, the same count
-        self.srv.fails.clear()
-        for _ in range(5):
-            self.post("/api/session", {"token": "wrong"}, token=None)
-        self.assertEqual(self.get("/?token=" + TOKEN, token=None)[0], 429)  # five wrong tokens at /api/session, then the right one at /?token=
+        self.assertEqual((st, r.getheader("Location").startswith("/#ticket=")), (302, True))  # the old link is not the form: no count, no throttle
         self.srv.fails.clear()
         self.assertEqual(self.post("/login", {}, token=None)[0], 401)  # /login is gone: no such route, and no token
         self.assertEqual(self.post("/login", {})[0], 404)
+
+    def test_no_page_can_lock_the_sign_in_out(self):
+        """a page can make GETs (and a program anything) but only a wrong token at POST /api/session counts: wrong /?token= links and wrong tickets never lock out a valid ticket or the form"""
+        self.srv.fails.clear()
+        for _ in range(12):
+            st, _, r = self.get("/?token=wrong", token=None)
+            self.assertEqual((st, r.getheader("Location")), (302, "/"))
+            self.assertEqual(self.post("/api/session", {"ticket": "0" * 64}, token=None)[0], 401)
+        self.assertFalse(any(self.srv.fails.values()))  # nothing was counted
+        st, out = self.post("/api/session", {"ticket": self.post("/api/tickets", {})[1]["ticket"]}, token=None)  # a valid ticket still signs in ...
+        self.assertEqual(st, 200, out)
+        self.assertEqual(self.post("/api/session", {"token": TOKEN}, token=None)[0], 200)  # ... and so does the form
+        for _ in range(5):  # five wrong tokens do lock the token out, and still not a ticket
+            self.post("/api/session", {"token": "wrong"}, token=None)
+        self.assertEqual(self.post("/api/session", {"token": TOKEN}, token=None)[0], 429)
+        self.assertEqual(self.post("/api/session", {"ticket": self.post("/api/tickets", {})[1]["ticket"]}, token=None)[0], 200)
+        self.assertEqual(self.post("/api/session", {}, token=None)[0], 400)  # a body that is neither is not a guess
+        self.srv.fails.clear()
 
     def test_the_board_page_is_the_same_for_everyone_and_holds_no_data(self):
         self.post("/api/task", {"key": "SEC1", "title": "zq title marker", "next": "zq next marker"})
@@ -1915,13 +1929,18 @@ class SessionsTest(unittest.TestCase):
             st, out, _ = self.call(srv, "POST", "/api/session", "", body)
             self.assertEqual((st, bool(out and out.get("error"))), (400, True), body)
         self.assertEqual(self.call(srv, "POST", "/api/session", "", '{"token":"' + "x" * 5000 + '"}')[0], 413)
-        for i in range(5):  # wrong ones: 401, five a minute
-            body = '{"token":"wrong"}' if i % 2 == 0 else '{"ticket":"%s"}' % ("0" * 64)
-            st, out, _ = self.call(srv, "POST", "/api/session", "", body)
+        for _ in range(9):  # a wrong ticket is a 401 and never counts: nothing to guess in 256 random bits used once
+            st, out, _ = self.call(srv, "POST", "/api/session", "", '{"ticket":"%s"}' % ("0" * 64))
             self.assertEqual((st, bool(out.get("error"))), (401, True))
-        for body in ('{"token":"wrong"}', '{"token":"tok-1"}', json.dumps({"ticket": self.ticket(srv)})):  # then 429 with Retry-After, the right token too
+        for _ in range(5):  # a wrong token is a 401, five a minute
+            st, out, _ = self.call(srv, "POST", "/api/session", "", '{"token":"wrong"}')
+            self.assertEqual((st, bool(out.get("error"))), (401, True))
+        for body in ('{"token":"wrong"}', '{"token":"tok-1"}'):  # then 429 with Retry-After, the right token too
             st, _, r = self.call(srv, "POST", "/api/session", "", body)
             self.assertEqual((st, r.getheader("Retry-After")), (429, "60"))
+        self.assertEqual(self.call(srv, "POST", "/api/session", "", json.dumps({"ticket": self.ticket(srv)}))[0], 200)  # a ticket is neither counted nor held back, throttled or not
+        self.assertEqual(self.call(srv, "POST", "/api/session", "", '{"ticket":"%s"}' % ("0" * 64))[0], 401)  # a wrong one is a 401 still, not a 429
+        self.assertEqual(self.call(srv, "POST", "/api/session", "", "{}")[0], 400)  # and a body that is not a guess is a 400
         srv = self.start("tok-main", hook_token="tok-hook-only")  # the main token is the only token: the hook-only one is not a way in
         self.assertEqual(self.call(srv, "POST", "/api/session", "", '{"token":"tok-hook-only"}')[0], 401)
 

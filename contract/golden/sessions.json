@@ -44,7 +44,13 @@
      "ts": "<ts>"
     }
    ],
-   "sessions": [],
+   "sessions": [
+    {
+     "created_at": "<ts>",
+     "hash": "<hash>",
+     "last_used": "<ts>"
+    }
+   ],
    "sqlite_sequence": [
     {
      "name": "events",
@@ -865,7 +871,7 @@
   },
   {
    "body": {
-    "error": "the ticket is unknown, used or expired"
+    "error": "wrong token"
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
@@ -874,7 +880,33 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "055-session-from-a-wrong-token-last"
+   "step": "055-session-from-a-wrong-token-third"
+  },
+  {
+   "body": {
+    "error": "wrong token"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "056-session-from-a-wrong-token-fourth"
+  },
+  {
+   "body": {
+    "error": "wrong token"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "057-session-from-a-wrong-token-last"
   },
   {
    "body": {
@@ -888,7 +920,7 @@
    },
    "request": "POST /api/session",
    "status": 429,
-   "step": "056-session-throttled"
+   "step": "058-session-throttled"
   },
   {
    "body": {
@@ -902,7 +934,7 @@
    },
    "request": "POST /api/session",
    "status": 429,
-   "step": "057-session-right-token-throttled"
+   "step": "059-session-right-token-throttled"
   },
   {
    "body": {
@@ -916,35 +948,7 @@
    },
    "request": "POST /api/tickets",
    "status": 200,
-   "step": "058-ticket-while-throttled"
-  },
-  {
-   "body": {
-    "error": "too many attempts, wait a minute"
-   },
-   "content_type": "application/json; charset=utf-8",
-   "headers": {
-    "Cache-Control": "no-store",
-    "Retry-After": "60",
-    "X-Content-Type-Options": "nosniff"
-   },
-   "request": "POST /api/session",
-   "status": 429,
-   "step": "059-session-ticket-throttled"
-  },
-  {
-   "body": {
-    "error": "too many attempts, wait a minute"
-   },
-   "content_type": "application/json; charset=utf-8",
-   "headers": {
-    "Cache-Control": "no-store",
-    "Retry-After": "60",
-    "X-Content-Type-Options": "nosniff"
-   },
-   "request": "POST /api/session",
-   "status": 429,
-   "step": "060-session-bad-body-throttled"
+   "step": "060-ticket-while-throttled"
   },
   {
    "body": {
@@ -958,7 +962,59 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "061-expires-in-by-default"
+   "step": "061-session-ticket-not-throttled"
+  },
+  {
+   "body": {
+    "error": "the ticket is unknown, used or expired"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "062-session-wrong-ticket-not-throttled"
+  },
+  {
+   "body": {
+    "error": "send exactly one of \"ticket\" or \"token\", as text"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 400,
+   "step": "063-session-bad-body-not-throttled"
+  },
+  {
+   "body": "",
+   "content_type": "text/plain; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Location": "/#ticket=<64 hex>",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /?token=contract-token-0123456789",
+   "status": 302,
+   "step": "064-token-query-not-throttled"
+  },
+  {
+   "body": {
+    "expires_in": 2592000,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "065-expires-in-by-default"
   },
   {
    "body": {
@@ -972,7 +1028,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "062-expires-in-from-the-environment"
+   "step": "066-expires-in-from-the-environment"
   },
   {
    "body": {
@@ -986,7 +1042,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "063-expires-in-from-the-flag"
+   "step": "067-expires-in-from-the-flag"
   },
   {
    "body": {
@@ -1000,7 +1056,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "064-expires-in-with-a-lifetime-from-the-environment"
+   "step": "068-expires-in-with-a-lifetime-from-the-environment"
   },
   {
    "body": {
@@ -1014,7 +1070,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "065-expires-in-with-a-lifetime-from-the-flag"
+   "step": "069-expires-in-with-a-lifetime-from-the-flag"
   },
   {
    "body": {
@@ -1028,7 +1084,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "066-expires-in-idle-time-under-the-lifetime"
+   "step": "070-expires-in-idle-time-under-the-lifetime"
   },
   {
    "body": {
@@ -1042,7 +1098,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "067-expires-in-lifetime-under-the-idle-time"
+   "step": "071-expires-in-lifetime-under-the-idle-time"
   },
   {
    "body": {
@@ -1056,7 +1112,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "068-lifetime-session"
+   "step": "072-lifetime-session"
   },
   {
    "body": {
@@ -1069,7 +1125,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "069-lifetime-state-at-once"
+   "step": "073-lifetime-state-at-once"
   },
   {
    "body": {
@@ -1082,7 +1138,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 401,
-   "step": "070-lifetime-state-after-the-lifetime"
+   "step": "074-lifetime-state-after-the-lifetime"
   },
   {
    "body": {
@@ -1096,7 +1152,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "071-rotate-session"
+   "step": "075-rotate-session"
   },
   {
    "body": {
@@ -1109,7 +1165,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "072-rotate-state-with-the-session"
+   "step": "076-rotate-state-with-the-session"
   },
   {
    "body": {
@@ -1122,7 +1178,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "073-rotate-state-after-a-restart"
+   "step": "077-rotate-state-after-a-restart"
   },
   {
    "body": {
@@ -1135,7 +1191,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 401,
-   "step": "074-rotate-state-with-the-old-session"
+   "step": "078-rotate-state-with-the-old-session"
   },
   {
    "body": {
@@ -1148,7 +1204,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "075-rotate-the-old-token-is-no-token"
+   "step": "079-rotate-the-old-token-is-no-token"
   },
   {
    "body": {
@@ -1162,7 +1218,7 @@
    },
    "request": "POST /api/session",
    "status": 200,
-   "step": "076-rotate-session-with-the-new-token"
+   "step": "080-rotate-session-with-the-new-token"
   },
   {
    "body": {
@@ -1175,7 +1231,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "077-rotate-state-with-the-new-session"
+   "step": "081-rotate-state-with-the-new-session"
   },
   {
    "body": {
@@ -1188,7 +1244,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "078-rotate-state-with-the-new-token"
+   "step": "082-rotate-state-with-the-new-token"
   },
   {
    "body": {
@@ -1201,7 +1257,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 401,
-   "step": "079-rotate-state-with-a-stored-hash"
+   "step": "083-rotate-state-with-a-stored-hash"
   },
   {
    "body": {
@@ -1214,7 +1270,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 401,
-   "step": "080-rotate-state-with-a-stored-hash"
+   "step": "084-rotate-state-with-a-stored-hash"
   },
   {
    "body": {
@@ -1231,7 +1287,7 @@
    },
    "request": "GET /api/state",
    "status": 200,
-   "step": "081-no-token-state"
+   "step": "085-no-token-state"
   },
   {
    "body": {
@@ -1244,7 +1300,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "082-no-token-state-with-a-stale-session"
+   "step": "086-no-token-state-with-a-stale-session"
   },
   {
    "body": {
@@ -1258,7 +1314,7 @@
    },
    "request": "POST /api/tickets",
    "status": 200,
-   "step": "083-no-token-ticket"
+   "step": "087-no-token-ticket"
   },
   {
    "body": {
@@ -1271,7 +1327,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "084-no-token-session-from-a-token"
+   "step": "088-no-token-session-from-a-token"
   },
   {
    "args": "--session-idle 1d",
@@ -1280,7 +1336,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "085-refused-session-idle-flag-not-a-duration"
+   "step": "089-refused-session-idle-flag-not-a-duration"
   },
   {
    "args": "--session-idle 0s",
@@ -1289,7 +1345,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "086-refused-session-idle-flag-zero"
+   "step": "090-refused-session-idle-flag-zero"
   },
   {
    "args": "--session-idle 1.5h",
@@ -1298,7 +1354,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "087-refused-session-idle-flag-fraction"
+   "step": "091-refused-session-idle-flag-fraction"
   },
   {
    "args": "--session-idle 87601h",
@@ -1307,7 +1363,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "088-refused-session-idle-flag-too-long"
+   "step": "092-refused-session-idle-flag-too-long"
   },
   {
    "args": "",
@@ -1321,7 +1377,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "089-refused-session-idle-env"
+   "step": "093-refused-session-idle-env"
   },
   {
    "args": "--session-idle abc",
@@ -1335,7 +1391,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "090-refused-session-idle-bad-flag-over-a-good-env"
+   "step": "094-refused-session-idle-bad-flag-over-a-good-env"
   },
   {
    "args": "--session-max 1d",
@@ -1344,7 +1400,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "091-refused-session-max-flag-not-a-duration"
+   "step": "095-refused-session-max-flag-not-a-duration"
   },
   {
    "args": "--session-max 0s",
@@ -1353,7 +1409,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "092-refused-session-max-flag-zero"
+   "step": "096-refused-session-max-flag-zero"
   },
   {
    "args": "--session-max 1.5h",
@@ -1362,7 +1418,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "093-refused-session-max-flag-fraction"
+   "step": "097-refused-session-max-flag-fraction"
   },
   {
    "args": "--session-max 87601h",
@@ -1371,7 +1427,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "094-refused-session-max-flag-too-long"
+   "step": "098-refused-session-max-flag-too-long"
   },
   {
    "args": "",
@@ -1385,7 +1441,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "095-refused-session-max-env"
+   "step": "099-refused-session-max-env"
   },
   {
    "args": "--session-max abc",
@@ -1399,7 +1455,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "096-refused-session-max-bad-flag-over-a-good-env"
+   "step": "100-refused-session-max-bad-flag-over-a-good-env"
   }
  ]
 }

@@ -449,7 +449,7 @@ ROUTES = [
     ("POST", r"/api/agent", "agent", "create or update an agent row"),
     ("POST", r"/api/archive", "archive", "hide a task from the board"),
     ("POST", r"/api/tickets", "tickets", "main token only: a one-time ticket (60 s) that signs a browser in"),
-    ("POST", r"/api/session", "session", "a ticket or the main token, for a browser session; wrong ones are throttled"),
+    ("POST", r"/api/session", "session", "a ticket or the main token, for a browser session; wrong tokens are throttled"),
     ("POST", r"/api/logout", "logout", "a browser session: ends it"),
     ("POST", r"/api/sessions/revoke", "revoke", "main token only: ends every browser session"),
     ("GET", r"/brand/(?P<name>[^/]+)", "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in view uses them)"),
@@ -1277,13 +1277,9 @@ class Handler(BaseHTTPRequestHandler):
         fn(qs, **g)
 
     def token_link(self, tok):
-        """an old link, /?token=<main token>: a one-time ticket in the fragment (the page exchanges it, and it is never in the address); a wrong token goes to the front page and counts like any wrong token."""
-        if self.throttled():
-            return self.too_many()
-        if _eq(tok, self.server.token):
-            return self.send(302, b"", "text/plain", [("Location", "/#ticket=" + self.server.mint_ticket())])
-        self.failed()
-        self.send(302, b"", "text/plain", [("Location", "/")])
+        """an old link, /?token=<main token>: a one-time ticket in the fragment (the page exchanges it, and it is never in the address); a wrong token goes to the front page. It never counts against
+        the throttle and is never held back by it: any page can make a GET, so counting them would let a page lock the farmer out of the sign-in."""
+        self.send(302, b"", "text/plain", [("Location", "/#ticket=" + self.server.mint_ticket() if _eq(tok, self.server.token) else "/")])
 
     def find(self, method, path):
         """the ROUTES table is the only router: (handler, named groups) or (None, None)."""
@@ -1351,7 +1347,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, got)  # ponytail: a hang-up between claim and send still loses it; the board shows "Claude is on it", `done` never comes
 
     def throttled(self):
-        """this address has already failed five times in the last minute: a wrong token or ticket is the one thing a stranger may try, so it is counted."""
+        """this address has already failed five times in the last minute: a wrong token at POST /api/session is the one thing a stranger may try, so it is counted."""
         fails = self.server.fails  # ponytail: in-memory, per remote address, resets on restart
         ip, now = self.client_address[0], time.time()
         fails[ip] = [t for t in fails.get(ip, []) if now - t < 60]
@@ -1431,14 +1427,14 @@ class Handler(BaseHTTPRequestHandler):
         return {"ticket": self.server.mint_ticket(), "expires_in": int(self.server.ticket_ttl)}
 
     def r_session(self, d):
-        """exactly one of {"ticket": "..."} or {"token": "<main token>"} for a browser session. Anything else is a 400; a wrong one is a 401 and counts against the address (five a minute, then 429)."""
-        if self.throttled():
-            return self.too_many()
+        """exactly one of {"ticket": "..."} or {"token": "<main token>"} for a browser session. Anything else is a 400. A wrong token is a 401 and counts against the address (five a minute, then 429,
+        the right token too); a ticket is never counted or held back by the throttle (256 random bits, used once, good for 60 s: nothing to guess), so no page can lock a valid ticket out."""
         if len(d) != 1 or not isinstance(next(iter(d.values())), str) or next(iter(d)) not in ("ticket", "token"):
             return self.send(400, {"error": 'send exactly one of "ticket" or "token", as text'})
         kind, val = next(iter(d.items()))
+        if kind == "token" and self.throttled():
+            return self.too_many()
         if kind == "ticket" and not self.server.take_ticket(val):
-            self.failed()
             return self.send(401, {"error": "the ticket is unknown, used or expired"})
         if kind == "token" and (self.server.token is None or not _eq(val, self.server.token)):
             self.failed()

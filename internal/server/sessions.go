@@ -69,14 +69,10 @@ func (s *Server) takeTicket(t string) bool {
 	return false
 }
 
-// sessionRoute is POST /api/session: exactly one of {"ticket": "..."} or {"token": "<main token>"} for a browser session. Anything else is a 400; a wrong one is a 401 and counts
-// against the address, like a wrong token always did (five a minute, then 429).
+// sessionRoute is POST /api/session: exactly one of {"ticket": "..."} or {"token": "<main token>"} for a browser session. Anything else is a 400. A wrong token is a 401 and counts
+// against the address (five a minute, then 429, the right token too); a ticket is never counted or held back by the throttle, so no page can lock a valid ticket out.
 func (q *req) sessionRoute(d map[string]any) {
 	s, host := q.s, q.remote()
-	if s.throttled(host) {
-		q.tooMany()
-		return
-	}
 	kind, val := "", ""
 	if len(d) == 1 {
 		for k, v := range d {
@@ -89,9 +85,12 @@ func (q *req) sessionRoute(d map[string]any) {
 		q.json(400, map[string]string{"error": `send exactly one of "ticket" or "token", as text`})
 		return
 	}
+	if kind == "token" && s.throttled(host) {
+		q.tooMany()
+		return
+	}
 	switch {
 	case kind == "ticket" && !s.takeTicket(val):
-		s.failed(host)
 		q.json(401, map[string]string{"error": "the ticket is unknown, used or expired"})
 	case kind == "token" && (s.Token == nil || !eq(val, *s.Token)):
 		s.failed(host)

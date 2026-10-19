@@ -123,20 +123,32 @@ func TestSessionRouteTakesATicketOrTheToken(t *testing.T) {
 	if st, _, _ := b.call(t, "POST", "/api/session", "", `{"token":"`+strings.Repeat("x", 5000)+`"}`); st != 413 {
 		t.Errorf("a body over 4096 bytes: %d, want 413", st)
 	}
-	// wrong ones: 401, five a minute, then 429 with Retry-After, and the right token is refused too while throttled
-	for i := 0; i < 5; i++ {
-		body := `{"token":"wrong"}`
-		if i%2 == 1 {
-			body = `{"ticket":"` + strings.Repeat("0", 64) + `"}`
-		}
-		if st, out, _ := b.call(t, "POST", "/api/session", "", body); st != 401 || out["error"] == nil {
-			t.Fatalf("wrong attempt %d: %d %v", i+1, st, out)
+	// a wrong ticket is a 401 and never counts: nothing to guess in 256 random bits used once
+	for i := 0; i < 9; i++ {
+		if st, out, _ := b.call(t, "POST", "/api/session", "", `{"ticket":"`+strings.Repeat("0", 64)+`"}`); st != 401 || out["error"] == nil {
+			t.Fatalf("wrong ticket %d: %d %v", i+1, st, out)
 		}
 	}
-	for _, body := range []string{`{"token":"wrong"}`, `{"token":"tok-1"}`, `{"ticket":"` + b.ticket(t) + `"}`} {
+	// a wrong token is a 401, five a minute, then 429 with Retry-After, and the right token is refused too while throttled
+	for i := 0; i < 5; i++ {
+		if st, out, _ := b.call(t, "POST", "/api/session", "", `{"token":"wrong"}`); st != 401 || out["error"] == nil {
+			t.Fatalf("wrong token %d: %d %v", i+1, st, out)
+		}
+	}
+	for _, body := range []string{`{"token":"wrong"}`, `{"token":"tok-1"}`} {
 		if st, _, h := b.call(t, "POST", "/api/session", "", body); st != 429 || h.Get("Retry-After") != "60" {
 			t.Errorf("throttled: %d retry-after %q", st, h.Get("Retry-After"))
 		}
+	}
+	// a ticket is neither counted nor held back, throttled or not; a body that is not a guess is a 400
+	if st, _, _ := b.call(t, "POST", "/api/session", "", `{"ticket":"`+b.ticket(t)+`"}`); st != 200 {
+		t.Errorf("a good ticket while the token is throttled: %d, want 200", st)
+	}
+	if st, _, _ := b.call(t, "POST", "/api/session", "", `{"ticket":"`+strings.Repeat("0", 64)+`"}`); st != 401 {
+		t.Errorf("a wrong ticket while the token is throttled: %d, want 401", st)
+	}
+	if st, _, _ := b.call(t, "POST", "/api/session", "", `{}`); st != 400 {
+		t.Errorf("an empty object while throttled: %d, want 400", st)
 	}
 	// the main token is the only token: the hook-only one is not a way in
 	hook := "tok-hook-only"

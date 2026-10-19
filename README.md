@@ -75,7 +75,10 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
 - Sign out (the link under the board's name) ends the session at once: `POST /api/logout`, then the page forgets it.
   `POST /api/sessions/revoke` (main token) ends every session of the board.
 - A session may do what the main token may, except three things: `GET /api/decisions/wait` (it claims decisions), `POST /api/tickets` and `POST /api/sessions/revoke` (they make and end credentials).
-  A wrong token or ticket at `/api/session` or at `/?token=` is counted per address: five a minute, then 429 with `Retry-After`.
+  A wrong token at `POST /api/session` is counted per address: five a minute, then 429 with `Retry-After` (the right token is refused too while throttled).
+  Nothing else is counted or throttled.
+  A ticket is 256 random bits, good once and for 60 seconds, so there is nothing to guess, and a page that could use up the throttle with tickets would lock the farmer out.
+  The old `/?token=` link is left alone for the same reason (any page can make a GET), which makes it a way to test a guess at full speed: use a long random token (the farm's are 256 bits).
 - Why no cookies: a browser sends the cookies of a host name to every port on it, and any program on the machine (a plot, say) can listen on a port of its own and send the browser to `localhost:<port>`.
   The browser would then hand that page the board's cookie, and a board that accepts a POST on its cookie can be made to decide.
   The `localStorage` of `http://localhost:8787` is readable only by pages of that origin.

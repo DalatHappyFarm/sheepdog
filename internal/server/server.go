@@ -52,7 +52,7 @@ var routes = []route{
 	{"POST", `/api/agent`, "agent", "create or update an agent row", nil},
 	{"POST", `/api/archive`, "archive", "hide a task from the board", nil},
 	{"POST", `/api/tickets`, "tickets", "main token only: a one-time ticket (60 s) that signs a browser in", nil},
-	{"POST", `/api/session`, "session", "a ticket or the main token, for a browser session; wrong ones are throttled", nil},
+	{"POST", `/api/session`, "session", "a ticket or the main token, for a browser session; wrong tokens are throttled", nil},
 	{"POST", `/api/logout`, "logout", "a browser session: ends it", nil},
 	{"POST", `/api/sessions/revoke`, "revoke", "main token only: ends every browser session", nil},
 	{"GET", `/brand/(?P<name>[^/]+)`, "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in view uses them)", nil},
@@ -543,19 +543,13 @@ func (q *req) get() {
 }
 
 // tokenLink answers an old link, /?token=<main token>: a one-time ticket in the fragment (the page exchanges it, and it is never in the address); a wrong token goes to the front
-// page and counts like any wrong token.
+// page. It never counts against the throttle and is never held back by it: any page can make a GET, so counting them would let a page lock the farmer out of the sign-in.
 func (q *req) tokenLink(tok string) {
-	s, host := q.s, q.remote()
-	if s.throttled(host) {
-		q.tooMany()
-		return
+	to := "/"
+	if eq(tok, *q.s.Token) {
+		to = "/#ticket=" + q.s.mintTicket()
 	}
-	if eq(tok, *s.Token) {
-		q.send(302, []byte{}, "text/plain", [2]string{"Location", "/#ticket=" + s.mintTicket()})
-		return
-	}
-	s.failed(host)
-	q.send(302, []byte{}, "text/plain", [2]string{"Location", "/"})
+	q.send(302, []byte{}, "text/plain", [2]string{"Location", to})
 }
 
 func isDigits(s string) bool {
@@ -636,7 +630,7 @@ func (q *req) remote() string {
 	return host
 }
 
-// throttled says whether this address has already failed five times in the last minute: a wrong token or ticket is the one thing a stranger may try, so it is counted.
+// throttled says whether this address has already failed five times in the last minute: a wrong token at POST /api/session is the one thing a stranger may try, so it is counted.
 func (s *Server) throttled(host string) bool {
 	now := time.Now()
 	s.failMu.Lock()
@@ -651,7 +645,7 @@ func (s *Server) throttled(host string) bool {
 	return len(kept) >= 5
 }
 
-// failed counts a wrong token or ticket against the address.
+// failed counts a wrong token against the address (a ticket never counts: 256 random bits, used once, good for 60 s, so there is nothing to guess).
 func (s *Server) failed(host string) {
 	now := time.Now()
 	s.failMu.Lock()

@@ -44,7 +44,9 @@ We aim to acknowledge a report within 7 days.
   An expired session is deleted when it is met, and a new session deletes the expired ones.
 - A page gets a session from `POST /api/session`, which takes exactly one of a one-time ticket or the main token.
   A ticket (`POST /api/tickets`, main token only) is 64 random hex characters, good once and for 60 seconds, kept in memory as a hash (a restart forgets it), at most 1000 outstanding (the oldest goes).
-  A wrong or used ticket and a wrong token are 401 and count against the address, five a minute, then 429 with `Retry-After` (the right one is refused too while throttled); the old `/?token=` link counts the same.
+  A wrong token is 401 and counts against the address, five a minute, then 429 with `Retry-After` (the right token is refused too while throttled).
+  A wrong, used or expired ticket is 401 and never counts, and the throttle never refuses a ticket: it is 256 random bits, good once and for 60 seconds, so there is nothing to guess, and a count that a page could drive up would lock the farmer out of the sign-in.
+  The old `/?token=` link never counts either (any page can make a GET), which makes it a way to test a guess at full speed: the main token must be long and random (the farm's are 256 bits).
   The farm opens a board with a ticket, so a board's token never reaches a browser.
 - Every POST route takes JSON and nothing else: a `Content-Type` of `application/json` (any case, parameters such as `; charset=utf-8` allowed), or the answer is 415 before any credential is looked at.
   A page of another origin can send `text/plain` and form posts without asking the board first, and everything on the machine is one address; without this rule such posts could count as wrong attempts and lock the farmer out of `POST /api/session`.

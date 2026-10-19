@@ -186,8 +186,8 @@
  },
  {
   "body": {
-   "bytes": 16243,
-   "sha256": "fba9bc2f08675c013728472873d386c9308f3ef94da50e63fc9f854082c65cd5"
+   "bytes": 16245,
+   "sha256": "496a42af717dde294cf32a3c37ea7958d62c2e538241f8ddd3baaf27ae5b339f"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -200,8 +200,8 @@
  },
  {
   "body": {
-   "bytes": 16243,
-   "sha256": "fba9bc2f08675c013728472873d386c9308f3ef94da50e63fc9f854082c65cd5"
+   "bytes": 16245,
+   "sha256": "496a42af717dde294cf32a3c37ea7958d62c2e538241f8ddd3baaf27ae5b339f"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -12431,8 +12431,8 @@
  },
  {
   "body": {
-   "bytes": 16243,
-   "sha256": "fba9bc2f08675c013728472873d386c9308f3ef94da50e63fc9f854082c65cd5"
+   "bytes": 16245,
+   "sha256": "496a42af717dde294cf32a3c37ea7958d62c2e538241f8ddd3baaf27ae5b339f"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -15517,6 +15517,31 @@
  },
  {
   "body": {
+   "error": "the ticket is unknown, used or expired"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 401,
+  "step": "214-session-wrong-ticket-is-not-counted"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=wrong",
+  "status": 302,
+  "step": "215-token-query-wrong-again"
+ },
+ {
+  "body": {
    "error": "wrong token"
   },
   "content_type": "application/json; charset=utf-8",
@@ -15526,7 +15551,127 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "214-session-wrong-token"
+  "step": "216-session-wrong-token-1-of-5"
+ },
+ {
+  "body": {
+   "error": "wrong token"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 401,
+  "step": "217-session-wrong-token-2-of-5"
+ },
+ {
+  "body": {
+   "error": "wrong token"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 401,
+  "step": "218-session-wrong-token-3-of-5"
+ },
+ {
+  "body": {
+   "error": "wrong token"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 401,
+  "step": "219-session-wrong-token-4-of-5"
+ },
+ {
+  "body": {
+   "error": "wrong token"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 401,
+  "step": "220-session-wrong-token-5-of-5"
+ },
+ {
+  "body": {
+   "error": "too many attempts, wait a minute"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Retry-After": "60",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 429,
+  "step": "221-session-sixth-wrong-token-throttled"
+ },
+ {
+  "body": {
+   "error": "too many attempts, wait a minute"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Retry-After": "60",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 429,
+  "step": "222-session-right-token-also-throttled"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "/#ticket=<64 hex>",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789",
+  "status": 302,
+  "step": "223-token-query-right-token-is-not-throttled"
+ },
+ {
+  "body": {
+   "expires_in": 60,
+   "ticket": "<64 hex>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/tickets",
+  "status": 200,
+  "step": "224-ticket-while-throttled"
+ },
+ {
+  "body": {
+   "expires_in": 2592000,
+   "session": "<64 hex>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 200,
+  "step": "225-session-ticket-is-not-throttled"
  },
  {
   "body": {
@@ -15539,60 +15684,19 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "215-session-wrong-ticket"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "/",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=wrong",
-  "status": 302,
-  "step": "216-token-query-wrong-again"
+  "step": "226-session-wrong-ticket-is-not-throttled"
  },
  {
   "body": {
-   "error": "too many attempts, wait a minute"
+   "error": "send exactly one of \"ticket\" or \"token\", as text"
   },
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
-   "Retry-After": "60",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",
-  "status": 429,
-  "step": "217-session-sixth-attempt-throttled"
- },
- {
-  "body": {
-   "error": "too many attempts, wait a minute"
-  },
-  "content_type": "application/json; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Retry-After": "60",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "POST /api/session",
-  "status": 429,
-  "step": "218-session-right-token-also-throttled"
- },
- {
-  "body": {
-   "error": "too many attempts, wait a minute"
-  },
-  "content_type": "application/json; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Retry-After": "60",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=contract-token-0123456789",
-  "status": 429,
-  "step": "219-token-query-right-token-also-throttled"
+  "status": 400,
+  "step": "227-session-bad-body-is-not-throttled"
  }
 ]

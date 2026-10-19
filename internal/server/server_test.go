@@ -236,39 +236,67 @@ func TestAuth(t *testing.T) {
 	}
 }
 
-// The way in is /?token= (an old link) and POST /api/session: both count a wrong token against the address, five a minute, then 429 even for the right one.
+// A wrong token at POST /api/session is the one thing counted: five a minute, then 429 even for the right one. The old /?token= link never counts and is never held back.
 func TestWrongTokensAreThrottled(t *testing.T) {
 	e := newEnv(t)
-	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	var codes []int
 	for i := 0; i < 6; i++ {
-		resp, _ := noRedirect.Get(e.ts.URL + "/?token=wrong")
-		resp.Body.Close()
-		codes = append(codes, resp.StatusCode)
+		st, _ := e.postTok("/api/session", obj{"token": "wrong"}, "")
+		codes = append(codes, st)
 	}
-	eqv(t, codes, []int{302, 302, 302, 302, 302, 429}, "throttle")
+	eqv(t, codes, []int{401, 401, 401, 401, 401, 429}, "throttle")
+	if st, _ := e.postTok("/api/session", obj{"token": token}, ""); st != 429 { // the right token is refused too
+		t.Errorf("POST /api/session with the right token while throttled: %d", st)
+	}
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, _ := noRedirect.Get(e.ts.URL + "/?token=" + token)
 	resp.Body.Close()
-	if resp.StatusCode != 429 || resp.Header.Get("Retry-After") != "60" {
-		t.Errorf("right token while throttled: %d", resp.StatusCode)
-	}
-	if st, _ := e.postTok("/api/session", obj{"token": token}, ""); st != 429 { // the same address, the same count
-		t.Errorf("POST /api/session while throttled: %d", st)
-	}
-	e2 := newEnv(t) // a fresh throttle: wrong ones through the API count the same
-	for i := 0; i < 5; i++ {
-		e2.postTok("/api/session", obj{"token": "wrong"}, "")
-	}
-	resp, _ = noRedirect.Get(e2.ts.URL + "/?token=" + token)
-	resp.Body.Close()
-	if resp.StatusCode != 429 {
-		t.Errorf("five wrong tokens at /api/session, then the right one at /?token=: %d", resp.StatusCode)
+	if loc := resp.Header.Get("Location"); resp.StatusCode != 302 || !strings.HasPrefix(loc, "/#ticket=") { // the old link is not the form: no count, no throttle
+		t.Errorf("the old link while the token is throttled: %d %q", resp.StatusCode, loc)
 	}
 	if st, _ := e.raw("/login", []byte("token="+token), ""); st != 401 { // /login is gone
 		t.Errorf("POST /login: %d, want 401 (no such route, and no token)", st)
 	}
 	if st, _ := e.raw("/login", []byte("token="+token), token); st != 404 {
 		t.Errorf("POST /login with the token: %d, want 404", st)
+	}
+}
+
+// A page can make GETs (and a program anything), but only a wrong token at POST /api/session counts: wrong /?token= links and wrong tickets never lock out a valid ticket or the form.
+func TestNoPageCanLockTheSignInOut(t *testing.T) {
+	e := newEnv(t)
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for i := 0; i < 12; i++ {
+		resp, _ := noRedirect.Get(e.ts.URL + "/?token=wrong")
+		resp.Body.Close()
+		if resp.StatusCode != 302 || resp.Header.Get("Location") != "/" {
+			t.Fatalf("wrong token link %d: %d %q", i+1, resp.StatusCode, resp.Header.Get("Location"))
+		}
+		if st, _ := e.postTok("/api/session", obj{"ticket": strings.Repeat("0", 64)}, ""); st != 401 {
+			t.Fatalf("wrong ticket %d: %d", i+1, st)
+		}
+	}
+	ticket := func() obj {
+		_, out := e.post("/api/tickets", obj{})
+		return obj{"ticket": out["ticket"]}
+	}
+	if st, out := e.postTok("/api/session", ticket(), ""); st != 200 { // a valid ticket still signs in ...
+		t.Errorf("a valid ticket after twelve wrong tickets and links: %d %v", st, out)
+	}
+	if st, _ := e.postTok("/api/session", obj{"token": token}, ""); st != 200 { // ... and so does the form
+		t.Errorf("the right token after twelve wrong tickets and links: %d", st)
+	}
+	for i := 0; i < 5; i++ { // five wrong tokens do lock the token out, and still not a ticket
+		e.postTok("/api/session", obj{"token": "wrong"}, "")
+	}
+	if st, _ := e.postTok("/api/session", obj{"token": token}, ""); st != 429 {
+		t.Errorf("the right token after five wrong ones: %d, want 429", st)
+	}
+	if st, _ := e.postTok("/api/session", ticket(), ""); st != 200 {
+		t.Errorf("a valid ticket while the token is throttled: %d, want 200", st)
+	}
+	if st, _ := e.postTok("/api/session", obj{}, ""); st != 400 { // a body that is neither is not a guess
+		t.Errorf("an empty object while throttled: %d, want 400", st)
 	}
 }
 
