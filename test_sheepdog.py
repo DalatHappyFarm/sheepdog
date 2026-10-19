@@ -2232,27 +2232,63 @@ class PageSmokeTest(unittest.TestCase):
         self.assertLess(r["actions"], 0.2 * r["vh"])  # the stack of three answers and Reply was 30%
         self.assertEqual(r["kh"], "none")  # no keyboard hints on a phone
 
-    def test_phone_titles_and_hints_get_two_lines_before_they_are_cut(self):
+    def test_phone_titles_and_hints_wrap_whole(self):
         two = "Sheepdog board polish: attention chips and the review dialog"  # 60 characters: two lines at 400 px
-        three = two + " and the sign-in page and everything else the farmer reported"  # three lines: cut after the second
+        three = two + " and the sign-in page and everything else the farmer reported"  # more lines, and every one of them is shown
         hint2, hint3 = "Merge into main and restart the service", "Send it back with comments for the agent to fix first, then ask the tester to look at the phone layout again"
 
         def seed(url, cli):
             cli("task", "L1", "--title", two, "--status", "review", "--waiting", "me")
+            cli("task", "L5", "--title", "A short title", "--status", "review", "--waiting", "me", "--next", "Check the phone layout, then the desktop one, and come back with a list of every nit you can find in the review dialog")
             cli("task", "L2", "--title", three, "--status", "review", "--waiting", "me")
             cli("task", "L3", "--title", two, "--status", "done")
             cli("task", "L4", "--title", three, "--status", "done", "--mr", "https://git.example.com/a/b/-/merge_requests/41")
             md = os.path.join(os.path.dirname(os.path.abspath(__file__)), "README.md")  # any markdown will do
             cli("brief", "L1", "--file", md, "--option", "a|Approve and merge|" + hint2, "--option", "b|Ask for changes|" + hint3, "--cwd", "/l1")
         r = self.probe("""const q=s=>d.querySelector(s),cs=e=>w.getComputedStyle(e),lines=e=>Math.round(e.getBoundingClientRect().height/parseFloat(cs(e).lineHeight)),cut=e=>e.scrollHeight>e.clientHeight+1,
-            read=e=>[lines(e),cut(e),cs(e).webkitLineClamp,cs(e).whiteSpace],o={w:w.innerWidth};
-            o.need=['L1','L2'].map(k=>read(q('#n-'+k+' .tt')));
+            read=e=>[lines(e),cut(e),cs(e).display,cs(e).whiteSpace],o={w:w.innerWidth};
+            o.need=['L1','L2'].map(k=>read(q('#n-'+k+' .tt')));o.line=read(q('#n-L5 .sm'));
+            w.setTab('board');o.card=['L1','L2'].map(k=>read(q('#t-'+k+' .ttl')));
             w.setTab('today');o.done=['L3','L4'].map(k=>read(q('#d-'+k+' .t1')));o.agent=cs(q('.ag .t1')||d.body).whiteSpace;  // an agent's name stays on one line
             w.openPanel('L1');o.hint=[...d.querySelectorAll('#rv-opts .ob small')].map(read);return o""", seed=seed)
         self.assertEqual(r["w"], 400)
-        self.assertEqual(r["need"], [[2, False, "2", "normal"], [2, True, "2", "normal"]])  # Needs you: a title that needs two lines shows all of them (it was cut after one), a longer one is cut after two
-        self.assertEqual(r["done"], [[2, False, "2", "normal"], [2, True, "2", "normal"]])  # and so does Finished
-        self.assertEqual(r["hint"], [[2, False, "2", "normal"], [2, True, "2", "normal"]])  # an option's hint wraps to two lines (it was cut after one)
+        block, whole = lambda n: [n, False, "block", "normal"], lambda lines: lines[0] >= 3 and lines[1:] == [False, "block", "normal"]
+        self.assertEqual(r["need"][0], block(2))  # Needs you: a title that needs two lines shows both
+        self.assertTrue(whole(r["need"][1]), r["need"])  # and a longer one shows all of its lines
+        self.assertTrue(whole(r["line"]), r["line"])  # the line under the title (a long next step) wraps too, it was cut after one
+        self.assertEqual(r["card"][0][1:], [False, "block", "normal"])  # a card on the board
+        self.assertTrue(whole(r["card"][1]), r["card"])
+        self.assertEqual(r["done"][0], block(2))  # Finished
+        self.assertTrue(whole(r["done"][1]), r["done"])
+        self.assertEqual(r["hint"][0], block(2))  # an option's hint wraps whole ...
+        self.assertTrue(whole(r["hint"][1]), r["hint"])  # ... also a long one (it was cut after two lines)
+        self.assertEqual(r["agent"], "nowrap")
+
+    def test_the_header_keeps_the_search_and_the_buttons_together_below_1250_px(self):
+        # below 1250 px the chips take a row of their own (the toolbar used to lose its last button to the second row, alone)
+        read = """const b=s=>{const r=d.querySelector(s).getBoundingClientRect();return{top:r.top,mid:r.top+r.height/2,bottom:r.bottom}},o={w:w.innerWidth,brand:b('.brand'),attn:b('#attn'),srch:b('.srch'),lv:b('.lv'),hb:b('.hb')};
+            o.together=[o.lv.mid,o.hb.mid].map(m=>Math.abs(m-o.srch.mid)<3);o.chipsBelow=o.attn.top>=o.srch.bottom;o.chipsBeside=Math.abs(o.attn.mid-o.brand.mid)<12;o.wide=d.documentElement.scrollWidth>w.innerWidth;return o"""
+        for width in (1240, 1180, 1100):
+            r = self.probe(read, w=width, h=700)
+            self.assertEqual((r["together"], r["chipsBelow"], r["wide"]), ([True, True], True, False), width)  # search, status and buttons on one row, the chips under them
+        r = self.probe(read, w=1300, h=700)
+        self.assertEqual((r["together"], r["chipsBeside"], r["wide"]), ([True, True], True, False))  # wide enough: everything on one row, as before
+
+    def test_the_shortcut_keys_end_where_their_words_begin(self):
+        r = self.probe("""w.help();const g=d.querySelector('.kg'),cells=[...g.children],o={ends:[],gaps:[]};
+            for(let i=0;i<cells.length;i+=2){const ks=cells[i].querySelectorAll('kbd'),last=ks[ks.length-1].getBoundingClientRect(),word=cells[i+1].getBoundingClientRect();o.ends.push(Math.round(last.right*10)/10);o.gaps.push(Math.round((word.left-last.right)*10)/10)}
+            o.rows=cells.length/2;return o""", w=1280, h=900)
+        self.assertGreater(r["rows"], 10)
+        self.assertEqual(len(set(r["ends"])), 1, r["ends"])  # the key chips line up on their right edge ...
+        self.assertEqual(len(set(r["gaps"])), 1, r["gaps"])  # ... and every one of them is the same distance from its words
+
+    def test_a_card_waiting_for_a_reply_has_one_reply_control(self):
+        r = self.probe("""w.openPanel('S1');const o={},btns=()=>[...d.querySelectorAll('#pdb button')].filter(b=>/reply/i.test(b.textContent)).map(b=>b.id);
+            o.closed=btns();d.getElementById('rv-rb').click();o.open=[btns(),!!d.getElementById('rv-rb'),d.activeElement.id];
+            d.getElementById('rv-rx').click();o.cancelled=[btns(),d.activeElement.id];return o""")
+        self.assertEqual(r["closed"], ["rv-rb"])  # a card with options offers Reply ...
+        self.assertEqual(r["open"], [["rv-rs"], False, "rv-rt"])  # ... and once the reply box is open it has Send reply, not a second Reply, with the cursor in the box
+        self.assertEqual(r["cancelled"], [["rv-rb"], "rv-rb"])  # Cancel brings Reply back and the focus with it
 
     def test_an_empty_board_says_something_a_farmer_understands(self):
         read = """const e=d.getElementById('fr0');w.setTab('board');return{hidden:e.hidden,shown:e.getBoundingClientRect().height>0,text:e.innerText.trim(),developer:e.querySelectorAll('code,h3').length}"""

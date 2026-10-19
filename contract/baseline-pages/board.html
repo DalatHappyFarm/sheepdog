@@ -196,19 +196,19 @@ main,aside.rail,.grp{display:flex;flex-direction:column;gap:16px;min-width:0}
 #dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(100% - 24px);max-width:var(--w,400px);z-index:51;background:var(--ovl);border-radius:12px;box-shadow:var(--sh2);padding:24px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 32px);overflow:auto}
 #dlg h2{font-size:20px;line-height:24px}#dlg p{margin:0;font-size:14px;color:var(--tx)}
 #dlg textarea{width:100%;border:1px solid var(--bdi);border-radius:6px;background:var(--raised);padding:8px;font:12px/18px var(--mono);resize:vertical}
-.kg{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px;align-items:center}.kg span:nth-child(odd){display:flex;gap:4px}.kg span:nth-child(even){color:var(--tx)}
+.kg{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px;align-items:center}.kg span:nth-child(odd){display:flex;gap:4px;justify-content:flex-end}.kg span:nth-child(even){color:var(--tx)}
 .kg kbd{min-width:22px;text-align:center;font-size:12px;padding:1px 6px;border-color:var(--bdb);background:var(--sunk);color:var(--tx)}
 .da{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 #ts{position:fixed;z-index:60;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
 .to{pointer-events:auto;display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 8px 8px 12px;border:1px solid transparent;border-radius:8px;background:var(--ovl);box-shadow:var(--sh2);color:var(--tx);font-size:14px;max-width:420px;user-select:text;overflow-wrap:anywhere;animation:sheet .2s cubic-bezier(.2,0,0,1)}.to.bad{border-color:var(--dnbd)}
 .tc{flex:none;width:24px;height:24px;padding:0;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--t2)}
 @media(max-width:1359px){html{--sw:312px}}
+@media(max-width:1249px){#attn{order:5;flex-basis:100%}}
 @media(max-width:1099px){
 html{--pg:16px}
 .rtl,#sbt{display:none}
 .page{display:flex;flex-direction:column;align-items:stretch;padding:16px var(--pg)}
 main,aside.rail{display:contents}
-#attn{order:5;flex-basis:100%}
 #s-needs{order:1}.g1{order:2}#s-board{order:3}.g2{order:4}
 .g1,.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 #bw{overflow-x:auto;padding-bottom:8px}.cols{--mc:210px}
@@ -226,6 +226,7 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 .srch{order:6;flex-basis:100%;display:none}body.so .srch{display:block}.srch label{width:100%}#res{left:0;right:0;width:auto;max-width:none}
 #sbtn{display:grid}.hr{gap:8px 12px}#attn{gap:4px}#attn .bg{padding:0 6px}
 #fd{max-height:none}
+.ttl,.nd .tt,.dn .t1,.ob small{display:block}.nd .sm{white-space:normal}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--bg);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{height:56px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--t2);font-size:12px;font-weight:500;position:relative}
 #tabs [aria-current]{color:var(--br);font-weight:600}#tabs [aria-current]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 2px 2px;background:var(--br)}
@@ -621,7 +622,7 @@ $('par').onclick=()=>openDlg({title:'Archive '+esc(sel)+'?',body:'It leaves the 
 $('tlb').onclick=()=>{tlAll=!tlAll;paint()};
 $('pdb').onclick=e=>{if(!tasks[sel])return;let x;
   if(x=e.target.closest('[data-opt]'))decide(sel,{action:'option',option:x.dataset.opt},x.dataset.lb);
-  else if(e.target.closest('#rv-rb')){pr.open=pr.open?0:1;paint();const f=$(pr.open?'rv-rt':'rv-rb');if(f)f.focus()}
+  else if(e.target.closest('#rv-rb')){pr.open=1;paint();$('rv-rt').focus()}
   else if(e.target.closest('#rv-rs')){const v=$('rv-rt').value.trim();if(!v)toast('Write a reply first.',1);else if(v.length>20000)toast('Too long: '+v.length+' / 20000 characters',1);else decide(sel,{action:'reply',text:v})}
   else if(e.target.closest('#rv-rx')){pr.open=0;paint();$('rv-rb').focus()}};
 $('pdb').oninput=e=>{if(e.target.id==='rv-rt'){const n=e.target.value.trim().length;$('rv-cc').textContent=n>18000?n+' / 20000':'';$('rv-cc').style.color=n>20000?'var(--dnt)':''}};
@@ -665,7 +666,7 @@ function paint(){const k=sel,t=tasks[k];if(!t)return;
     const ckk=k+':'+t.brief_at;if(ckk!==curCk){curCk=ckk;try{ck0=JSON.parse(ls('ck:'+ckk)||'[]')}catch(e){ck0=[]}}
     $('rv-at').textContent='Review posted '+when(t.brief_at);put('rv-md',md(t.brief,ck0));ckCount();
     put('rv-opts',d?'':op.map((o,i)=>'<button class="bt ob'+(o.primary?' p':'')+'" data-opt="'+esc(o.id)+'" data-lb="'+esc(o.label)+'"><span class="kh">'+(i+1)+'</span><span class="ol"><span>'+esc(o.label)+'</span>'+(o.hint?'<small>'+esc(o.hint)+'</small>':'')+'</span></button>').join('')+
-      '<button class="bt ob" id="rv-rb" aria-expanded="'+!!pr.open+'"><span class="kh">R</span>Reply</button>');
+      (pr.open?'':'<button class="bt ob" id="rv-rb"><span class="kh">R</span>Reply</button>'));
     put('rv-reply',pr.open&&!d?'<textarea id="rv-rt" rows="3" aria-label="Reply to the agent" placeholder="Reply. Ctrl+Enter sends, Esc cancels."></textarea><div class="ar"><button class="bt p" id="rv-rs">Send reply</button><button class="bt g0" id="rv-rx">Cancel</button><span class="sm" id="rv-cc" role="status"></span></div>':'');
     const dtx=d&&d.label+(d.text?' - '+d.text:'');
     put('rv-st',d?'<span title="'+esc(dtx)+'">Decided: '+esc(dtx.length>80?dtx.slice(0,80)+'…':dtx)+'</span> · '+hm(d.created_at)+' · '+({pending:'sent, waiting for the agent',delivered:'sent, the agent has it',done:'Done'})[d.status]:'')}
