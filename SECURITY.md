@@ -63,6 +63,7 @@ We aim to acknowledge a report within 7 days.
   Before a sign-in or any other work, a request with another `Host` header gets a 302 to the same path and query on the canonical URL (GET, HEAD) or a 421 (other methods).
   A page keeps its session in the storage of one origin, so a board that answered under two host names would hold two sign-ins, and a page on another host name that resolves to the board (the usual DNS rebinding trick) must not reach it at all.
   The redirect only ever points at the canonical origin, so it cannot be turned into an open redirect, and the token in a `/?token=` query travels to the same machine.
+  A request-target that starts with `//` is read with one slash (both servers), so a path like `//evil.example/x` is never taken for a host.
   The redirect carries the deletion of an old sign-in cookie that the browser holds for the wrong host (a board that ran on `127.0.0.1` left one there).
 - `sheepdog hook` can send a session's hooks to the board of its folder (`SHEEPDOG_ROUTES`, a JSON file of folder, URL and token file).
   The token is read from the route's file on every hook and sent only to that route's URL, which must be `http` or `https`.

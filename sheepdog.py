@@ -1189,6 +1189,8 @@ class Handler(BaseHTTPRequestHandler):
         path and query; 421 for any other method, since a client that posts to the wrong host is misconfigured, not following a link)."""
         if not super().parse_request():
             return False
+        if self.path.startswith("//"):  # read with one slash (http.server does it since 3.12; older ones must not differ from the Go server): no open redirect through //host, and <board>//#ticket= still opens the page
+            self.path = "/" + self.path.lstrip("/")
         self._session = None  # whether the request carries a live browser session: asked once
         c = self.server.canon
         if not c or self.headers.get("Host", "").strip().lower() in c[1]:

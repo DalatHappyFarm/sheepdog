@@ -425,6 +425,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			q.json(500, map[string]string{"error": msg})
 		}
 	}()
+	if strings.HasPrefix(r.RequestURI, "//") { // read with one slash, as Python's http.server does: no open redirect through //host, and <board>//#ticket= still opens the page
+		r.RequestURI = "/" + strings.TrimLeft(r.RequestURI, "/")
+	}
 	q.clearOldCookies()
 	if !q.canonical() {
 		return

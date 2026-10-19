@@ -181,6 +181,11 @@ def scenario(r):
     r.post("login-is-gone", "/login", {})
     r.post("login-form-of-an-old-page", "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"})  # not JSON: refused before the route is looked at
     r.get("signout-is-an-old-link", "/signout", auth=False)  # the page signs out by itself
+    # a request-target that starts with // is read with one slash, by both servers (<board>//#ticket= still opens the page)
+    r.get("board-page-double-slash", "//", auth=False, hdr={"Accept": "text/html"}, page="board.html")
+    r.get("board-page-double-slash-and-query", "//?x=1", auth=False, page="board.html")
+    r.get("standup-double-slash", "//api/standup?off=0")
+    r.get("unknown-triple-slash", "///nope", auth=False)
 
     # ---------------------------------------------------------------- reads on the fixture
     _, st = r.get("state-full", "/api/state")
@@ -672,6 +677,7 @@ def canonical_stage(cmd, tmp, cli_cmd):
         r.get("canonical-host-board-page", "/", hdr=here)
         r.get("canonical-host-token-query-gives-a-ticket", "/?token=" + TOKEN, auth=False, hdr=here)
         r.get("canonical-host-written-in-capitals", "/api/standup?off=0", hdr={"Host": "LOCALHOST:%d" % port})
+        r.get("other-host-double-slash-is-one-slash", "//x?y=1", auth=False, hdr=other)  # the redirect never starts with //
         for label, host in (("other-host", other), ("no-port", {"Host": "localhost"}), ("other-name", {"Host": "evil.example:%d" % port})):
             r.get(label + "-front-page", "/", auth=False, hdr=host)
             r.get(label + "-token-query-is-sent-on-and-sets-no-cookie", "/?token=" + TOKEN + "&x=a%20b", auth=False, hdr=host)

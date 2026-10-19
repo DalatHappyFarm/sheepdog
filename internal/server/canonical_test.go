@@ -162,3 +162,27 @@ func TestWithoutACanonicalURLEveryHostIsAnswered(t *testing.T) {
 		}
 	}
 }
+
+func TestALeadingDoubleSlashIsOneSlash(t *testing.T) {
+	b := startBoard(t, "tok", server.Board{})
+	host, auth := b.ts.Listener.Addr().String(), b.bearer()
+	_, page, _ := b.ask("GET", "/", host, "", nil)
+	for path, want := range map[string]int{"//": 200, "//?x=1": 200, "///": 200, "//architecture": 200, "///nope": 401, "//nope/x": 401} { // the page and the public routes answer as with one slash; an unknown one as ever
+		st, body, _ := b.ask("GET", path, host, "", nil)
+		if st != want || (want == 200 && path != "//architecture" && body != page) {
+			t.Errorf("GET %s: %d (%d bytes), want %d", path, st, len(body), want)
+		}
+	}
+	if st, body, _ := b.ask("GET", "//api/standup?off=0", host, "", auth); st != 200 || !strings.Contains(body, "Yesterday") {
+		t.Errorf("GET //api/standup with the token: %d %.60s", st, body)
+	}
+	if st, _, h := b.ask("GET", "//?token=wrong", host, "", nil); st != 302 || h.Get("Location") != "/" {
+		t.Errorf("GET //?token=wrong: %d %q", st, h.Get("Location"))
+	}
+	c := startBoard(t, "tok", server.Board{Canonical: "http://localhost:8770"})
+	for path, want := range map[string]string{"//x?y=1": "http://localhost:8770/x?y=1", "///": "http://localhost:8770/", "//": "http://localhost:8770/"} { // the redirect never starts with //
+		if st, _, h := c.ask("GET", path, "127.0.0.1:1", "", nil); st != 302 || h.Get("Location") != want {
+			t.Errorf("GET %s on another host: %d %q, want %q", path, st, h.Get("Location"), want)
+		}
+	}
+}

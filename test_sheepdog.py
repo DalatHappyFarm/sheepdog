@@ -1324,6 +1324,21 @@ class BoardsTest(unittest.TestCase):
         r = c.getresponse()
         return r.status, r.read().decode(), r
 
+    def test_a_leading_double_slash_is_one_slash(self):
+        """<board>//#ticket= must still open the page, and a request-target that starts with // is never read as a host (the Go server does the same)"""
+        _, port = self.start("tok")
+        _, page, _ = self.get(port, "/")
+        for path, want in (("//", 200), ("//?x=1", 200), ("///", 200), ("//architecture", 200), ("///nope", 401), ("//nope/x", 401)):  # the page and the public routes answer as with one slash; an unknown one as ever
+            st, body, _ = self.get(port, path)
+            self.assertEqual(st, want, path)
+            if want == 200 and path != "//architecture":
+                self.assertEqual(body, page, path)
+        st, body, _ = self.get(port, "//api/standup?off=0", {"Authorization": "Bearer tok"})
+        self.assertEqual(st, 200)
+        self.assertIn("Yesterday", body)
+        st, _, r = self.get(port, "//?token=wrong")
+        self.assertEqual((st, r.getheader("Location")), (302, "/"))
+
     def test_old_cookies_are_deleted_and_sign_nobody_in(self):
         """what the boards before this change set is deleted when a browser still brings it: this board's cookie name and the old board_token, on whatever answer, and nothing else"""
         _, port = self.start("tok-a", cookie="farm.one-1")
@@ -1430,6 +1445,12 @@ class CanonicalTest(unittest.TestCase):
         data = r.read()
         c.close()
         return r.status, data, r
+
+    def test_a_leading_double_slash_is_one_slash(self):
+        port = self.start("http://localhost:8770")
+        for path, want in (("//x?y=1", "http://localhost:8770/x?y=1"), ("///", "http://localhost:8770/"), ("//", "http://localhost:8770/")):  # the redirect never starts with //
+            st, _, r = self.ask(port, "GET", path, "127.0.0.1:1")
+            self.assertEqual((st, r.getheader("Location")), (302, want), path)
 
     def test_another_host_is_sent_to_the_canonical_one_before_anything_else(self):
         port = self.start("http://localhost:8770/ignored/path?x=1")  # only its scheme, host and port count

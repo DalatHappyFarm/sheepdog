@@ -413,6 +413,60 @@
  },
  {
   "body": {
+   "bytes": 89468,
+   "sha256": "d85f4e04eab0e968caf4eaba950750b00b86b3d8521d39f69aa2c738d3d7c58e"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET //",
+  "status": 200,
+  "step": "032-board-page-double-slash"
+ },
+ {
+  "body": {
+   "bytes": 89468,
+   "sha256": "d85f4e04eab0e968caf4eaba950750b00b86b3d8521d39f69aa2c738d3d7c58e"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET //?x=1",
+  "status": 200,
+  "step": "033-board-page-double-slash-and-query"
+ },
+ {
+  "body": {
+   "text": "Yesterday: F6 Finished last working day (!7)\nToday: F9 Archived work; C2 Sub-task done; F7 Done a moment ago; F2 Analysing the problem; F3 Building the thing (!42); F4 Review me; F5 Testing, nobody waits; F10 Reply delivered, not acknowledged; F11 Decision acknowledged; F12 Approved without a session; C1 Sub-task building; C3 Sub-task in review; F13 Waiting for the developer; T3 build helper\nBlockers: F8 Blocked on a vendor"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET //api/standup?off=0",
+  "status": 200,
+  "step": "034-standup-double-slash"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET ///nope",
+  "status": 401,
+  "step": "035-unknown-triple-slash"
+ },
+ {
+  "body": {
    "agents": [
     {
      "ended_at": null,
@@ -1770,7 +1824,7 @@
   },
   "request": "GET /api/state",
   "status": 200,
-  "step": "032-state-full"
+  "step": "036-state-full"
  },
  {
   "body": {
@@ -1790,7 +1844,7 @@
   },
   "request": "GET /api/state?since=101",
   "status": 200,
-  "step": "033-state-empty-delta"
+  "step": "037-state-empty-delta"
  },
  {
   "body": {
@@ -3151,7 +3205,7 @@
   },
   "request": "GET /api/state?since=abc",
   "status": 200,
-  "step": "034-state-since-garbage"
+  "step": "038-state-since-garbage"
  },
  {
   "body": {
@@ -4512,7 +4566,7 @@
   },
   "request": "GET /api/state?since=-5",
   "status": 200,
-  "step": "035-state-since-negative"
+  "step": "039-state-since-negative"
  },
  {
   "body": {
@@ -4525,7 +4579,7 @@
   },
   "request": "GET /api/standup?off=0",
   "status": 200,
-  "step": "036-standup-utc"
+  "step": "040-standup-utc"
  },
  {
   "body": {
@@ -4538,7 +4592,7 @@
   },
   "request": "GET /api/standup",
   "status": 200,
-  "step": "037-standup-default-tz"
+  "step": "041-standup-default-tz"
  },
  {
   "body": {
@@ -4551,7 +4605,7 @@
   },
   "request": "GET /api/standup?off=abc",
   "status": 200,
-  "step": "038-standup-garbage-off"
+  "step": "042-standup-garbage-off"
  },
  {
   "body": [
@@ -4646,7 +4700,7 @@
   },
   "request": "GET /api/task/F3/events",
   "status": 200,
-  "step": "039-events-f3"
+  "step": "043-events-f3"
  },
  {
   "body": [
@@ -4733,7 +4787,7 @@
   },
   "request": "GET /api/task/T3/events",
   "status": 200,
-  "step": "040-events-t3-from-hook"
+  "step": "044-events-t3-from-hook"
  },
  {
   "body": [],
@@ -4744,7 +4798,7 @@
   },
   "request": "GET /api/task/NOPE/events",
   "status": 200,
-  "step": "041-events-unknown-task"
+  "step": "045-events-unknown-task"
  },
  {
   "body": [],
@@ -4755,7 +4809,7 @@
   },
   "request": "GET /api/task/F%203/events",
   "status": 200,
-  "step": "042-events-escaped-key"
+  "step": "046-events-escaped-key"
  },
  {
   "body": {
@@ -4768,7 +4822,7 @@
   },
   "request": "GET /api/nope",
   "status": 404,
-  "step": "043-unknown-get"
+  "step": "047-unknown-get"
  },
  {
   "body": {
@@ -4781,7 +4835,7 @@
   },
   "request": "GET /api/hook",
   "status": 404,
-  "step": "044-get-on-post-route"
+  "step": "048-get-on-post-route"
  },
  {
   "body": {
@@ -4794,7 +4848,7 @@
   },
   "request": "POST /api/state",
   "status": 404,
-  "step": "045-post-on-get-route"
+  "step": "049-post-on-get-route"
  },
  {
   "body": {
@@ -4807,7 +4861,7 @@
   },
   "request": "POST /",
   "status": 404,
-  "step": "046-post-root"
+  "step": "050-post-root"
  },
  {
   "body": {
@@ -4820,7 +4874,7 @@
   },
   "request": "POST /api/nope",
   "status": 404,
-  "step": "047-post-unknown"
+  "step": "051-post-unknown"
  },
  {
   "body": {
@@ -4864,7 +4918,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "048-task-create"
+  "step": "052-task-create"
  },
  {
   "body": {
@@ -4908,7 +4962,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "049-task-update-status-alias"
+  "step": "053-task-update-status-alias"
  },
  {
   "body": {
@@ -4952,7 +5006,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "050-task-update-same-status"
+  "step": "054-task-update-same-status"
  },
  {
   "body": {
@@ -5000,7 +5054,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "051-task-done"
+  "step": "055-task-done"
  },
  {
   "body": {
@@ -5048,7 +5102,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "052-task-reopen"
+  "step": "056-task-reopen"
  },
  {
   "body": {
@@ -5100,7 +5154,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "053-task-secrets-redacted"
+  "step": "057-task-secrets-redacted"
  },
  {
   "body": {
@@ -5139,7 +5193,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "054-task-minimal"
+  "step": "058-task-minimal"
  },
  {
   "body": {
@@ -5178,7 +5232,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "055-task-title-clip-500"
+  "step": "059-task-title-clip-500"
  },
  {
   "body": {
@@ -5222,7 +5276,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "056-task-notes-clip"
+  "step": "060-task-notes-clip"
  },
  {
   "body": {
@@ -5274,7 +5328,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "057-task-waiting-clear"
+  "step": "061-task-waiting-clear"
  },
  {
   "body": {
@@ -5287,7 +5341,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "058-task-bad-key"
+  "step": "062-task-bad-key"
  },
  {
   "body": {
@@ -5300,7 +5354,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "059-task-no-key"
+  "step": "063-task-no-key"
  },
  {
   "body": {
@@ -5313,7 +5367,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "060-task-bad-waiting"
+  "step": "064-task-bad-waiting"
  },
  {
   "body": {
@@ -5326,7 +5380,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "061-task-bad-status"
+  "step": "065-task-bad-status"
  },
  {
   "body": {
@@ -5339,7 +5393,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "062-task-relative-worktree"
+  "step": "066-task-relative-worktree"
  },
  {
   "body": {
@@ -5352,7 +5406,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "063-task-bad-mr"
+  "step": "067-task-bad-mr"
  },
  {
   "body": {
@@ -5391,7 +5445,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "064-task-parent-set"
+  "step": "068-task-parent-set"
  },
  {
   "body": {
@@ -5404,7 +5458,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "065-task-parent-self"
+  "step": "069-task-parent-self"
  },
  {
   "body": {
@@ -5417,7 +5471,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "066-task-parent-missing"
+  "step": "070-task-parent-missing"
  },
  {
   "body": {
@@ -5430,7 +5484,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "067-task-parent-is-child"
+  "step": "071-task-parent-is-child"
  },
  {
   "body": {
@@ -5443,7 +5497,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "068-task-parent-with-kids-cannot-be-child"
+  "step": "072-task-parent-with-kids-cannot-be-child"
  },
  {
   "body": {
@@ -5482,7 +5536,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "069-task-parent-clear"
+  "step": "073-task-parent-clear"
  },
  {
   "body": {
@@ -5521,7 +5575,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "070-task-new-child-of-fixture-parent"
+  "step": "074-task-new-child-of-fixture-parent"
  },
  {
   "body": {
@@ -5534,7 +5588,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "071-task-empty-body"
+  "step": "075-task-empty-body"
  },
  {
   "body": [
@@ -5598,7 +5652,7 @@
   },
   "request": "GET /api/task/N1/events",
   "status": 200,
-  "step": "072-task-get-after"
+  "step": "076-task-get-after"
  },
  {
   "body": {
@@ -5624,7 +5678,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "073-agent-create"
+  "step": "077-agent-create"
  },
  {
   "body": {
@@ -5650,7 +5704,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "074-agent-update-done"
+  "step": "078-agent-update-done"
  },
  {
   "body": {
@@ -5676,7 +5730,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "075-agent-task-key-alias"
+  "step": "079-agent-task-key-alias"
  },
  {
   "body": {
@@ -5702,7 +5756,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "076-agent-no-task"
+  "step": "080-agent-no-task"
  },
  {
   "body": {
@@ -5728,7 +5782,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "077-agent-failed"
+  "step": "081-agent-failed"
  },
  {
   "body": {
@@ -5754,7 +5808,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "078-agent-long-id-and-name"
+  "step": "082-agent-long-id-and-name"
  },
  {
   "body": {
@@ -5767,7 +5821,7 @@
   },
   "request": "POST /api/agent",
   "status": 400,
-  "step": "079-agent-bad-status"
+  "step": "083-agent-bad-status"
  },
  {
   "body": {
@@ -5780,7 +5834,7 @@
   },
   "request": "POST /api/agent",
   "status": 400,
-  "step": "080-agent-no-id"
+  "step": "084-agent-no-id"
  },
  {
   "body": {
@@ -5793,7 +5847,7 @@
   },
   "request": "POST /api/agent",
   "status": 400,
-  "step": "081-agent-unknown-task"
+  "step": "085-agent-unknown-task"
  },
  {
   "body": {
@@ -5837,7 +5891,7 @@
   },
   "request": "POST /api/archive",
   "status": 200,
-  "step": "082-archive-ok"
+  "step": "086-archive-ok"
  },
  {
   "body": {
@@ -5850,7 +5904,7 @@
   },
   "request": "POST /api/archive",
   "status": 400,
-  "step": "083-archive-unknown"
+  "step": "087-archive-unknown"
  },
  {
   "body": {
@@ -5863,7 +5917,7 @@
   },
   "request": "POST /api/archive",
   "status": 400,
-  "step": "084-archive-no-key"
+  "step": "088-archive-no-key"
  },
  {
   "body": {
@@ -5928,7 +5982,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 200,
-  "step": "085-brief-ok"
+  "step": "089-brief-ok"
  },
  {
   "body": {
@@ -5967,7 +6021,7 @@
   },
   "request": "POST /api/task/F6/brief",
   "status": 200,
-  "step": "086-brief-on-done-task-keeps-status"
+  "step": "090-brief-on-done-task-keeps-status"
  },
  {
   "body": {
@@ -5980,7 +6034,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "087-brief-empty"
+  "step": "091-brief-empty"
  },
  {
   "body": {
@@ -5993,7 +6047,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "088-brief-too-many-options"
+  "step": "092-brief-too-many-options"
  },
  {
   "body": {
@@ -6006,7 +6060,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "089-brief-options-not-list"
+  "step": "093-brief-options-not-list"
  },
  {
   "body": {
@@ -6019,7 +6073,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "090-brief-bad-option-id"
+  "step": "094-brief-bad-option-id"
  },
  {
   "body": {
@@ -6032,7 +6086,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "091-brief-option-no-label"
+  "step": "095-brief-option-no-label"
  },
  {
   "body": {
@@ -6045,7 +6099,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "092-brief-duplicate-option"
+  "step": "096-brief-duplicate-option"
  },
  {
   "body": {
@@ -6058,7 +6112,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "093-brief-relative-cwd"
+  "step": "097-brief-relative-cwd"
  },
  {
   "body": {
@@ -6071,7 +6125,7 @@
   },
   "request": "POST /api/task/NOPE/brief",
   "status": 404,
-  "step": "094-brief-unknown-task"
+  "step": "098-brief-unknown-task"
  },
  {
   "body": {
@@ -6117,7 +6171,7 @@
   },
   "request": "POST /api/task/N2/brief",
   "status": 200,
-  "step": "095-brief-clipped-to-20000"
+  "step": "099-brief-clipped-to-20000"
  },
  {
   "body": {
@@ -6196,7 +6250,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 200,
-  "step": "096-decision-option"
+  "step": "100-decision-option"
  },
  {
   "body": {
@@ -6245,7 +6299,7 @@
   },
   "request": "POST /api/task/F12/decision",
   "status": 200,
-  "step": "097-decision-approve-no-row"
+  "step": "101-decision-approve-no-row"
  },
  {
   "body": {
@@ -6258,7 +6312,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "098-decision-unknown-option"
+  "step": "102-decision-unknown-option"
  },
  {
   "body": {
@@ -6271,7 +6325,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "099-decision-reply-empty"
+  "step": "103-decision-reply-empty"
  },
  {
   "body": {
@@ -6284,7 +6338,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "100-decision-bad-action"
+  "step": "104-decision-bad-action"
  },
  {
   "body": {
@@ -6297,7 +6351,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "101-decision-no-action"
+  "step": "105-decision-no-action"
  },
  {
   "body": {
@@ -6310,7 +6364,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "102-decision-reply-too-long"
+  "step": "106-decision-reply-too-long"
  },
  {
   "body": {
@@ -6371,7 +6425,7 @@
   },
   "request": "POST /api/task/N2/decision",
   "status": 200,
-  "step": "103-decision-reply-exactly-max"
+  "step": "107-decision-reply-exactly-max"
  },
  {
   "body": {
@@ -6384,7 +6438,7 @@
   },
   "request": "POST /api/task/NOPE/decision",
   "status": 404,
-  "step": "104-decision-unknown-task"
+  "step": "108-decision-unknown-task"
  },
  {
   "body": {
@@ -6433,7 +6487,7 @@
   },
   "request": "POST /api/task/F1/decision",
   "status": 200,
-  "step": "105-decision-no-cwd-reply"
+  "step": "109-decision-no-cwd-reply"
  },
  {
   "body": {
@@ -6446,7 +6500,7 @@
   },
   "request": "GET /api/decisions/wait?cwd=rel",
   "status": 400,
-  "step": "106-wait-relative-cwd"
+  "step": "110-wait-relative-cwd"
  },
  {
   "body": {
@@ -6459,7 +6513,7 @@
   },
   "request": "GET /api/decisions/wait",
   "status": 400,
-  "step": "107-wait-no-cwd"
+  "step": "111-wait-no-cwd"
  },
  {
   "body": [
@@ -6485,7 +6539,7 @@
   },
   "request": "GET /api/decisions/wait?cwd=/work/alpha&timeout=0",
   "status": 200,
-  "step": "108-wait-claims-under-folder"
+  "step": "112-wait-claims-under-folder"
  },
  {
   "body": [],
@@ -6496,7 +6550,7 @@
   },
   "request": "GET /api/decisions/wait?cwd=/work/alpha&timeout=-5",
   "status": 200,
-  "step": "109-wait-nothing-left"
+  "step": "113-wait-nothing-left"
  },
  {
   "body": {
@@ -6569,7 +6623,7 @@
   },
   "request": "POST /api/task/F13/decision",
   "status": 200,
-  "step": "110-decision-after-waiter-seen"
+  "step": "114-decision-after-waiter-seen"
  },
  {
   "body": [
@@ -6595,7 +6649,7 @@
   },
   "request": "GET /api/decisions/wait?cwd=/work/alpha/f13&timeout=0",
   "status": 200,
-  "step": "111-wait-claims-second"
+  "step": "115-wait-claims-second"
  },
  {
   "body": [
@@ -6639,7 +6693,7 @@
   },
   "request": "GET /api/task/F13/events",
   "status": 200,
-  "step": "112-events-f13-has-no-notes"
+  "step": "116-events-f13-has-no-notes"
  },
  {
   "body": {
@@ -6663,7 +6717,7 @@
   },
   "request": "POST /api/decision/1/done",
   "status": 200,
-  "step": "113-done-ok"
+  "step": "117-done-ok"
  },
  {
   "body": {
@@ -6687,7 +6741,7 @@
   },
   "request": "POST /api/decision/1/done",
   "status": 200,
-  "step": "114-done-again"
+  "step": "118-done-again"
  },
  {
   "body": {
@@ -6700,7 +6754,7 @@
   },
   "request": "POST /api/decision/99999/done",
   "status": 404,
-  "step": "115-done-unknown"
+  "step": "119-done-unknown"
  },
  {
   "body": {
@@ -6724,7 +6778,7 @@
   },
   "request": "POST /api/decision/2/done",
   "status": 200,
-  "step": "116-done-fixture-delivered"
+  "step": "120-done-fixture-delivered"
  },
  {
   "body": "",
@@ -6735,7 +6789,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "117-hook-session-start"
+  "step": "121-hook-session-start"
  },
  {
   "body": "",
@@ -6746,7 +6800,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "118-hook-session-start-bare"
+  "step": "122-hook-session-start-bare"
  },
  {
   "body": "",
@@ -6757,7 +6811,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "119-hook-session-end"
+  "step": "123-hook-session-end"
  },
  {
   "body": "",
@@ -6768,7 +6822,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "120-hook-prompt-no-decisions"
+  "step": "124-hook-prompt-no-decisions"
  },
  {
   "body": "",
@@ -6779,7 +6833,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "121-hook-prompt-no-cwd"
+  "step": "125-hook-prompt-no-cwd"
  },
  {
   "body": {
@@ -6818,7 +6872,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "122-task-for-hook-link"
+  "step": "126-task-for-hook-link"
  },
  {
   "body": "",
@@ -6829,7 +6883,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "123-hook-notification"
+  "step": "127-hook-notification"
  },
  {
   "body": "",
@@ -6840,7 +6894,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "124-hook-stop"
+  "step": "128-hook-stop"
  },
  {
   "body": "",
@@ -6851,7 +6905,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "125-hook-pre-agent"
+  "step": "129-hook-pre-agent"
  },
  {
   "body": "",
@@ -6862,7 +6916,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "126-hook-pre-agent-repeat"
+  "step": "130-hook-pre-agent-repeat"
  },
  {
   "body": "",
@@ -6873,7 +6927,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "127-hook-subagent-start-adopts"
+  "step": "131-hook-subagent-start-adopts"
  },
  {
   "body": "",
@@ -6884,7 +6938,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "128-hook-subagent-start-no-id"
+  "step": "132-hook-subagent-start-no-id"
  },
  {
   "body": "",
@@ -6895,7 +6949,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "129-hook-post-bash-counts"
+  "step": "133-hook-post-bash-counts"
  },
  {
   "body": "",
@@ -6906,7 +6960,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "130-hook-post-edit"
+  "step": "134-hook-post-edit"
  },
  {
   "body": "",
@@ -6917,7 +6971,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "131-hook-post-grep"
+  "step": "135-hook-post-grep"
  },
  {
   "body": "",
@@ -6928,7 +6982,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "132-hook-post-glob-path"
+  "step": "136-hook-post-glob-path"
  },
  {
   "body": "",
@@ -6939,7 +6993,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "133-hook-post-no-detail"
+  "step": "137-hook-post-no-detail"
  },
  {
   "body": "",
@@ -6950,7 +7004,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "134-hook-pre-ordinary-ignored"
+  "step": "138-hook-pre-ordinary-ignored"
  },
  {
   "body": "",
@@ -6961,7 +7015,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "135-hook-pre-sendmessage-relinks"
+  "step": "139-hook-pre-sendmessage-relinks"
  },
  {
   "body": "",
@@ -6972,7 +7026,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "136-hook-pre-sendmessage-no-prefix"
+  "step": "140-hook-pre-sendmessage-no-prefix"
  },
  {
   "body": "",
@@ -6983,7 +7037,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "137-hook-failure-bash"
+  "step": "141-hook-failure-bash"
  },
  {
   "body": "",
@@ -6994,7 +7048,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "138-hook-failure-exit-from-error"
+  "step": "142-hook-failure-exit-from-error"
  },
  {
   "body": "",
@@ -7005,7 +7059,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "139-hook-failure-exit-code-top-level"
+  "step": "143-hook-failure-exit-code-top-level"
  },
  {
   "body": "",
@@ -7016,7 +7070,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "140-hook-failure-string-response"
+  "step": "144-hook-failure-string-response"
  },
  {
   "body": "",
@@ -7027,7 +7081,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "141-hook-failure-huge-output"
+  "step": "145-hook-failure-huge-output"
  },
  {
   "body": "",
@@ -7038,7 +7092,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "142-hook-pre-agent-bg"
+  "step": "146-hook-pre-agent-bg"
  },
  {
   "body": "",
@@ -7049,7 +7103,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "143-hook-post-agent-async"
+  "step": "147-hook-post-agent-async"
  },
  {
   "body": "",
@@ -7060,7 +7114,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "144-hook-post-agent-done"
+  "step": "148-hook-post-agent-done"
  },
  {
   "body": "",
@@ -7071,7 +7125,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "145-hook-pre-agent-fails"
+  "step": "149-hook-pre-agent-fails"
  },
  {
   "body": "",
@@ -7082,7 +7136,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "146-hook-post-agent-failure"
+  "step": "150-hook-post-agent-failure"
  },
  {
   "body": "",
@@ -7093,7 +7147,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "147-hook-post-agent-without-pre"
+  "step": "151-hook-post-agent-without-pre"
  },
  {
   "body": "",
@@ -7104,7 +7158,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "148-hook-subagent-stop"
+  "step": "152-hook-subagent-stop"
  },
  {
   "body": "",
@@ -7115,7 +7169,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "149-hook-unknown-event"
+  "step": "153-hook-unknown-event"
  },
  {
   "body": "",
@@ -7126,7 +7180,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "150-hook-tool-input-not-dict"
+  "step": "154-hook-tool-input-not-dict"
  },
  {
   "body": "",
@@ -7137,7 +7191,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "151-hook-agent-id-not-string"
+  "step": "155-hook-agent-id-not-string"
  },
  {
   "body": {
@@ -7150,7 +7204,7 @@
   },
   "request": "POST /api/hook",
   "status": 400,
-  "step": "152-hook-missing-event-name"
+  "step": "156-hook-missing-event-name"
  },
  {
   "body": {
@@ -7163,7 +7217,7 @@
   },
   "request": "POST /api/hook",
   "status": 400,
-  "step": "153-hook-empty-body"
+  "step": "157-hook-empty-body"
  },
  {
   "body": {
@@ -7202,7 +7256,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "154-task-for-hook-delivery"
+  "step": "158-task-for-hook-delivery"
  },
  {
   "body": {
@@ -7248,7 +7302,7 @@
   },
   "request": "POST /api/task/E2/brief",
   "status": 200,
-  "step": "155-brief-for-hook-delivery"
+  "step": "159-brief-for-hook-delivery"
  },
  {
   "body": {
@@ -7309,7 +7363,7 @@
   },
   "request": "POST /api/task/E2/decision",
   "status": 200,
-  "step": "156-decision-for-hook-delivery"
+  "step": "160-decision-for-hook-delivery"
  },
  {
   "body": "",
@@ -7320,7 +7374,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "157-hook-prompt-parent-folder-no-delivery"
+  "step": "161-hook-prompt-parent-folder-no-delivery"
  },
  {
   "body": "",
@@ -7331,7 +7385,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "158-hook-prompt-sibling-no-delivery"
+  "step": "162-hook-prompt-sibling-no-delivery"
  },
  {
   "body": {
@@ -7347,7 +7401,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "159-hook-prompt-delivers-decision"
+  "step": "163-hook-prompt-delivers-decision"
  },
  {
   "body": "",
@@ -7358,7 +7412,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "160-hook-prompt-delivers-only-once"
+  "step": "164-hook-prompt-delivers-only-once"
  },
  {
   "body": [
@@ -7424,7 +7478,7 @@
   },
   "request": "GET /api/task/T77/events",
   "status": 200,
-  "step": "161-events-t77"
+  "step": "165-events-t77"
  },
  {
   "body": [
@@ -7468,7 +7522,7 @@
   },
   "request": "GET /api/task/T78/events",
   "status": 200,
-  "step": "162-events-t78"
+  "step": "166-events-t78"
  },
  {
   "body": [
@@ -7663,7 +7717,7 @@
   },
   "request": "GET /api/task/E1/events",
   "status": 200,
-  "step": "163-events-e1"
+  "step": "167-events-e1"
  },
  {
   "body": [
@@ -7705,7 +7759,7 @@
   },
   "request": "GET /api/task/E2/events",
   "status": 200,
-  "step": "164-events-e2"
+  "step": "168-events-e2"
  },
  {
   "body": {
@@ -7718,7 +7772,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "165-bad-json"
+  "step": "169-bad-json"
  },
  {
   "body": {
@@ -7731,7 +7785,7 @@
   },
   "request": "POST /api/hook",
   "status": 400,
-  "step": "166-bad-json-hook"
+  "step": "170-bad-json-hook"
  },
  {
   "body": {
@@ -7744,7 +7798,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "167-json-array-body"
+  "step": "171-json-array-body"
  },
  {
   "body": {
@@ -7757,7 +7811,7 @@
   },
   "request": "POST /api/agent",
   "status": 400,
-  "step": "168-json-scalar-body"
+  "step": "172-json-scalar-body"
  },
  {
   "body": {
@@ -7770,7 +7824,7 @@
   },
   "request": "POST /api/task",
   "status": 413,
-  "step": "169-body-over-1mb"
+  "step": "173-body-over-1mb"
  },
  {
   "body": "",
@@ -7781,7 +7835,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "170-hook-body-1mb-ok"
+  "step": "174-hook-body-1mb-ok"
  },
  {
   "body": {
@@ -7794,7 +7848,7 @@
   },
   "request": "POST /api/hook",
   "status": 413,
-  "step": "171-hook-body-over-8mb"
+  "step": "175-hook-body-over-8mb"
  },
  {
   "body": {
@@ -9700,7 +9754,7 @@
   },
   "request": "GET /api/state?since=101",
   "status": 200,
-  "step": "172-state-delta-since-first-cursor"
+  "step": "176-state-delta-since-first-cursor"
  },
  {
   "body": {
@@ -12360,7 +12414,7 @@
   },
   "request": "GET /api/state",
   "status": 200,
-  "step": "173-state-full-end"
+  "step": "177-state-full-end"
  },
  {
   "body": {
@@ -12373,7 +12427,7 @@
   },
   "request": "GET /api/standup?off=0",
   "status": 200,
-  "step": "174-standup-end"
+  "step": "178-standup-end"
  },
  {
   "body": {
@@ -12387,7 +12441,7 @@
   },
   "request": "GET /architecture",
   "status": 200,
-  "step": "175-architecture-end"
+  "step": "179-architecture-end"
  },
  {
   "body": {
@@ -12464,7 +12518,7 @@
   },
   "request": "POST /api/task/G1/decision",
   "status": 200,
-  "step": "189-cli-wait-decision-while-waiting"
+  "step": "193-cli-wait-decision-while-waiting"
  },
  {
   "body": {
@@ -12503,7 +12557,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "195-cli-hook-task"
+  "step": "199-cli-hook-task"
  },
  {
   "body": {
@@ -12549,7 +12603,7 @@
   },
   "request": "POST /api/task/H1/brief",
   "status": 200,
-  "step": "196-cli-hook-brief"
+  "step": "200-cli-hook-brief"
  },
  {
   "body": {
@@ -12610,7 +12664,7 @@
   },
   "request": "POST /api/task/H1/decision",
   "status": 200,
-  "step": "197-cli-hook-decision"
+  "step": "201-cli-hook-decision"
  },
  {
   "body": {
@@ -15459,7 +15513,7 @@
   },
   "request": "GET /api/state",
   "status": 200,
-  "step": "209-cli-state-end"
+  "step": "213-cli-state-end"
  },
  {
   "body": {
@@ -15472,7 +15526,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "210-session-wrong-token"
+  "step": "214-session-wrong-token"
  },
  {
   "body": {
@@ -15485,7 +15539,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "211-session-wrong-ticket"
+  "step": "215-session-wrong-ticket"
  },
  {
   "body": "",
@@ -15497,7 +15551,7 @@
   },
   "request": "GET /?token=wrong",
   "status": 302,
-  "step": "212-token-query-wrong-again"
+  "step": "216-token-query-wrong-again"
  },
  {
   "body": {
@@ -15511,7 +15565,7 @@
   },
   "request": "POST /api/session",
   "status": 429,
-  "step": "213-session-sixth-attempt-throttled"
+  "step": "217-session-sixth-attempt-throttled"
  },
  {
   "body": {
@@ -15525,7 +15579,7 @@
   },
   "request": "POST /api/session",
   "status": 429,
-  "step": "214-session-right-token-also-throttled"
+  "step": "218-session-right-token-also-throttled"
  },
  {
   "body": {
@@ -15539,6 +15593,6 @@
   },
   "request": "GET /?token=contract-token-0123456789",
   "status": 429,
-  "step": "215-token-query-right-token-also-throttled"
+  "step": "219-token-query-right-token-also-throttled"
  }
 ]

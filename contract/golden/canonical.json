@@ -43,24 +43,12 @@
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
-   "Location": "http://localhost:<port>/",
+   "Location": "http://localhost:<port>/x?y=1",
    "X-Content-Type-Options": "nosniff"
   },
-  "request": "GET /",
+  "request": "GET //x?y=1",
   "status": 302,
-  "step": "004-other-host-front-page"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=contract-token-0123456789&x=a%20b",
-  "status": 302,
-  "step": "005-other-host-token-query-is-sent-on-and-sets-no-cookie"
+  "step": "004-other-host-double-slash-is-one-slash"
  },
  {
   "body": "",
@@ -72,7 +60,7 @@
   },
   "request": "GET /",
   "status": 302,
-  "step": "006-no-port-front-page"
+  "step": "005-other-host-front-page"
  },
  {
   "body": "",
@@ -84,7 +72,7 @@
   },
   "request": "GET /?token=contract-token-0123456789&x=a%20b",
   "status": 302,
-  "step": "007-no-port-token-query-is-sent-on-and-sets-no-cookie"
+  "step": "006-other-host-token-query-is-sent-on-and-sets-no-cookie"
  },
  {
   "body": "",
@@ -96,7 +84,7 @@
   },
   "request": "GET /",
   "status": 302,
-  "step": "008-other-name-front-page"
+  "step": "007-no-port-front-page"
  },
  {
   "body": "",
@@ -108,7 +96,31 @@
   },
   "request": "GET /?token=contract-token-0123456789&x=a%20b",
   "status": 302,
-  "step": "009-other-name-token-query-is-sent-on-and-sets-no-cookie"
+  "step": "008-no-port-token-query-is-sent-on-and-sets-no-cookie"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "009-other-name-front-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789&x=a%20b",
+  "status": 302,
+  "step": "010-other-name-token-query-is-sent-on-and-sets-no-cookie"
  },
  {
   "body": "",
@@ -120,7 +132,7 @@
   },
   "request": "GET /api/state?since=3",
   "status": 302,
-  "step": "010-other-host-api-with-the-token-in-the-header"
+  "step": "011-other-host-api-with-the-token-in-the-header"
  },
  {
   "body": "",
@@ -132,7 +144,7 @@
   },
   "request": "GET /",
   "status": 302,
-  "step": "011-other-host-sign-in-page"
+  "step": "012-other-host-sign-in-page"
  },
  {
   "body": "",
@@ -144,7 +156,7 @@
   },
   "request": "GET /brand/icon-64.png",
   "status": 302,
-  "step": "012-other-host-brand-image"
+  "step": "013-other-host-brand-image"
  },
  {
   "body": "",
@@ -156,7 +168,7 @@
   },
   "request": "HEAD /?token=contract-token-0123456789",
   "status": 302,
-  "step": "013-other-host-head"
+  "step": "014-other-host-head"
  },
  {
   "body": {
@@ -169,7 +181,7 @@
   },
   "request": "POST /api/session",
   "status": 421,
-  "step": "014-other-host-session"
+  "step": "015-other-host-session"
  },
  {
   "body": "",
@@ -182,7 +194,7 @@
   },
   "request": "GET /",
   "status": 302,
-  "step": "015-other-host-old-cookie-is-deleted-by-the-redirect"
+  "step": "016-other-host-old-cookie-is-deleted-by-the-redirect"
  },
  {
   "body": {
@@ -195,7 +207,7 @@
   },
   "request": "POST /api/task",
   "status": 421,
-  "step": "016-other-host-task"
+  "step": "017-other-host-task"
  },
  {
   "body": {
@@ -208,7 +220,7 @@
   },
   "request": "POST /api/hook",
   "status": 421,
-  "step": "017-other-host-hook"
+  "step": "018-other-host-hook"
  },
  {
   "body": {
@@ -225,7 +237,7 @@
   },
   "request": "GET /api/state",
   "status": 200,
-  "step": "018-canonical-host-nothing-was-stored"
+  "step": "019-canonical-host-nothing-was-stored"
  },
  {
   "body": "",
@@ -237,7 +249,7 @@
   },
   "request": "GET /x",
   "status": 302,
-  "step": "019-env-other-host"
+  "step": "020-env-other-host"
  },
  {
   "body": {
@@ -251,7 +263,7 @@
   },
   "request": "GET /",
   "status": 200,
-  "step": "020-env-default-port-may-be-left-out"
+  "step": "021-env-default-port-may-be-left-out"
  },
  {
   "body": {
@@ -265,7 +277,7 @@
   },
   "request": "GET /",
   "status": 200,
-  "step": "021-env-default-port-written-out"
+  "step": "022-env-default-port-written-out"
  },
  {
   "args": "--canonical-url localhost:8770",
@@ -274,7 +286,7 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "022-refused-canonical-url-flag"
+  "step": "023-refused-canonical-url-flag"
  },
  {
   "args": "--canonical-url http://localhost:99999",
@@ -283,7 +295,7 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "023-refused-canonical-url-port-out-of-range"
+  "step": "024-refused-canonical-url-port-out-of-range"
  },
  {
   "args": "",
@@ -297,7 +309,7 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "024-refused-canonical-url-env"
+  "step": "025-refused-canonical-url-env"
  },
  {
   "args": "--canonical-url http://%6Cocalhost:8770",
@@ -306,7 +318,7 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "025-refused-canonical-url-escaped-host"
+  "step": "026-refused-canonical-url-escaped-host"
  },
  {
   "args": "--canonical-url http://localhost:abc",
@@ -320,6 +332,6 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "026-refused-canonical-url-bad-flag-over-a-good-env"
+  "step": "027-refused-canonical-url-bad-flag-over-a-good-env"
  }
 ]
