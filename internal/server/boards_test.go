@@ -106,6 +106,7 @@ func TestCheckBoardMatchesPython(t *testing.T) {
 		"cookie":       func(v string) server.Board { return server.Board{Cookie: v} },
 		"canonical":    func(v string) server.Board { return server.Board{Canonical: v} },
 		"session_idle": func(v string) server.Board { return server.Board{SessionIdle: v} },
+		"session_max":  func(v string) server.Board { return server.Board{SessionMax: v} },
 	}
 	get := map[string]func(server.Board) string{
 		"name":         func(b server.Board) string { return b.Name },
@@ -113,11 +114,13 @@ func TestCheckBoardMatchesPython(t *testing.T) {
 		"cookie":       func(b server.Board) string { return b.Cookie },
 		"canonical":    func(b server.Board) string { return b.Canonical },
 		"session_idle": func(b server.Board) string { return b.SessionIdle },
+		"session_max":  func(b server.Board) string { return b.SessionMax },
 	}
 	long, url := strings.Repeat("a", 64), "http://example.com/"
 	cases["name"].limit(long, long+"a") // 64 characters, not 65
 	cases["cookie"].limit(long, long+"a")
-	cases["session_idle"].limit(strings.Repeat("1h", 32), strings.Repeat("1h", 33))                         // 64 characters, not 66
+	cases["session_idle"].limit(strings.Repeat("1h", 32), strings.Repeat("1h", 33)) // 64 characters, not 66
+	cases["session_max"].limit(strings.Repeat("1h", 32), strings.Repeat("1h", 33))
 	cases["home_url"].limit(url+strings.Repeat("x", 2048-len(url)), url+strings.Repeat("x", 2049-len(url))) // 2048 characters, not 2049
 	for field, c := range cases {
 		for _, ok := range c.Ok {

@@ -492,6 +492,7 @@ def allow_stage(cmd, tmp, cli_cmd):
 
 
 HOOK_TOKEN = "contract-hook-token-9876543210"
+TOKEN2 = "contract-token-rotated-0123456789"  # the main token a board is restarted with when the token is rotated
 
 
 def hook_token_stage(cmd, tmp, cli_cmd):
@@ -560,7 +561,7 @@ def sign_in_view(page):
 def refused(r, cmd, tmp, name, args, env=None):
     """record that `serve` with these flags and environment ends with exit 1, the message, and no database created"""
     db = os.path.join(tmp, "boards-refused-%s.db" % name)
-    e = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", SHEEPDOG_CANONICAL_URL="", SHEEPDOG_SESSION_IDLE="", TZ="UTC")
+    e = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", SHEEPDOG_CANONICAL_URL="", SHEEPDOG_SESSION_IDLE="", SHEEPDOG_SESSION_MAX="", TZ="UTC")
     e.update(env or {})
     p = subprocess.run(shlex.split(cmd) + ["--host", "127.0.0.1", "--port", str(free_port()), "--db", db] + args, cwd=ROOT, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
     r.http_steps.append({"step": r.name("refused-" + name), "args": " ".join(args), "env": sorted((env or {}).items()), "exit": p.returncode, "stdout": p.stdout.strip(), "stderr": p.stderr.strip(),
@@ -860,6 +861,40 @@ def sessions_stage(cmd, tmp, cli_cmd):
         r.post("expires-in-from-the-environment", "/api/session", {"token": TOKEN}, auth=False)
         s = start("flag", env={"SHEEPDOG_SESSION_IDLE": "1h30m"}, args=["--session-idle", "45m"])
         r.post("expires-in-from-the-flag", "/api/session", {"token": TOKEN}, auth=False)
+        # the lifetime, counted from the creation however busy the session is: the same two ways, 720 h by default, and what an unused session has left is the smaller of it and the idle time
+        s = start("max-env", env={"SHEEPDOG_SESSION_MAX": "2h"})
+        r.post("expires-in-with-a-lifetime-from-the-environment", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("max-flag", env={"SHEEPDOG_SESSION_MAX": "2h"}, args=["--session-max", "45m"])
+        r.post("expires-in-with-a-lifetime-from-the-flag", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("idle-under-max", args=["--session-idle", "1h", "--session-max", "2h"])
+        r.post("expires-in-idle-time-under-the-lifetime", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("max-under-idle", args=["--session-idle", "2h", "--session-max", "1h"])
+        r.post("expires-in-lifetime-under-the-idle-time", "/api/session", {"token": TOKEN}, auth=False)
+        # a session ends at its lifetime (here 3 s, in real time) though it was in use a moment ago
+        s = start("short-life", args=["--session-max", "3s"])
+        _, short = r.post("lifetime-session", "/api/session", {"token": TOKEN}, auth=False)
+        r.get("lifetime-state-at-once", "/api/standup?off=0", token=short["session"])
+        time.sleep(4.2)
+        r.get("lifetime-state-after-the-lifetime", "/api/standup?off=0", token=short["session"])
+        # restarting keeps the browsers signed in; restarting with another main token signs every one of them out (the database holds an HMAC of each session under the main token)
+        s = start("rotate")
+        _, old = r.post("rotate-session", "/api/session", {"token": TOKEN}, auth=False)
+        r.get("rotate-state-with-the-session", "/api/standup?off=0", token=old["session"])
+        s.stop()
+        s = start("rotate")  # the same database, the same token
+        r.get("rotate-state-after-a-restart", "/api/standup?off=0", token=old["session"])
+        s.stop()
+        s = start("rotate", token=TOKEN2)  # the same database, another token
+        r.get("rotate-state-with-the-old-session", "/api/standup?off=0", token=old["session"])
+        r.post("rotate-the-old-token-is-no-token", "/api/session", {"token": TOKEN}, auth=False)
+        _, new = r.post("rotate-session-with-the-new-token", "/api/session", {"token": TOKEN2}, auth=False)
+        r.get("rotate-state-with-the-new-session", "/api/standup?off=0", token=new["session"])
+        r.get("rotate-state-with-the-new-token", "/api/standup?off=0", token=TOKEN2)
+        c = sqlite3.connect(os.path.join(tmp, "sessions-rotate.db"))
+        stored = [h for (h,) in c.execute("SELECT hash FROM sessions ORDER BY rowid")]
+        c.close()
+        for h in stored:  # a copy of the database holds no session that works: what it stores is not a credential
+            r.get("rotate-state-with-a-stored-hash", "/api/standup?off=0", token=h)
         # a board with no token needs no session; the tickets and the session routes still answer
         s = start("noauth", no_auth=True)
         r.get("no-token-state", "/api/state", auth=False)
@@ -873,6 +908,9 @@ def sessions_stage(cmd, tmp, cli_cmd):
     for name, args, env in (("flag-not-a-duration", ["--session-idle", "1d"], None), ("flag-zero", ["--session-idle", "0s"], None), ("flag-fraction", ["--session-idle", "1.5h"], None),
                             ("flag-too-long", ["--session-idle", "87601h"], None), ("env", [], {"SHEEPDOG_SESSION_IDLE": "ninety minutes"}), ("bad-flag-over-a-good-env", ["--session-idle", "abc"], {"SHEEPDOG_SESSION_IDLE": "1h"})):
         refused(r, cmd, tmp, "session-idle-" + name, args, env)
+    for name, args, env in (("flag-not-a-duration", ["--session-max", "1d"], None), ("flag-zero", ["--session-max", "0s"], None), ("flag-fraction", ["--session-max", "1.5h"], None),
+                            ("flag-too-long", ["--session-max", "87601h"], None), ("env", [], {"SHEEPDOG_SESSION_MAX": "ninety minutes"}), ("bad-flag-over-a-good-env", ["--session-max", "abc"], {"SHEEPDOG_SESSION_MAX": "1h"})):
+        refused(r, cmd, tmp, "session-max-" + name, args, env)
     out["steps"] = r.http_steps
     return out, r.page_diffs
 

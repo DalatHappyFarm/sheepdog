@@ -38,8 +38,9 @@ We aim to acknowledge a report within 7 days.
   The browser would hand that page the board's cookie (`SameSite=Strict` does not stop a request between ports of one host), and a board that accepts a POST on its cookie can be made to decide, a harvest included.
   A browser keeps a session in the `localStorage` of the page's own origin (scheme, host and port), which no page of another port can read, and the page sends it as `Authorization: Bearer <session>`.
 - A session is 64 random hex characters (`crypto/rand`, `secrets`).
-  The board stores only its SHA-256 and its last use; a copy of the database holds no session that works.
-  It ends after `--session-idle` (`SHEEPDOG_SESSION_IDLE`, default `720h`) without a use (a use renews it at most once a minute), when the page signs out (`POST /api/logout`) or when the main token revokes every session (`POST /api/sessions/revoke`).
+  The board stores only its HMAC-SHA256 under the main token, with its creation and last use; a copy of the database holds no session that works.
+  Because the key is the main token, a board that starts with another token cannot use any stored row: rotating `SHEEPDOG_TOKEN` signs every browser out.
+  A session ends after `--session-idle` (`SHEEPDOG_SESSION_IDLE`, default `720h`) without a use (a use renews it at most once a minute), after `--session-max` (`SHEEPDOG_SESSION_MAX`, default `720h`) from its creation however busy it was, when the page signs out (`POST /api/logout`) or when the main token revokes every session (`POST /api/sessions/revoke`).
   An expired session is deleted when it is met, and a new session deletes the expired ones.
 - A page gets a session from `POST /api/session`, which takes exactly one of a one-time ticket or the main token.
   A ticket (`POST /api/tickets`, main token only) is 64 random hex characters, good once and for 60 seconds, kept in memory as a hash (a restart forgets it), at most 1000 outstanding (the oldest goes).

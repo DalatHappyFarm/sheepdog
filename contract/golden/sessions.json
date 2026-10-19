@@ -990,6 +990,234 @@
   },
   {
    "body": {
+    "expires_in": 7200,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "064-expires-in-with-a-lifetime-from-the-environment"
+  },
+  {
+   "body": {
+    "expires_in": 2700,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "065-expires-in-with-a-lifetime-from-the-flag"
+  },
+  {
+   "body": {
+    "expires_in": 3600,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "066-expires-in-idle-time-under-the-lifetime"
+  },
+  {
+   "body": {
+    "expires_in": 3600,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "067-expires-in-lifetime-under-the-idle-time"
+  },
+  {
+   "body": {
+    "expires_in": 3,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "068-lifetime-session"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "069-lifetime-state-at-once"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 401,
+   "step": "070-lifetime-state-after-the-lifetime"
+  },
+  {
+   "body": {
+    "expires_in": 2592000,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "071-rotate-session"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "072-rotate-state-with-the-session"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "073-rotate-state-after-a-restart"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 401,
+   "step": "074-rotate-state-with-the-old-session"
+  },
+  {
+   "body": {
+    "error": "wrong token"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "075-rotate-the-old-token-is-no-token"
+  },
+  {
+   "body": {
+    "expires_in": 2592000,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "076-rotate-session-with-the-new-token"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "077-rotate-state-with-the-new-session"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "078-rotate-state-with-the-new-token"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 401,
+   "step": "079-rotate-state-with-a-stored-hash"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 401,
+   "step": "080-rotate-state-with-a-stored-hash"
+  },
+  {
+   "body": {
     "agents": [],
     "cursor": "<rev>",
     "events": [],
@@ -1003,7 +1231,7 @@
    },
    "request": "GET /api/state",
    "status": 200,
-   "step": "064-no-token-state"
+   "step": "081-no-token-state"
   },
   {
    "body": {
@@ -1016,7 +1244,7 @@
    },
    "request": "GET /api/standup?off=0",
    "status": 200,
-   "step": "065-no-token-state-with-a-stale-session"
+   "step": "082-no-token-state-with-a-stale-session"
   },
   {
    "body": {
@@ -1030,7 +1258,7 @@
    },
    "request": "POST /api/tickets",
    "status": 200,
-   "step": "066-no-token-ticket"
+   "step": "083-no-token-ticket"
   },
   {
    "body": {
@@ -1043,7 +1271,7 @@
    },
    "request": "POST /api/session",
    "status": 401,
-   "step": "067-no-token-session-from-a-token"
+   "step": "084-no-token-session-from-a-token"
   },
   {
    "args": "--session-idle 1d",
@@ -1052,7 +1280,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "068-refused-session-idle-flag-not-a-duration"
+   "step": "085-refused-session-idle-flag-not-a-duration"
   },
   {
    "args": "--session-idle 0s",
@@ -1061,7 +1289,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "069-refused-session-idle-flag-zero"
+   "step": "086-refused-session-idle-flag-zero"
   },
   {
    "args": "--session-idle 1.5h",
@@ -1070,7 +1298,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "070-refused-session-idle-flag-fraction"
+   "step": "087-refused-session-idle-flag-fraction"
   },
   {
    "args": "--session-idle 87601h",
@@ -1079,7 +1307,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "071-refused-session-idle-flag-too-long"
+   "step": "088-refused-session-idle-flag-too-long"
   },
   {
    "args": "",
@@ -1093,7 +1321,7 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "072-refused-session-idle-env"
+   "step": "089-refused-session-idle-env"
   },
   {
    "args": "--session-idle abc",
@@ -1107,7 +1335,71 @@
    "exit": 1,
    "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
    "stdout": "",
-   "step": "073-refused-session-idle-bad-flag-over-a-good-env"
+   "step": "090-refused-session-idle-bad-flag-over-a-good-env"
+  },
+  {
+   "args": "--session-max 1d",
+   "database_created": false,
+   "env": [],
+   "exit": 1,
+   "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "091-refused-session-max-flag-not-a-duration"
+  },
+  {
+   "args": "--session-max 0s",
+   "database_created": false,
+   "env": [],
+   "exit": 1,
+   "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "092-refused-session-max-flag-zero"
+  },
+  {
+   "args": "--session-max 1.5h",
+   "database_created": false,
+   "env": [],
+   "exit": 1,
+   "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "093-refused-session-max-flag-fraction"
+  },
+  {
+   "args": "--session-max 87601h",
+   "database_created": false,
+   "env": [],
+   "exit": 1,
+   "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "094-refused-session-max-flag-too-long"
+  },
+  {
+   "args": "",
+   "database_created": false,
+   "env": [
+    [
+     "SHEEPDOG_SESSION_MAX",
+     "ninety minutes"
+    ]
+   ],
+   "exit": 1,
+   "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "095-refused-session-max-env"
+  },
+  {
+   "args": "--session-max abc",
+   "database_created": false,
+   "env": [
+    [
+     "SHEEPDOG_SESSION_MAX",
+     "1h"
+    ]
+   ],
+   "exit": 1,
+   "stderr": "sheepdog: the session lifetime (--session-max or SHEEPDOG_SESSION_MAX) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "096-refused-session-max-bad-flag-over-a-good-env"
   }
  ]
 }

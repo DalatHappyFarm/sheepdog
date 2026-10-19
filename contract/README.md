@@ -11,7 +11,7 @@ A safety net for porting the server: one scripted scenario, run against any impl
 | `pages.py` | writes the four HTML pages a server sends, to a folder |
 | `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json`, `boards.json`, `routes.json`, `canonical.json`, `signin.json`, `sessions.json` |
 | `rewrite-cases.json` | inputs and answers of the path and name rewrite, checked by both the Go and the Python tests |
-| `board-cases.json` | board names, home URLs, cookie names, canonical URLs and session idle times that are accepted (with what is kept after trimming) and refused, checked by both the Go and the Python tests (the URL cases are what both `IsHTTPURL` and `is_http_url` must agree on) |
+| `board-cases.json` | board names, home URLs, cookie names, canonical URLs, session idle times and session lifetimes that are accepted (with what is kept after trimming) and refused, checked by both the Go and the Python tests (the URL cases are what both `IsHTTPURL` and `is_http_url` must agree on) |
 | `baseline-pages/` | the two pages as the Python server sends them, the board page (of a plain board that asks for a token) and the architecture page (first recorded, with two sign-in pages that are gone, before `web/` existed; refresh with `python3 contract/pages.py contract/baseline-pages` when a page changes on purpose) |
 | `bench-python.txt` | benchmark numbers for the Python server |
 
@@ -24,7 +24,7 @@ python3 contract/run.py --server "bin/sheepdog serve" --cli bin/sheepdog   # the
 python3 contract/bench.py --server "bin/sheepdog serve"                  # numbers: bench-python.txt and bench-go.txt
 ```
 
-The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them (it blanks `SHEEPDOG_HOOK_TOKEN`, `SHEEPDOG_NAME`, `SHEEPDOG_HOME_URL`, `SHEEPDOG_COOKIE`, `SHEEPDOG_CANONICAL_URL` and `SHEEPDOG_SESSION_IDLE`, so a setting of yours is never the contract's).
+The server command is the interface: the runner appends `--host 127.0.0.1 --port P --db FILE` (and `--no-auth` in one stage) and puts `SHEEPDOG_TOKEN`, `SHEEPDOG_TOOL_EVENTS` and `TZ=UTC` in the environment, the way `sheepdog.py serve` takes them (it blanks `SHEEPDOG_HOOK_TOKEN`, `SHEEPDOG_NAME`, `SHEEPDOG_HOME_URL`, `SHEEPDOG_COOKIE`, `SHEEPDOG_CANONICAL_URL`, `SHEEPDOG_SESSION_IDLE` and `SHEEPDOG_SESSION_MAX`, so a setting of yours is never the contract's).
 Wait for readiness is a TCP connect.
 The CLI (`task`, `agent`, `hook`, `brief`, `wait`, `done`, `archive`) is always a client of the server under test; `--cli` picks it, default `python3 sheepdog.py`.
 The runner runs eleven stages, each with its own databases in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`), one with a hook-only token (`hook-token.json`), several boards side by side (`boards.json`), four boards that `sheepdog hook` picks between by folder (`routes.json`) boards that answer at their canonical host only (`canonical.json`), the sign-in view and Sign out link of a board a farm runs and the old cookies a board deletes (`signin.json`) and the tickets and sessions a browser signs in with (`sessions.json`).
@@ -114,6 +114,9 @@ Every route of the `ROUTES` table (the `/architecture` page lists the same), plu
   Logout ends that session only (and the main token has none to end); revoke ends every session and not the main token.
   Five wrong attempts, then 429 with `Retry-After` for everything, the right token and a good ticket included, whatever the way in (`/api/session`, and `/?token=` in the main scenario).
   The idle time: 720 h by default, from `SHEEPDOG_SESSION_IDLE`, and the flag wins; bad values (a day, zero, a fraction, too long, not a duration, a bad flag over a good variable) end `serve` with exit 1.
+  The lifetime (`--session-max`, `SHEEPDOG_SESSION_MAX`): the same two ways, 720 h by default, the same bad values; `expires_in` is the smaller of the idle time and the lifetime.
+  A board started with a lifetime of 3 s signs a session in, answers it at once, and refuses it after 4.2 s in real time though it was used a moment before (the one wait in this stage).
+  Rotation: a board is restarted on the same database with the same token (the session still works), then with another token (the old session and the old token are refused, a session made with the new token works, and a hash taken from the database is no credential on any board).
   A board with no token needs no session, still makes tickets, and answers a token with 401.
   What no stage can wait for is in the unit tests: a ticket that expires after 60 s, a session that goes idle for 720 h, the once-a-minute renewal and the 1000-ticket limit.
 - Hook routes (`routes.json`): four boards (alpha, an inner folder of alpha, beta, and the default one that `SHEEPDOG_URL` names) and a routes file; real `sheepdog hook` runs, recorded with the board each one reached.

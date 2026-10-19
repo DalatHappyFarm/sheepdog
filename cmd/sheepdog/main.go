@@ -53,7 +53,7 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
-		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL, SHEEPDOG_SESSION_IDLE (server: see serve --name, --home-url, --cookie-name, --canonical-url, --session-idle), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)")
+		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL, SHEEPDOG_SESSION_IDLE, SHEEPDOG_SESSION_MAX (server: see serve --name, --home-url, --cookie-name, --canonical-url, --session-idle, --session-max), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)")
 		return
 	}
 	os.Exit(cli.Run(os.Args[1:]))
@@ -147,6 +147,8 @@ func serve(args []string) int {
 			board.Canonical = next()
 		case "--session-idle":
 			board.SessionIdle = next()
+		case "--session-max":
+			board.SessionMax = next()
 		case "--no-auth":
 			noAuth = true
 		default:
@@ -166,7 +168,7 @@ func serve(args []string) int {
 		fmt.Fprintln(os.Stderr, "SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
 		return 1
 	}
-	for setting, envName := range map[*string]string{&board.Name: "SHEEPDOG_NAME", &board.HomeURL: "SHEEPDOG_HOME_URL", &board.Cookie: "SHEEPDOG_COOKIE", &board.Canonical: "SHEEPDOG_CANONICAL_URL", &board.SessionIdle: "SHEEPDOG_SESSION_IDLE"} { // a flag beats the environment
+	for setting, envName := range map[*string]string{&board.Name: "SHEEPDOG_NAME", &board.HomeURL: "SHEEPDOG_HOME_URL", &board.Cookie: "SHEEPDOG_COOKIE", &board.Canonical: "SHEEPDOG_CANONICAL_URL", &board.SessionIdle: "SHEEPDOG_SESSION_IDLE", &board.SessionMax: "SHEEPDOG_SESSION_MAX"} { // a flag beats the environment
 		if *setting == "" {
 			*setting = os.Getenv(envName)
 		}

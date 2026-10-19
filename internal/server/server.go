@@ -82,8 +82,9 @@ type Board struct {
 	HomeURL   string // an "All boards" link in the header (http or https); empty: no link
 	Cookie    string // the name of the old sign-in cookie the board deletes when a browser still brings it (no cookie is set any more); empty: board_token
 	Canonical string // the only URL the board answers at (http or https; its scheme, host and port); a request on any other host is sent there. Empty: any host
-	// SessionIdle is how long a browser session may sit unused before it ends: whole hours, minutes and seconds written as a Go duration ("720h", "90m", "1h30m"). Empty: 720h
-	SessionIdle string
+	// SessionIdle is how long a browser session may sit unused before it ends, and SessionMax how long it may live in all, counted from its creation, however busy it is:
+	// whole hours, minutes and seconds written as a Go duration ("720h", "90m", "1h30m"). Empty: 720h each
+	SessionIdle, SessionMax string
 }
 
 var cookieRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
@@ -91,7 +92,7 @@ var cookieRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 // CheckBoard trims and validates a Board; the error says what is wrong.
 func CheckBoard(b Board) (Board, error) {
 	trim := func(s string) string { return strings.Trim(s, " \t\r\n") }
-	b.Name, b.HomeURL, b.Cookie, b.Canonical, b.SessionIdle = trim(b.Name), trim(b.HomeURL), trim(b.Cookie), trim(b.Canonical), trim(b.SessionIdle)
+	b.Name, b.HomeURL, b.Cookie, b.Canonical, b.SessionIdle, b.SessionMax = trim(b.Name), trim(b.HomeURL), trim(b.Cookie), trim(b.Canonical), trim(b.SessionIdle), trim(b.SessionMax)
 	// braces: a name must never look like a placeholder to a fill
 	if n := b.Name; n != "" && (utf8.RuneCountInString(n) > 64 || !utf8.ValidString(n) || strings.ContainsAny(n, "{}") || strings.IndexFunc(n, unicode.IsControl) >= 0) {
 		return b, errors.New("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
@@ -105,39 +106,41 @@ func CheckBoard(b Board) (Board, error) {
 	if b.Canonical != "" && canonOf(b.Canonical) == nil {
 		return b, errors.New("the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL")
 	}
-	if _, ok := IdleOf(b.SessionIdle); b.SessionIdle != "" && !ok {
-		return b, errors.New("the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)")
+	for _, d := range []struct{ val, what string }{{b.SessionIdle, "the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE)"}, {b.SessionMax, "the session lifetime (--session-max or SHEEPDOG_SESSION_MAX)"}} {
+		if _, ok := DurationOf(d.val); d.val != "" && !ok {
+			return b, errors.New(d.what + " must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)")
+		}
 	}
 	return b, nil
 }
 
 const (
-	defaultIdle = "720h"
-	idleMax     = 87600 * 3600 // ten years, in seconds
-	maxTickets  = 1000
+	defaultSession = "720h"       // the idle time and the lifetime of a browser session, unless set
+	durationMax    = 87600 * 3600 // ten years, in seconds
+	maxTickets     = 1000
 )
 
 var (
-	idleRe   = regexp.MustCompile(`^(?:[0-9]+[hms])+$`)
-	idleUnit = regexp.MustCompile(`([0-9]+)([hms])`)
+	durationRe   = regexp.MustCompile(`^(?:[0-9]+[hms])+$`)
+	durationUnit = regexp.MustCompile(`([0-9]+)([hms])`)
 )
 
-// IdleOf reads a session idle time (see Board.SessionIdle) as seconds; ok is false for anything that is not whole hours, minutes and seconds between 1 s and ten years.
-func IdleOf(s string) (secs int64, ok bool) {
+// DurationOf reads a session idle time or lifetime (see Board.SessionIdle) as seconds; ok is false for anything that is not whole hours, minutes and seconds between 1 s and ten years.
+func DurationOf(s string) (secs int64, ok bool) {
 	if s == "" {
-		s = defaultIdle
+		s = defaultSession
 	}
-	if len(s) > 64 || !idleRe.MatchString(s) {
+	if len(s) > 64 || !durationRe.MatchString(s) {
 		return 0, false
 	}
-	for _, m := range idleUnit.FindAllStringSubmatch(s, -1) {
+	for _, m := range durationUnit.FindAllStringSubmatch(s, -1) {
 		n, err := strconv.ParseInt(m[1], 10, 64)
-		if err != nil || n > idleMax {
+		if err != nil || n > durationMax {
 			return 0, false
 		}
 		secs += n * map[string]int64{"h": 3600, "m": 60, "s": 1}[m[2]]
 	}
-	return secs, secs >= 1 && secs <= idleMax
+	return secs, secs >= 1 && secs <= durationMax
 }
 
 // canon is where --canonical-url puts a board: the origin a request on another host is sent to, and the Host header values that mean the canonical host.
@@ -196,6 +199,7 @@ type Server struct {
 	cookie string // the sign-in cookie's name
 	canon  *canon // nil: the board answers on any host
 	idle   int64  // seconds a browser session may sit unused
+	life   int64  // seconds a browser session may live, from its creation
 	board  []byte // the filled page, built once
 	arch   string // template, newlines dropped
 
@@ -215,7 +219,8 @@ type ticket struct {
 // New builds the handler: it fills the page files once. b is as CheckBoard returned it.
 func New(db *store.DB, token *string, b Board) *Server {
 	s := &Server{DB: db, Token: token, TicketTTL: 60 * time.Second, cookie: b.Cookie, canon: canonOf(b.Canonical), fails: map[string][]time.Time{}}
-	s.idle, _ = IdleOf(b.SessionIdle)
+	s.idle, _ = DurationOf(b.SessionIdle)
+	s.life, _ = DurationOf(b.SessionMax)
 	if s.cookie == "" {
 		s.cookie = "board_token"
 	}
@@ -351,7 +356,7 @@ func (q *req) bearer() bool {
 func (q *req) session() bool {
 	if q.sess == 0 {
 		q.sess = 1
-		if v := q.bearerValue(); v != "" && q.s.DB.SessionUse(hashHex(v), q.s.idle) {
+		if v := q.bearerValue(); v != "" && q.s.DB.SessionUse(q.s.sessionHash(v), q.s.idle, q.s.life) {
 			q.sess = 2
 		}
 	}
@@ -782,7 +787,7 @@ func (q *req) handle(name string, d map[string]any, g map[string]string) {
 		return
 	case "logout":
 		if v := q.bearerValue(); v != "" {
-			db.SessionEnd(hashHex(v)) // a main token hashes to nothing stored
+			db.SessionEnd(q.s.sessionHash(v)) // a main token hashes to nothing stored
 		}
 		out = map[string]any{}
 	case "revoke":

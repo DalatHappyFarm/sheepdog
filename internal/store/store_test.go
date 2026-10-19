@@ -673,7 +673,7 @@ func TestRewriteComesBeforeTheCuts(t *testing.T) {
 	}
 }
 
-func TestSessionsIdleExpiryAndRefresh(t *testing.T) {
+func TestSessionsIdleAndLifetimeExpiryAndRefresh(t *testing.T) {
 	db := open(t)
 	last := func(h string) int64 {
 		r := db.Q("SELECT last_used FROM sessions WHERE hash=?", h)
@@ -682,44 +682,44 @@ func TestSessionsIdleExpiryAndRefresh(t *testing.T) {
 		}
 		return ri(r[0], "last_used")
 	}
-	const day = 24 * 3600
-	if db.SessionUse("h1", day) {
+	const day, life = 24 * 3600, 30 * 24 * 3600
+	if db.SessionUse("h1", day, life) {
 		t.Fatal("a session that was never stored is good")
 	}
-	if err := db.SessionNew("h1", day); err != nil {
+	if err := db.SessionNew("h1", day, life); err != nil {
 		t.Fatal(err)
 	}
-	if !db.SessionUse("h1", day) {
+	if !db.SessionUse("h1", day, life) {
 		t.Fatal("a new session is refused")
 	}
 	// a use refreshes the last-use time at most once a minute: 30 s old is left alone, 61 s old is refreshed
 	n := time.Now().Unix()
 	db.X("UPDATE sessions SET last_used=? WHERE hash='h1'", n-30)
-	db.SessionUse("h1", day)
+	db.SessionUse("h1", day, life)
 	if got := last("h1"); got != n-30 {
 		t.Errorf("a use 30 s after the last one wrote the row (%d, want %d)", got, n-30)
 	}
 	db.X("UPDATE sessions SET last_used=? WHERE hash='h1'", n-61)
-	db.SessionUse("h1", day)
+	db.SessionUse("h1", day, life)
 	if got := last("h1"); got < n {
 		t.Errorf("a use 61 s after the last one left the row at %d (now %d)", got, n)
 	}
 	// idle for longer than the idle time: refused, and the row is deleted when it is met
 	db.X("UPDATE sessions SET last_used=? WHERE hash='h1'", n-day-5)
-	if db.SessionUse("h1", day) || last("h1") != -1 {
+	if db.SessionUse("h1", day, life) || last("h1") != -1 {
 		t.Error("an expired session is good or was kept")
 	}
 	// an idle time of a few seconds (a test's) is refreshed under use, or the session would run out while it is used
-	if err := db.SessionNew("h2", 4); err != nil {
+	if err := db.SessionNew("h2", 4, life); err != nil {
 		t.Fatal(err)
 	}
 	db.X("UPDATE sessions SET last_used=? WHERE hash='h2'", n-3)
-	if !db.SessionUse("h2", 4) || last("h2") < n {
+	if !db.SessionUse("h2", 4, life) || last("h2") < n {
 		t.Error("a short-lived session in use was not refreshed")
 	}
 	// a new session clears the expired ones away, and end / revoke delete
 	db.X("INSERT INTO sessions(hash,created_at,last_used) VALUES('old',1,1)")
-	if err := db.SessionNew("h3", day); err != nil {
+	if err := db.SessionNew("h3", day, life); err != nil {
 		t.Fatal(err)
 	}
 	if last("old") != -1 {
@@ -729,13 +729,37 @@ func TestSessionsIdleExpiryAndRefresh(t *testing.T) {
 	if last("h3") != -1 || last("h2") == -1 {
 		t.Error("SessionEnd must delete that session only")
 	}
-	if err := db.SessionNew("h4", day); err != nil {
+	if err := db.SessionNew("h4", day, life); err != nil {
 		t.Fatal(err)
 	}
 	if got := db.SessionsRevoke(); got != 2 {
 		t.Errorf("revoked %d, want 2 (h2 and h4)", got)
 	}
-	if got := db.SessionsRevoke(); got != 0 || db.SessionUse("h2", day) {
+	if got := db.SessionsRevoke(); got != 0 || db.SessionUse("h2", day, life) {
 		t.Errorf("a second revoke: %d", got)
+	}
+	// the lifetime: a session older than it ends however busy it was, one younger does not, and a new session clears the old ones away
+	const hour = 3600
+	if err := db.SessionNew("m1", day, hour); err != nil {
+		t.Fatal(err)
+	}
+	n = time.Now().Unix()
+	db.X("UPDATE sessions SET created_at=? WHERE hash='m1'", n-hour+30)
+	if !db.SessionUse("m1", day, hour) {
+		t.Error("a session 30 s short of its lifetime is refused")
+	}
+	db.X("UPDATE sessions SET created_at=? WHERE hash='m1'", n-hour-30) // used a moment ago, and still too old
+	if db.SessionUse("m1", day, hour) || last("m1") != -1 {
+		t.Error("a session past its lifetime is good or was kept")
+	}
+	if err := db.SessionNew("m2", day, hour); err != nil {
+		t.Fatal(err)
+	}
+	db.X("UPDATE sessions SET created_at=? WHERE hash='m2'", n-hour-30)
+	if err := db.SessionNew("m3", day, hour); err != nil {
+		t.Fatal(err)
+	}
+	if last("m2") != -1 || last("m3") == -1 {
+		t.Error("a new session must clear away the sessions past their lifetime, and keep itself")
 	}
 }

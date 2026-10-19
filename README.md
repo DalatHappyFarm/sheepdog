@@ -45,7 +45,7 @@ sheepdog serve --no-auth --db /tmp/board.db                # local dev only, no 
 
 Open `http://127.0.0.1:8787/#token=change-me` once, or open `http://127.0.0.1:8787/` and paste the token (see Sign-in); the browser keeps a session, never the token, and the board sets no cookie.
 API clients send `Authorization: Bearer <token>`.
-Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access), `--session-idle DURATION` (see Sign-in), `--name NAME`, `--home-url URL`, `--cookie-name NAME` and `--canonical-url URL` (see Several boards).
+Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access), `--session-idle DURATION` and `--session-max DURATION` (see Sign-in), `--name NAME`, `--home-url URL`, `--cookie-name NAME` and `--canonical-url URL` (see Several boards).
 Events older than 30 days and anything beyond 200k rows are pruned on start and hourly.
 The old `BOARD_TOKEN`, `BOARD_URL`, `BOARD_DB` and `BOARD_TOOL_EVENTS` names still work while the `SHEEPDOG_*` one is unset.
 
@@ -64,9 +64,14 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
   A ticket is good once and for 60 seconds, the board keeps only its hash, in memory (a restart forgets it), and at most 1000 are outstanding.
   A farm board has no token form: a browser without a session is told to open the board from the farm map.
 - A session is 64 random hex characters.
-  The board stores its SHA-256 and its last use in its database, and never the session.
+  The board stores its HMAC-SHA256 under the main token, with its creation and last use, in its database, and never the session.
   It ends when it has been idle for `--session-idle` (`SHEEPDOG_SESSION_IDLE`): whole hours, minutes and seconds, such as `720h` (the default), `90m` or `1h30m`, from 1 second to 87600 hours.
-  A use renews it at most once a minute.
+  A use renews that at most once a minute.
+  It also ends at `--session-max` (`SHEEPDOG_SESSION_MAX`, written the same way, `720h` by default), counted from its creation however busy it was.
+  `expires_in` in the answer of `POST /api/session` is the smaller of the two: what an unused session has left.
+- To sign everyone out, rotate the token: start the board with a new `SHEEPDOG_TOKEN`.
+  The stored sessions were keyed with the old token, so none of them is any use (a restart with the same token keeps everyone signed in).
+  `POST /api/sessions/revoke` does the same without a restart.
 - Sign out (the link under the board's name) ends the session at once: `POST /api/logout`, then the page forgets it.
   `POST /api/sessions/revoke` (main token) ends every session of the board.
 - A session may do what the main token may, except three things: `GET /api/decisions/wait` (it claims decisions), `POST /api/tickets` and `POST /api/sessions/revoke` (they make and end credentials).

@@ -519,21 +519,21 @@ def canon_of(url):
     return "%s://%s%s" % (scheme, name, "" if port == default else ":%d" % port), {"%s:%d" % (name, port)} | ({name} if port == default else set())  # a browser leaves the default port out of the Host header
 
 
-DEFAULT_IDLE, IDLE_MAX, MAX_TICKETS = "720h", 87600 * 3600, 1000  # the session idle time, its upper limit (ten years, in seconds), and how many tickets may be outstanding
+DEFAULT_SESSION, SESSION_MAX_SECS, MAX_TICKETS = "720h", 87600 * 3600, 1000  # the session idle time and lifetime unless set, their upper limit (ten years, in seconds), and how many tickets may be outstanding
 
 
-def parse_idle(s):
-    """a session idle time in seconds: whole hours, minutes and seconds written as in a Go duration ("720h", "90m", "1h30m"), from 1 s to ten years; None for anything else."""
-    s = s or DEFAULT_IDLE
+def parse_duration(s):
+    """a session idle time or lifetime in seconds: whole hours, minutes and seconds written as in a Go duration ("720h", "90m", "1h30m"), from 1 s to ten years; None for anything else."""
+    s = s or DEFAULT_SESSION
     if len(s) > 64 or not re.fullmatch(r"(?:[0-9]+[hms])+", s):
         return None
     secs = sum(int(n) * {"h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"([0-9]+)([hms])", s))
-    return secs if 1 <= secs <= IDLE_MAX else None
+    return secs if 1 <= secs <= SESSION_MAX_SECS else None
 
 
-def check_board(name, home_url, cookie, canonical, session_idle=""):
-    """the board's name, home URL, sign-in cookie name, canonical URL and session idle time, trimmed and validated; "" means not set. ValueError says what is wrong."""
-    name, home_url, cookie, canonical, session_idle = ((x or "").strip(" \t\r\n") for x in (name, home_url, cookie, canonical, session_idle))
+def check_board(name, home_url, cookie, canonical, session_idle="", session_max=""):
+    """the board's name, home URL, sign-in cookie name, canonical URL, session idle time and session lifetime, trimmed and validated; "" means not set. ValueError says what is wrong."""
+    name, home_url, cookie, canonical, session_idle, session_max = ((x or "").strip(" \t\r\n") for x in (name, home_url, cookie, canonical, session_idle, session_max))
     if name and not re.fullmatch(r"[^\x00-\x1f\x7f-\x9f{}\ud800-\udfff]{1,64}", name):  # braces: a name must never look like a placeholder to a fill
         raise ValueError("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
     if home_url and not is_http_url(home_url):
@@ -542,9 +542,10 @@ def check_board(name, home_url, cookie, canonical, session_idle=""):
         raise ValueError("the cookie name (--cookie-name or SHEEPDOG_COOKIE) must be 1 to 64 letters, digits, - . or _")
     if canonical and not canon_of(canonical):
         raise ValueError("the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL")
-    if session_idle and parse_idle(session_idle) is None:
-        raise ValueError("the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)")
-    return name, home_url, cookie, canonical, session_idle
+    for what, v in (("the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE)", session_idle), ("the session lifetime (--session-max or SHEEPDOG_SESSION_MAX)", session_max)):
+        if v and parse_duration(v) is None:
+            raise ValueError(what + " must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)")
+    return name, home_url, cookie, canonical, session_idle, session_max
 
 
 def cookie_name(port):
@@ -1131,23 +1132,24 @@ class DB:
             if mx:
                 self.c.execute("DELETE FROM events WHERE id<=?", (mx - cap,))
 
-    # -- browser sessions: only the SHA-256 of a session is stored, never the session itself
-    def session_new(self, h, idle):
-        """store a new session (by its hash); sessions that have been idle for longer than `idle` seconds go with it."""
+    # -- browser sessions: a session is stored by its hash (the server's keyed hash of it), never by itself
+    def session_new(self, h, idle, life):
+        """store a new session (by its hash); sessions that have been idle for longer than `idle` seconds, or have lived for longer than `life` seconds, go with it."""
         now = int(time.time())
         with self.tx():
-            self.c.execute("DELETE FROM sessions WHERE last_used<?", (now - idle,))
+            self.c.execute("DELETE FROM sessions WHERE last_used<? OR created_at<?", (now - idle, now - life))
             self.c.execute("INSERT INTO sessions(hash,created_at,last_used) VALUES(?,?,?)", (h, now, now))
 
-    def session_use(self, h, idle):
-        """is this a good session: stored, and idle for at most `idle` seconds? A good one gets its last use refreshed, at most once a minute; an expired one is deleted when met."""
+    def session_use(self, h, idle, life):
+        """is this a good session: stored, idle for at most `idle` seconds and no more than `life` seconds old? A good one gets its last use refreshed, at most once a minute;
+        an expired one is deleted when met."""
         now = int(time.time())
         with self.lock:
-            r = self.q1("SELECT last_used FROM sessions WHERE hash=?", (h,))
+            r = self.q1("SELECT created_at, last_used FROM sessions WHERE hash=?", (h,))
             if not r:
                 return False
             age = now - r["last_used"]
-            if age > idle:
+            if age > idle or now - r["created_at"] > life:
                 self.c.execute("DELETE FROM sessions WHERE hash=?", (h,))
                 return False
             if age >= min(60, idle // 4):  # an idle time under four minutes (a test's) refreshes more often, or a session in use would run out
@@ -1170,7 +1172,7 @@ def _eq(a, b):
 
 
 def _sha(s):
-    """what the board stores of a session or a ticket: its SHA-256, never the thing itself."""
+    """what the board keeps of a ticket (in memory): its SHA-256, never the ticket itself."""
     return hashlib.sha256(s.encode()).hexdigest()
 
 
@@ -1232,7 +1234,7 @@ class Handler(BaseHTTPRequestHandler):
         """a live browser session in the Authorization header (a session is only ever sent that way)."""
         if self._session is None:
             v = self.bearer_value()
-            self._session = bool(v) and self.server.db.session_use(_sha(v), self.server.idle)
+            self._session = bool(v) and self.server.db.session_use(self.server.session_hash(v), self.server.idle, self.server.life)
         return self._session
 
     def authed(self):
@@ -1440,12 +1442,12 @@ class Handler(BaseHTTPRequestHandler):
             self.failed()
             return self.send(401, {"error": "wrong token"})
         session = secrets.token_hex(32)
-        self.server.db.session_new(_sha(session), self.server.idle)
-        return {"session": session, "expires_in": self.server.idle}
+        self.server.db.session_new(self.server.session_hash(session), self.server.idle, self.server.life)
+        return {"session": session, "expires_in": min(self.server.idle, self.server.life)}  # what an unused session has left
 
     def r_logout(self, d):
         if self.bearer_value():
-            self.server.db.session_end(_sha(self.bearer_value()))  # a main token hashes to nothing stored
+            self.server.db.session_end(self.server.session_hash(self.bearer_value()))  # a main token hashes to nothing stored
         return {}
 
     def r_revoke(self, d):
@@ -1455,6 +1457,11 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     canon = None  # (origin, Host header values) of --canonical-url, see Handler.parse_request
     ticket_ttl = 60  # seconds a ticket stays good (a test may shorten it)
+
+    def session_hash(self, session):
+        """what the database holds of a session: its HMAC-SHA256 with the main token as the key, so a board that starts with another token finds no session it can use:
+        rotating the token signs every browser out. A board with no token (--no-auth) makes no sessions, and keys with nothing."""
+        return hmac.new((self.token or "").encode(), session.encode(), hashlib.sha256).hexdigest()
 
     def mint_ticket(self):
         """a one-time ticket: good for ticket_ttl seconds, kept in memory only (a restart forgets it); at most MAX_TICKETS are outstanding, and the oldest goes."""
@@ -1479,9 +1486,10 @@ class Server(ThreadingHTTPServer):
             self.db.close()
 
 
-def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None, name="", home_url="", cookie=None, canonical="", session_idle=""):
+def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None, name="", home_url="", cookie=None, canonical="", session_idle="", session_max=""):
     srv = Server((host, port), Handler)
-    srv.idle = parse_idle(session_idle)  # seconds a browser session may sit unused
+    srv.idle = parse_duration(session_idle)  # seconds a browser session may sit unused
+    srv.life = parse_duration(session_max)  # seconds a browser session may live, from its creation
     srv.tickets, srv.ticket_lock = {}, threading.Lock()
     srv.db = DB(db_path)
     srv.db.allow = list(allow or [])
@@ -1503,14 +1511,14 @@ def cmd_serve(a):
     if hook_token and hook_token == token:  # a hook-only token that equals the main token would let a hook-only session decide
         sys.exit("SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
     try:
-        name, home_url, cookie, canonical, session_idle = check_board(a.name or os.environ.get("SHEEPDOG_NAME"), a.home_url or os.environ.get("SHEEPDOG_HOME_URL"),
-                                                                      a.cookie_name or os.environ.get("SHEEPDOG_COOKIE"), a.canonical_url or os.environ.get("SHEEPDOG_CANONICAL_URL"),
-                                                                      a.session_idle or os.environ.get("SHEEPDOG_SESSION_IDLE"))
+        name, home_url, cookie, canonical, session_idle, session_max = check_board(a.name or os.environ.get("SHEEPDOG_NAME"), a.home_url or os.environ.get("SHEEPDOG_HOME_URL"),
+                                                                                   a.cookie_name or os.environ.get("SHEEPDOG_COOKIE"), a.canonical_url or os.environ.get("SHEEPDOG_CANONICAL_URL"),
+                                                                                   a.session_idle or os.environ.get("SHEEPDOG_SESSION_IDLE"), a.session_max or os.environ.get("SHEEPDOG_SESSION_MAX"))
     except ValueError as e:
         sys.exit("sheepdog: %s" % e)
     dbp = a.db or env("SHEEPDOG_DB", "BOARD_DB") or data_db()
     allow = parse_allow(os.environ.get("SHEEPDOG_ALLOW"), a.allow)
-    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token, name, home_url, cookie, canonical, session_idle)
+    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token, name, home_url, cookie, canonical, session_idle, session_max)
     srv.db.prune()
     stop = threading.Event()
 
@@ -1679,7 +1687,7 @@ def main():
         cmd_hook()
         sys.exit(0)
     ap = argparse.ArgumentParser(description="sheepdog: tiny task board for AI agent workflows",
-                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL, SHEEPDOG_SESSION_IDLE (server: see serve --help), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)" % os.pathsep)
+                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL, SHEEPDOG_SESSION_IDLE, SHEEPDOG_SESSION_MAX (server: see serve --help), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)" % os.pathsep)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the server")
     s.add_argument("--db", help="database file (default: $SHEEPDOG_DB, else ~/.local/share/sheepdog/board.db)")
@@ -1693,6 +1701,7 @@ def main():
     s.add_argument("--cookie-name", metavar="NAME", help="the name of the old sign-in cookie this board deletes when a browser still brings it; no cookie is set any more (default: $SHEEPDOG_COOKIE, else board_token_<port>)")
     s.add_argument("--canonical-url", metavar="URL", help="the only URL the board answers at, an http or https URL; a request on another host name is sent there before any sign-in (default: $SHEEPDOG_CANONICAL_URL; none = any host)")
     s.add_argument("--session-idle", metavar="DURATION", help="how long a browser session may sit unused before it ends: whole hours, minutes and seconds, such as 720h, 90m or 1h30m (default: $SHEEPDOG_SESSION_IDLE, else 720h)")
+    s.add_argument("--session-max", metavar="DURATION", help="how long a browser session may live in all, counted from its creation, however busy it is: written like --session-idle (default: $SHEEPDOG_SESSION_MAX, else 720h)")
     t = sub.add_parser("task", help="create or update a task")
     t.add_argument("key")
     t.add_argument("--title")

@@ -1,17 +1,31 @@
 package server
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"time"
 )
 
-// Browser sessions and the one-time tickets that start them. The board never keeps a session or a ticket itself, only the SHA-256 of it.
+// Browser sessions and the one-time tickets that start them. The board never keeps a session or a ticket itself: a ticket is held by its SHA-256 (in memory),
+// a session by its HMAC-SHA256 under the main token (in the database).
 
 func hashHex(s string) string {
 	h := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(h[:])
+}
+
+// sessionHash is what the database holds of a session: its HMAC-SHA256 with the main token as the key, so a board that starts with another token finds no session it can use:
+// rotating the token signs every browser out. A board with no token (--no-auth) makes no sessions, and keys with nothing.
+func (s *Server) sessionHash(session string) string {
+	var key []byte
+	if s.Token != nil {
+		key = []byte(*s.Token)
+	}
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte(session))
+	return hex.EncodeToString(m.Sum(nil))
 }
 
 // randHex is 32 random bytes as 64 hex characters: a ticket or a session.
@@ -84,9 +98,9 @@ func (q *req) sessionRoute(d map[string]any) {
 		q.json(401, map[string]string{"error": "wrong token"})
 	default:
 		session := randHex()
-		if err := s.DB.SessionNew(hashHex(session), s.idle); err != nil {
+		if err := s.DB.SessionNew(s.sessionHash(session), s.idle, s.life); err != nil {
 			panic(err)
 		}
-		q.json(200, map[string]any{"session": session, "expires_in": s.idle})
+		q.json(200, map[string]any{"session": session, "expires_in": min(s.idle, s.life)}) // what an unused session has left
 	}
 }

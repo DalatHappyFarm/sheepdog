@@ -1210,17 +1210,19 @@ class BoardsTest(unittest.TestCase):
         long, url = "a" * 64, "http://example.com/"
         cases["name"]["ok"].append([long, long]), cases["name"]["bad"].append(long + "a")  # 64 characters, not 65
         cases["cookie"]["ok"].append([long, long]), cases["cookie"]["bad"].append(long + "a")
-        cases["session_idle"]["ok"].append(["1h" * 32] * 2), cases["session_idle"]["bad"].append("1h" * 33)  # 64 characters, not 66
+        for k in ("session_idle", "session_max"):
+            cases[k]["ok"].append(["1h" * 32] * 2), cases[k]["bad"].append("1h" * 33)  # 64 characters, not 66
         cases["home_url"]["ok"].append([url + "x" * (2048 - len(url))] * 2), cases["home_url"]["bad"].append(url + "x" * (2049 - len(url)))  # 2048 characters, not 2049
         pick = {"name": lambda v: sheepdog.check_board(v, "", "", "")[0], "home_url": lambda v: sheepdog.check_board("", v, "", "")[1], "cookie": lambda v: sheepdog.check_board("", "", v, "")[2],
-                "canonical": lambda v: sheepdog.check_board("", "", "", v)[3], "session_idle": lambda v: sheepdog.check_board("", "", "", "", v)[4]}
+                "canonical": lambda v: sheepdog.check_board("", "", "", v)[3], "session_idle": lambda v: sheepdog.check_board("", "", "", "", v)[4],
+                "session_max": lambda v: sheepdog.check_board("", "", "", "", "", v)[5]}
         for field, c in cases.items():
             for raw, want in c["ok"]:
                 self.assertEqual(pick[field](raw), want, (field, raw))
             for raw in c["bad"]:
                 with self.assertRaises(ValueError, msg=(field, raw)):
                     pick[field](raw)
-        self.assertEqual(sheepdog.check_board(None, None, None, None), ("", "", "", "", ""))  # nothing set
+        self.assertEqual(sheepdog.check_board(None, None, None, None), ("", "", "", "", "", ""))  # nothing set
 
     def test_name_and_home_link_are_in_the_page_escaped(self):
         name, home = '<b>"x" & \'y\'</b>', 'http://127.0.0.1:8792/?a=1&b="2"'
@@ -1362,7 +1364,8 @@ class BoardsTest(unittest.TestCase):
 
     def test_serve_refuses_bad_board_settings(self):
         for args, env in ((["--name", "x{y"], {}), (["--home-url", "javascript:alert(1)"], {}), (["--cookie-name", "a b"], {}), (["--session-idle", "1d"], {}), (["--session-idle", "0s"], {}), ([], {"SHEEPDOG_SESSION_IDLE": "1.5h"}),
-                          (["--session-idle", "abc"], {"SHEEPDOG_SESSION_IDLE": "1h"}), ([], {"SHEEPDOG_NAME": "x}y"}),
+                          (["--session-idle", "abc"], {"SHEEPDOG_SESSION_IDLE": "1h"}),
+                          (["--session-max", "1d"], {}), (["--session-max", "0s"], {}), ([], {"SHEEPDOG_SESSION_MAX": "1.5h"}), (["--session-max", "abc"], {"SHEEPDOG_SESSION_MAX": "1h"}), ([], {"SHEEPDOG_NAME": "x}y"}),
                           ([], {"SHEEPDOG_HOME_URL": "ftp://example.com/"}), ([], {"SHEEPDOG_COOKIE": "a;b"}), (["--name", "tab\there"], {"SHEEPDOG_NAME": "fine"}),
                           (["--home-url", "http://example.com:abc"], {}), (["--canonical-url", "localhost:8770"], {}), (["--canonical-url", "http://localhost:99999"], {}),
                           ([], {"SHEEPDOG_CANONICAL_URL": "ftp://localhost/"}), (["--canonical-url", "http://%6Cocalhost:8770"], {"SHEEPDOG_CANONICAL_URL": "http://localhost:8770"})):
@@ -1398,6 +1401,9 @@ class BoardsTest(unittest.TestCase):
         self.assertEqual((deleted, idle), (["from.env", "board_token"], 9000))
         port, page, deleted, idle = run("--cookie-name", "from-flag", "--session-idle", "45m", SHEEPDOG_COOKIE="from.env", SHEEPDOG_SESSION_IDLE="2h30m")
         self.assertEqual((deleted, idle), (["from-flag", "board_token"], 2700))
+        self.assertEqual(run(SHEEPDOG_SESSION_MAX="1h")[3], 3600)  # the lifetime from the environment (what an unused session has left is the smaller of it and the idle time) ...
+        self.assertEqual(run("--session-max", "30m", SHEEPDOG_SESSION_MAX="1h")[3], 1800)  # ... and the flag beats it
+        self.assertEqual(run("--session-max", "3h", "--session-idle", "45m")[3], 2700)
         self.assertIn("<title>sheepdog</title>", page)  # nothing set: the plain page
 
 
@@ -1736,39 +1742,52 @@ class TotalTimeTest(unittest.TestCase):
 
 
 class SessionsStoreTest(unittest.TestCase):
-    """a browser session is stored as a hash and lives until it has been idle for longer than the idle time (the Go store has the same test)"""
+    """a browser session is stored as a hash and lives until it has been idle for longer than the idle time or is older than its lifetime (the Go store has the same test)"""
 
-    def test_sessions_live_until_idle_and_are_refreshed_at_most_once_a_minute(self):
+    def test_sessions_live_until_idle_or_too_old_and_are_refreshed_at_most_once_a_minute(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = sheepdog.DB(os.path.join(tmp, "t.db"))
             self.addCleanup(db.close)
             last = lambda h: (db.q1("SELECT last_used FROM sessions WHERE hash=?", (h,)) or {"last_used": -1})["last_used"]
-            day = 24 * 3600
-            self.assertFalse(db.session_use("h1", day))  # never stored
-            db.session_new("h1", day)
-            self.assertTrue(db.session_use("h1", day))
+            day, life = 24 * 3600, 30 * 24 * 3600
+            self.assertFalse(db.session_use("h1", day, life))  # never stored
+            db.session_new("h1", day, life)
+            self.assertTrue(db.session_use("h1", day, life))
             n = int(time.time())
             db.c.execute("UPDATE sessions SET last_used=? WHERE hash='h1'", (n - 30,))
-            db.session_use("h1", day)
+            db.session_use("h1", day, life)
             self.assertEqual(last("h1"), n - 30)  # 30 s after the last use: left alone
             db.c.execute("UPDATE sessions SET last_used=? WHERE hash='h1'", (n - 61,))
-            db.session_use("h1", day)
+            db.session_use("h1", day, life)
             self.assertGreaterEqual(last("h1"), n)  # 61 s after: refreshed
             db.c.execute("UPDATE sessions SET last_used=? WHERE hash='h1'", (n - day - 5,))
-            self.assertFalse(db.session_use("h1", day))  # idle for longer than the idle time ...
+            self.assertFalse(db.session_use("h1", day, life))  # idle for longer than the idle time ...
             self.assertEqual(last("h1"), -1)  # ... and deleted when met
-            db.session_new("h2", 4)
+            db.session_new("h2", 4, life)
             db.c.execute("UPDATE sessions SET last_used=? WHERE hash='h2'", (n - 3,))
-            self.assertTrue(db.session_use("h2", 4))
+            self.assertTrue(db.session_use("h2", 4, life))
             self.assertGreaterEqual(last("h2"), n)  # a short idle time is refreshed under use, or the session would run out while it is used
             db.c.execute("INSERT INTO sessions(hash,created_at,last_used) VALUES('old',1,1)")
-            db.session_new("h3", day)
+            db.session_new("h3", day, life)
             self.assertEqual(last("old"), -1)  # a new session clears the expired ones away
             db.session_end("h3")
             self.assertEqual((last("h3"), last("h2") != -1), (-1, True))  # session_end deletes that one only
-            db.session_new("h4", day)
+            db.session_new("h4", day, life)
             self.assertEqual(db.sessions_revoke(), 2)  # h2 and h4
-            self.assertEqual((db.sessions_revoke(), db.session_use("h2", day)), (0, False))
+            self.assertEqual((db.sessions_revoke(), db.session_use("h2", day, life)), (0, False))
+            # the lifetime: a session older than it ends however busy it was, one younger does not, and a new session clears the old ones away
+            hour = 3600
+            db.session_new("m1", day, hour)
+            n = int(time.time())
+            db.c.execute("UPDATE sessions SET created_at=? WHERE hash='m1'", (n - hour + 30,))
+            self.assertTrue(db.session_use("m1", day, hour))  # 30 s short of it
+            db.c.execute("UPDATE sessions SET created_at=? WHERE hash='m1'", (n - hour - 30,))
+            self.assertFalse(db.session_use("m1", day, hour))  # used a moment ago, and still too old ...
+            self.assertEqual(last("m1"), -1)  # ... and deleted when met
+            db.session_new("m2", day, hour)
+            db.c.execute("UPDATE sessions SET created_at=? WHERE hash='m2'", (n - hour - 30,))
+            db.session_new("m3", day, hour)
+            self.assertEqual((last("m2"), last("m3") != -1), (-1, True))  # a new session clears away the ones past their lifetime, and keeps itself
 
 
 class SessionsTest(unittest.TestCase):
@@ -1920,11 +1939,13 @@ class SessionsTest(unittest.TestCase):
         self.assertEqual(self.call(srv, "POST", "/api/sessions/revoke", "tok-1")[1], {"revoked": 0})
         self.assertEqual(srv.db.q("SELECT * FROM sessions"), [])
 
-    def test_sessions_are_stored_as_hashes_and_end_when_idle(self):
-        import hashlib
+    def test_sessions_are_stored_keyed_and_end_when_idle(self):
+        import hashlib, hmac as hm
+        keyed = lambda tok, sess: hm.new(tok.encode(), sess.encode(), hashlib.sha256).hexdigest()
         srv = self.start()
         sess = self.session(srv)
-        self.assertEqual([r["hash"] for r in srv.db.q("SELECT hash FROM sessions")], [hashlib.sha256(sess.encode()).hexdigest()])  # the hash, never the session
+        self.assertEqual([r["hash"] for r in srv.db.q("SELECT hash FROM sessions")], [keyed("tok-1", sess)])  # the HMAC-SHA256 under the main token, never the session ...
+        self.assertNotEqual(keyed("tok-1", sess), hashlib.sha256(sess.encode()).hexdigest())  # ... and not its plain SHA-256
         idle = 720 * 3600  # the default
         srv.db.c.execute("UPDATE sessions SET last_used=?", (int(time.time()) - idle + 30,))
         self.assertEqual(self.call(srv, "GET", "/api/state", sess)[0], 200)  # just under the idle time
@@ -1936,7 +1957,47 @@ class SessionsTest(unittest.TestCase):
         s2 = self.session(short)
         short.db.c.execute("UPDATE sessions SET last_used=?", (int(time.time()) - 3000,))
         self.call(short, "GET", "/api/state", s2)
-        self.assertGreaterEqual(short.db.q1("SELECT last_used FROM sessions WHERE hash=?", (hashlib.sha256(s2.encode()).hexdigest(),))["last_used"], int(time.time()) - 5)  # a use refreshes it
+        self.assertGreaterEqual(short.db.q1("SELECT last_used FROM sessions WHERE hash=?", (keyed("tok-1", s2),))["last_used"], int(time.time()) - 5)  # a use refreshes it
+
+    def test_a_new_main_token_signs_every_browser_out(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)  # runs last: the servers below are stopped by then
+        db = os.path.join(tmp.name, "r.db")
+
+        def serve(token):
+            srv = sheepdog.make_server(db, "127.0.0.1", 0, token)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            for undo in (srv.server_close, srv.shutdown):
+                self.addCleanup(undo)
+            return srv
+        state = lambda srv, bearer: self.call(srv, "GET", "/api/state", bearer)[0]
+        a = serve("tok-a")
+        sess = self.session(a)
+        self.assertEqual(state(a, sess), 200)
+        self.assertEqual(state(serve("tok-a"), sess), 200)  # a restart with the same token keeps the browsers signed in
+        b = serve("tok-b")  # a restart with a rotated token
+        self.assertEqual(state(b, sess), 401)
+        self.assertEqual(state(b, self.session(b)), 200)  # a session made with the new token works
+        for row in a.db.q("SELECT hash FROM sessions"):  # a copy of the database holds no session that works: what it stores is not a credential, on either board
+            self.assertEqual((state(a, row["hash"]), state(b, row["hash"])), (401, 401))
+
+    def test_a_session_ends_at_its_lifetime_however_busy_it_was(self):
+        srv = self.start(session_max="2h")
+        sess, life = self.session(srv), 2 * 3600
+        srv.db.c.execute("UPDATE sessions SET created_at=?", (int(time.time()) - life + 30,))  # last_used is now: the session is in use all the time
+        self.assertEqual(self.call(srv, "GET", "/api/state", sess)[0], 200)  # 30 s short of the lifetime
+        srv.db.c.execute("UPDATE sessions SET created_at=?", (int(time.time()) - life - 30,))
+        self.assertEqual(self.call(srv, "GET", "/api/state", sess)[0], 401)  # 30 s past it, though used a moment ago
+        self.assertEqual(srv.db.q("SELECT * FROM sessions"), [])  # and deleted when met
+        self.session(srv)
+        srv.db.c.execute("UPDATE sessions SET created_at=?", (int(time.time()) - life - 30,))
+        fresh = self.session(srv)  # a new session clears away those past their lifetime
+        import hashlib, hmac as hm
+        self.assertEqual([r["hash"] for r in srv.db.q("SELECT hash FROM sessions")], [hm.new(b"tok-1", fresh.encode(), hashlib.sha256).hexdigest()])
+        # the default is 720 h, and what an unused session has left is the smaller of the idle time and the lifetime
+        for idle, mx, want in (("", "", 720 * 3600), ("90m", "", 5400), ("", "90m", 5400), ("1h", "2h", 3600), ("2h", "1h", 3600), ("5s", "5s", 5)):
+            other = self.start(session_idle=idle, session_max=mx)
+            self.assertEqual(self.call(other, "POST", "/api/session", "", '{"token":"tok-1"}')[1]["expires_in"], want, (idle, mx))
 
     def test_a_board_with_no_auth_needs_no_session_but_answers_the_session_routes(self):
         srv = self.start(token=None)

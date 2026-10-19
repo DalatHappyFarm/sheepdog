@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -19,6 +20,13 @@ import (
 )
 
 var hex64 = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// keyed is what a board whose main token is tok stores of a session: the HMAC-SHA256 of it under the token.
+func keyed(tok, session string) string {
+	m := hmac.New(sha256.New, []byte(tok))
+	m.Write([]byte(session))
+	return hex.EncodeToString(m.Sum(nil))
+}
 
 // call sends one request with the credential of the test's choice (a Bearer value, or none) and returns the status, the JSON answer (nil when it is not an object) and the headers.
 func (b *board) call(t *testing.T, method, path, bearer, body string) (int, map[string]any, http.Header) {
@@ -217,13 +225,13 @@ func TestLogoutEndsOneSessionAndRevokeEndsThemAll(t *testing.T) {
 	}
 }
 
-func TestSessionsAreStoredAsHashesAndEndWhenIdle(t *testing.T) {
+func TestSessionsAreStoredKeyedAndEndWhenIdle(t *testing.T) {
 	b := startBoard(t, "tok-1", server.Board{})
 	sess := b.session(t)
 	rows := b.db.Q("SELECT hash FROM sessions")
-	sum := sha256.Sum256([]byte(sess))
-	if len(rows) != 1 || rows[0]["hash"] != hex.EncodeToString(sum[:]) {
-		t.Fatalf("stored %v, want the SHA-256 of the session", rows)
+	plain := sha256.Sum256([]byte(sess))
+	if len(rows) != 1 || rows[0]["hash"] != keyed("tok-1", sess) || rows[0]["hash"] == hex.EncodeToString(plain[:]) {
+		t.Fatalf("stored %v, want the HMAC-SHA256 of the session under the main token, and not its plain SHA-256", rows)
 	}
 	if dump := strings.Join(func() (all []string) {
 		for _, r := range b.db.Q("SELECT * FROM sessions") {
@@ -253,12 +261,81 @@ func TestSessionsAreStoredAsHashesAndEndWhenIdle(t *testing.T) {
 	}
 	// a use refreshes the last-use time, at most once a minute
 	s2 := short.session(t)
-	sum2 := sha256.Sum256([]byte(s2))
 	n := time.Now().Unix()
 	short.db.X("UPDATE sessions SET last_used=?", n-3000)
 	short.call(t, "GET", "/api/state", s2, "")
-	if rows := short.db.Q("SELECT last_used FROM sessions WHERE hash=?", hex.EncodeToString(sum2[:])); rows[0]["last_used"].(int64) < n {
+	if rows := short.db.Q("SELECT last_used FROM sessions WHERE hash=?", keyed("tok-1", s2)); rows[0]["last_used"].(int64) < n {
 		t.Errorf("a use did not refresh the session: %v", rows)
+	}
+}
+
+func TestANewMainTokenSignsEveryBrowserOut(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "r.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	tokA, tokB := "tok-a", "tok-b"
+	a := startServer(t, server.New(db, &tokA, server.Board{}))
+	sess := a.session(t)
+	state := func(b *board, bearer string) int {
+		st, _, _ := b.call(t, "GET", "/api/state", bearer, "")
+		return st
+	}
+	if got := state(a, sess); got != 200 {
+		t.Fatalf("a new session: %d", got)
+	}
+	if got := state(startServer(t, server.New(db, &tokA, server.Board{})), sess); got != 200 { // a restart with the same token keeps the browsers signed in
+		t.Errorf("the same token after a restart: %d, want 200", got)
+	}
+	b := startServer(t, server.New(db, &tokB, server.Board{})) // a restart with a rotated token
+	if got := state(b, sess); got != 401 {
+		t.Errorf("a session of the old token: %d, want 401", got)
+	}
+	if got := state(b, b.session(t)); got != 200 {
+		t.Errorf("a session made with the new token: %d, want 200", got)
+	}
+	// a copy of the database holds no session that works: what it stores is not a credential, on either board
+	for _, row := range db.Q("SELECT hash FROM sessions") {
+		for _, bd := range []*board{a, b} {
+			if got := state(bd, row["hash"].(string)); got != 401 {
+				t.Errorf("a stored hash used as a session: %d, want 401", got)
+			}
+		}
+	}
+}
+
+func TestASessionEndsAtItsLifetimeHoweverBusy(t *testing.T) {
+	b := startBoard(t, "tok-1", server.Board{SessionMax: "2h"})
+	sess := b.session(t)
+	const life = 2 * 3600
+	b.db.X("UPDATE sessions SET created_at=?", time.Now().Unix()-life+30) // last_used is now: the session is in use all the time
+	if st, _, _ := b.call(t, "GET", "/api/state", sess, ""); st != 200 {
+		t.Errorf("30 s short of the lifetime: %d, want 200", st)
+	}
+	b.db.X("UPDATE sessions SET created_at=?", time.Now().Unix()-life-30)
+	if st, _, _ := b.call(t, "GET", "/api/state", sess, ""); st != 401 {
+		t.Errorf("30 s past the lifetime, though used a moment ago: %d, want 401", st)
+	}
+	if rows := b.db.Q("SELECT * FROM sessions"); len(rows) != 0 {
+		t.Errorf("the session past its lifetime was kept: %v", rows)
+	}
+	// a new session clears away those past their lifetime
+	old := b.session(t)
+	b.db.X("UPDATE sessions SET created_at=?", time.Now().Unix()-life-30)
+	fresh := b.session(t)
+	if rows := b.db.Q("SELECT hash FROM sessions"); len(rows) != 1 || rows[0]["hash"] != keyed("tok-1", fresh) {
+		t.Errorf("after a new session: %v, want only the new one (the old one %s...)", rows, old[:4])
+	}
+	// the default is 720 h, and what an unused session has left is the smaller of the idle time and the lifetime
+	for _, c := range []struct {
+		idle, max string
+		want      float64
+	}{{"", "", 720 * 3600}, {"90m", "", 5400}, {"", "90m", 5400}, {"1h", "2h", 3600}, {"2h", "1h", 3600}, {"5s", "5s", 5}} {
+		sb := startBoard(t, "tok-1", server.Board{SessionIdle: c.idle, SessionMax: c.max})
+		if _, out, _ := sb.call(t, "POST", "/api/session", "", `{"token":"tok-1"}`); out["expires_in"] != c.want {
+			t.Errorf("expires_in with idle %q and max %q: %v, want %v", c.idle, c.max, out["expires_in"], c.want)
+		}
 	}
 }
 
