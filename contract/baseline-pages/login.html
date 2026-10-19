@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>sheepdog - sign in</title>
 <link rel=icon type=image/png href=/brand/favicon-32.png>
-<script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<script>(function(){var d=document.documentElement,m=matchMedia('(prefers-color-scheme:dark)'),t;try{t=localStorage.getItem('theme')}catch(e){}function f(){d.dataset.theme=t==='dark'||t==='light'?t:m.matches?'dark':'light'}f();m.onchange=f;window.setTheme=function(v){t=v;f()}})()</script>
 <style>:root{color-scheme:light;--bg:#FFFFFF;--ovl:#FFFFFF;--raised:#FFFFFF;--bd:#0B120E24;--bdi:#8C8F97;--tx:#292A2E;--t2:#505258;--mu:#6B6E76;--br:#1868DB;--brh:#1558BC;--brp:#144794;--inv:#FFFFFF;--dnt:#AE2E24;--dng:#C9372C;--fo:#4688EC;--sh2:0 8px 12px #1E1F2126,0 0 1px #1E1F214F}
 [data-theme=dark]{color-scheme:dark;--bg:#1F1F21;--ovl:#2B2C2F;--raised:#242528;--bd:#E3E4F21F;--bdi:#7E8188;--tx:#CECFD2;--t2:#A9ABAF;--mu:#96999E;--br:#669DF1;--brh:#8FB8F6;--brp:#ADCBFB;--inv:#1F1F21;--dnt:#FD9891;--dng:#F87168;--fo:#8FB8F6;--sh2:0 0 0 1px #BDBDBD1F,0 8px 12px #0104045C,0 0 1px 1px #01040480}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1F1F21;--ovl:#2B2C2F;--raised:#242528;--bd:#E3E4F21F;--bdi:#7E8188;--tx:#CECFD2;--t2:#A9ABAF;--mu:#96999E;--br:#669DF1;--brh:#8FB8F6;--brp:#ADCBFB;--inv:#1F1F21;--dnt:#FD9891;--dng:#F87168;--fo:#8FB8F6;--sh2:0 0 0 1px #BDBDBD1F,0 8px 12px #0104045C,0 0 1px 1px #01040480}}

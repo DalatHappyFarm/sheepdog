@@ -2,6 +2,7 @@ import http.client
 import http.cookiejar
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -1976,6 +1977,15 @@ class PageSmokeTest(unittest.TestCase):
         self.assertTrue(found, "the probe never answered")
         return json.loads(html.unescape(found.group(1)))
 
+    def run_js(self, js, delay=1500, mangle=None, **kw):
+        """run js (an async function body that returns JSON) in the page itself, `delay` ms after it started, and return its answer; `mangle` changes the page first"""
+        import html
+        hook = "setTimeout(async()=>{let r;try{r=await(async()=>{%s})()}catch(e){r='ERR '+e}document.body.dataset.probe=JSON.stringify(r)},%d);\nloop();\n</script></body></html>" % (js, delay)
+        dom = self.dom(mangle=lambda page: (mangle(page) if mangle else page).replace("loop();\n</script></body></html>", hook), **kw)
+        found = re.search(r'data-probe="([^"]*)"', dom)
+        self.assertTrue(found, "the page never answered")
+        return json.loads(html.unescape(found.group(1)))
+
     def check(self, dom):
         self.assertRegex(dom, r'id="upd">Live')
         self.assertNotIn("data-err", dom)
@@ -2097,11 +2107,14 @@ class PageSmokeTest(unittest.TestCase):
             media = re.findall(r"@media\(prefers-color-scheme:dark\)\{:root:not\(\[data-theme=light\]\)\{([^{}]*)\}\}", full)
             dark = re.findall(r"\[data-theme=dark\]\{([^{}]*)\}", full)
             light = re.findall(r":root\{([^{}]*)\}", full)
-            self.assertTrue(media and dark and light, name + ": light, dark and system blocks")
+            self.assertTrue(dark and light, name + ": light and dark blocks")
             toks = lambda b: set(re.findall(r"--([\w-]+):", b))
             self.assertEqual(toks(light[0]) - toks(dark[0]), set(), name + ": a light token missing from dark")
             self.assertEqual(toks(dark[0]), toks(light[0]), name + ": dark has extra tokens")
-            self.assertEqual("".join(media[0].split()), "".join(dark[0].split()), name + ": the System block must equal the dark block")
+            if name == "login":  # the sign-in page has a palette of its own, with a System block that must equal the dark one
+                self.assertEqual("".join(media[0].split()), "".join(dark[0].split()), name + ": the System block must equal the dark block")
+            else:  # the board and the architecture page share base.css: the System choice is resolved by theme.js, so the dark palette is written once
+                self.assertEqual((media, "prefers-color-scheme" in full), ([], False), name)
             css = re.sub(r"@media\(prefers-color-scheme:dark\)\{:root:not\(\[data-theme=light\]\)\{[^{}]*\}\}", "", full)
             css = re.sub(r"\[data-theme=dark\]\{[^{}]*\}", "", css)
             css = re.sub(r":root\{[^{}]*\}", "", css)  # the three theme blocks are the only place colors may live
@@ -2112,6 +2125,16 @@ class PageSmokeTest(unittest.TestCase):
             used = set(re.findall(r"var\(--([\w-]+)\)", css))
             js_set = {"gc", "w"}  # set from the page's script (grid columns, dialog width)
             self.assertEqual({u for u in used - js_set if "--%s:" % u not in root and "--%s:" % u not in css}, set(), name + ": a var() with no token")
+        self.assertIn("matchMedia('(prefers-color-scheme:dark)')", sheepdog.THEME_JS)  # System follows the browser, also when it changes while the page is open
+        self.assertIn("m.onchange=f", sheepdog.THEME_JS)
+
+    def test_the_theme_follows_the_browser_until_one_is_chosen(self):
+        # headless Chrome is light; a stand-in for matchMedia says the browser is dark
+        dark_browser = lambda page: page.replace("<script>(function(){var d=document.documentElement,m=matchMedia", "<script>window.matchMedia=q=>({matches:true});(function(){var d=document.documentElement,m=matchMedia")
+        read = "const t=()=>document.documentElement.dataset.theme,b=document.getElementById('thm'),o={start:t(),cycle:[]};for(let i=0;i<3;i++){b.click();o.cycle.push([t(),localStorage.getItem('theme')])}return o"
+        for browser, mangle, want in (("light", None, ["light", [["light", "light"], ["dark", "dark"], ["light", "system"]]]), ("dark", dark_browser, ["dark", [["light", "light"], ["dark", "dark"], ["dark", "system"]]])):
+            r = self.run_js(read, delay=500, mangle=mangle)
+            self.assertEqual([r["start"], r["cycle"]], want, browser)  # System is what the browser says, Light and Dark are what was chosen, and the choice is stored
 
     def test_body_classes_do_not_collide_with_utility_classes(self):
         # a class toggled on <body> that is also a standalone utility selector (e.g. `.mo{font:12px mono}`) restyles the whole page

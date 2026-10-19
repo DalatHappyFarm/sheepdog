@@ -17,8 +17,8 @@ Files are used byte for byte: a trailing newline counts, so do not let an editor
 | `login-farm.html` | the `SIGNIN` placeholder of `login.html` on a board with a home URL (a board a farm runs) | the plain-words sign-in for a farmer, filled with `HOME_URL`: it sends them to the farm map and has no form |
 | `arch.html` | `GET /architecture` | the architecture page, filled per request |
 | `arch-diagram.html` | the `DIAGRAM` placeholder of `arch.html` | an SVG fragment, inserted verbatim |
-| `base.css` | the `BASE_CSS` placeholder of `board.html` and `arch.html` | the board's colour tokens and base type, inserted verbatim |
-| `theme.js` | the `THEME_JS` placeholder of every page | the code that applies the stored System/Light/Dark choice before first paint, inserted verbatim |
+| `base.css` | the `BASE_CSS` placeholder of `board.html` and `arch.html` | the board's colour tokens (a light block and a dark one) and base type, inserted verbatim |
+| `theme.js` | the `THEME_JS` placeholder of every page | the code that applies the stored System/Light/Dark choice before first paint (System follows the browser, also when it changes), and gives the board `setTheme`; inserted verbatim |
 
 `/brand/<name>` serves the PNGs in `../brand/` and is not part of this folder.
 
@@ -63,6 +63,8 @@ Details that decide the bytes:
   With neither set, `TITLE` and `BOARD` are `sheepdog`, `HOME` is empty and `SIGNIN` is the token form: the plain pages, the ones `contract/baseline-pages/` holds.
   A home URL also turns the sign-in page into the farm one (`SIGNIN` is `login-farm.html`) and adds the links in `HOME`; `login-farm.html` carries its own `<style>`, so the plain sign-in page keeps its bytes.
   A name with braces is refused because the sign-in page is filled again per request (`ERR`): a `{{ERR}}` inside a name would be taken for the placeholder.
+- The board page's markdown renderer escapes all text; links and pictures come from http and https addresses only, a picture is loaded only from the board's own origin or a loopback host (any other stays a link), and no raw HTML ever reaches `innerHTML`.
+- The filled board page must stay under 90,000 bytes: for the plain board and for a typical named one with a home link and a token (the Go and Python tests check both).
 - The board page's script keeps the title the server wrote (`document.title`) and puts the count of waiting tasks in front of it (`(2) NAME - sheepdog`).
 
 - `PATH` is the route's pattern with each named group `(?P<key>[^/]+)` written as `<key>`, then escaped, so it reads `/api/task/&lt;key&gt;/events`.

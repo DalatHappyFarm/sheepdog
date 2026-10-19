@@ -1,8 +1,8 @@
 [
  {
   "body": {
-   "bytes": 89831,
-   "sha256": "efadef3d11b74350ae9e3d671f77ea6e01d461728abf5d8a843afc5fc7dc0b27"
+   "bytes": 86873,
+   "sha256": "7857eb8839c211670933f787be17d5dd146fe307d94f1dfd4f65750c688784cb"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -14,15 +14,15 @@
   "step": "001-named-board-page"
  },
  {
-  "brand": "<div class=\"brand\"><img src=\"/brand/icon-64.png\" width=\"28\" height=\"28\" alt=\"\"><div class=\"col2\"><span>so-tay-vuon</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout>Sign out</a></div></div>",
+  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>so-tay-vuon</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout>Sign out</a></div></div>",
   "step": "002-named-board-page-facts",
   "title": "so-tay-vuon - sheepdog",
   "under_90000_bytes": true
  },
  {
   "body": {
-   "bytes": 3329,
-   "sha256": "79f77e6156ff8870d397cb37e0ae194b0134b7fb95365225928ff90f2be7f2ef"
+   "bytes": 3467,
+   "sha256": "460a876de4010a74424e901f4abd906a33ce5609698fb6f13be00ce847da7e2a"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -40,8 +40,8 @@
  },
  {
   "body": {
-   "bytes": 3329,
-   "sha256": "79f77e6156ff8870d397cb37e0ae194b0134b7fb95365225928ff90f2be7f2ef"
+   "bytes": 3467,
+   "sha256": "460a876de4010a74424e901f4abd906a33ce5609698fb6f13be00ce847da7e2a"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -137,8 +137,8 @@
  },
  {
   "body": {
-   "bytes": 89925,
-   "sha256": "12ca173701c370cd5f87bf53c902848417b4fdc0e7058a622927ac8d67cda012"
+   "bytes": 86967,
+   "sha256": "06f9a9895889edc4da4138d0bcaddc757e1cf072d806888f16ff96b0a84cb3ab"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -150,14 +150,14 @@
   "step": "013-escaped-board-page"
  },
  {
-  "brand": "<div class=\"brand\"><img src=\"/brand/icon-64.png\" width=\"28\" height=\"28\" alt=\"\"><div class=\"col2\"><span>&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=&quot;2&quot;\">All boards</a><a href=/signout>Sign out</a></div></div>",
+  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=&quot;2&quot;\">All boards</a><a href=/signout>Sign out</a></div></div>",
   "step": "014-escaped-board-page-facts",
   "title": "&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt; - sheepdog"
  },
  {
   "body": {
-   "bytes": 3423,
-   "sha256": "6add5992c5f60f3b5ae0df398e0f5b757bf6c3f741ab977516a5f6bd5501bfee"
+   "bytes": 3561,
+   "sha256": "dab34b384c0c0758cb479b746eb1c62a862f02ed7ca9c666217dabc47f497617"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -175,8 +175,8 @@
  },
  {
   "body": {
-   "bytes": 89822,
-   "sha256": "9f636b47b112307b076cea0f27de70170b139edaee18a65ec97b9c62f1431316"
+   "bytes": 86864,
+   "sha256": "4e1bfc444984face2b006ca4fd3f1f0f014fc101b9335c3824d93defae4da6fa"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -188,7 +188,7 @@
   "step": "017-env-board-page"
  },
  {
-  "brand": "<div class=\"brand\"><img src=\"/brand/icon-64.png\" width=\"28\" height=\"28\" alt=\"\"><div class=\"col2\"><span>from-env</span><div class=hl><a href=\"https://farm.example.com/boards\">All boards</a><a href=/signout>Sign out</a></div></div>",
+  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>from-env</span><div class=hl><a href=\"https://farm.example.com/boards\">All boards</a><a href=/signout>Sign out</a></div></div>",
   "step": "018-env-board-page-facts",
   "title": "from-env - sheepdog"
  },
