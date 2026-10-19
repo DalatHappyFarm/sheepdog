@@ -2030,6 +2030,7 @@ class SessionsTest(unittest.TestCase):
 
 CHROME = next(filter(os.path.exists, ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]), None) \
     or next(filter(None, map(shutil.which, ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"])), None)
+CHROME_TIMEOUT = 180  # seconds a headless run may take: 60 was not enough while other test runs kept the machine at a load of 100 and more
 
 
 @unittest.skipUnless(CHROME, "no Chrome binary")
@@ -2058,7 +2059,7 @@ class PageSmokeTest(unittest.TestCase):
                     where = url + "/#token=" + token + ("&task=" + hash if hash else "")
                 else:
                     where = url + "/" + ("#" + hash if hash else "")
-                out = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--user-data-dir=" + tmp + "/c", "--dump-dom", where], capture_output=True, text=True, timeout=60).stdout
+                out = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--user-data-dir=" + tmp + "/c", "--dump-dom", where], capture_output=True, text=True, timeout=CHROME_TIMEOUT).stdout
                 if check:
                     check(srv)
                 return out
@@ -2205,7 +2206,7 @@ class PageSmokeTest(unittest.TestCase):
             db.set_brief("J2", {"brief": "## Letter\n\n![evidence](%s/api/decisions/wait?cwd=%%2Fwork%%2Fcards&timeout=0)" % url, "cwd": "/work/cards/j2", "options": go})
             try:
                 dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--user-data-dir=" + tmp + "/c",
-                                      "--dump-dom", url + "/#token=" + TOKEN + "&task=J2"], capture_output=True, text=True, timeout=60).stdout  # signs in, then opens card J2
+                                      "--dump-dom", url + "/#token=" + TOKEN + "&task=J2"], capture_output=True, text=True, timeout=CHROME_TIMEOUT).stdout  # signs in, then opens card J2
                 self.assertRegex(dom, r'id="upd">Live')  # the board works on its session
                 self.assertIn('<img src="%s/api/decisions/wait?cwd=%%2Fwork%%2Fcards&amp;timeout=0"' % url, dom)  # same origin: the picture is requested
                 self.assertEqual(db.q1("SELECT status FROM decisions WHERE task_key='J1'")["status"], "pending")  # and claims nothing
