@@ -22,6 +22,7 @@ type board struct {
 	ts  *httptest.Server
 	db  *store.DB
 	tok string
+	srv *server.Server
 }
 
 // startBoard runs a board the way `sheepdog serve` does: a cookie name of its own (from the port it got) unless the Board names one.
@@ -35,10 +36,23 @@ func startBoard(t *testing.T, tok string, b server.Board) *board {
 	if b.Cookie == "" {
 		b.Cookie = server.CookieName(ts.Listener.Addr().(*net.TCPAddr).Port)
 	}
-	ts.Config.Handler = server.New(db, &tok, b)
+	srv := server.New(db, &tok, b)
+	ts.Config.Handler = srv
 	ts.Start()
 	t.Cleanup(func() { ts.Close(); db.Close() })
-	return &board{ts, db, tok}
+	return &board{ts, db, tok, srv}
+}
+
+// startServer runs a Server the test built itself (no token, a hook-only token) as a board.
+func startServer(t *testing.T, srv *server.Server) *board {
+	t.Helper()
+	ts := httptest.NewServer(srv)
+	t.Cleanup(ts.Close)
+	tok := ""
+	if srv.Token != nil {
+		tok = *srv.Token
+	}
+	return &board{ts, srv.DB, tok, srv}
 }
 
 // get is a GET that does not follow redirects, so the 302 of /?token= can be seen.
@@ -86,20 +100,23 @@ func TestCheckBoardMatchesPython(t *testing.T) {
 		t.Fatal(err)
 	}
 	set := map[string]func(string) server.Board{
-		"name":      func(v string) server.Board { return server.Board{Name: v} },
-		"home_url":  func(v string) server.Board { return server.Board{HomeURL: v} },
-		"cookie":    func(v string) server.Board { return server.Board{Cookie: v} },
-		"canonical": func(v string) server.Board { return server.Board{Canonical: v} },
+		"name":         func(v string) server.Board { return server.Board{Name: v} },
+		"home_url":     func(v string) server.Board { return server.Board{HomeURL: v} },
+		"cookie":       func(v string) server.Board { return server.Board{Cookie: v} },
+		"canonical":    func(v string) server.Board { return server.Board{Canonical: v} },
+		"session_idle": func(v string) server.Board { return server.Board{SessionIdle: v} },
 	}
 	get := map[string]func(server.Board) string{
-		"name":      func(b server.Board) string { return b.Name },
-		"home_url":  func(b server.Board) string { return b.HomeURL },
-		"cookie":    func(b server.Board) string { return b.Cookie },
-		"canonical": func(b server.Board) string { return b.Canonical },
+		"name":         func(b server.Board) string { return b.Name },
+		"home_url":     func(b server.Board) string { return b.HomeURL },
+		"cookie":       func(b server.Board) string { return b.Cookie },
+		"canonical":    func(b server.Board) string { return b.Canonical },
+		"session_idle": func(b server.Board) string { return b.SessionIdle },
 	}
 	long, url := strings.Repeat("a", 64), "http://example.com/"
 	cases["name"].limit(long, long+"a") // 64 characters, not 65
 	cases["cookie"].limit(long, long+"a")
+	cases["session_idle"].limit(strings.Repeat("1h", 32), strings.Repeat("1h", 33))                         // 64 characters, not 66
 	cases["home_url"].limit(url+strings.Repeat("x", 2048-len(url)), url+strings.Repeat("x", 2049-len(url))) // 2048 characters, not 2049
 	for field, c := range cases {
 		for _, ok := range c.Ok {

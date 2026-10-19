@@ -1,4 +1,4 @@
-<div class=sv><svg viewBox="0 0 976 440" role=img aria-label="Claude Code sessions post hook events to the board server. The orchestrator CLI posts tasks, agents and review cards. The browser page polls state every 3 seconds and posts decisions. The server stores everything in SQLite and returns decisions to the Claude session, by long-poll or in the reply to the next prompt hook.">
+<div class=sv><svg viewBox="0 0 976 440" role=img aria-label="Claude Code sessions post hook events to the board server. The orchestrator CLI posts tasks, agents and review cards. The browser page signs in with a session, polls state every 3 seconds and posts decisions. The server stores everything in SQLite and returns decisions to the Claude session, by long-poll or in the reply to the next prompt hook.">
 <title>sheepdog architecture</title>
 <defs><marker id=a viewBox="0 0 10 10" refX=9 refY=5 markerWidth=7 markerHeight=7 orient=auto-start-reverse><path d="M0 0L10 5L0 10z"/></marker></defs>
 <g class=nd><rect x=14 y=44 width=212 height=84 rx=10 /><text class=t x=26 y=72>Claude Code sessions</text><text class=s x=26 y=98>hooks on every event</text>
@@ -11,5 +11,6 @@
 <g class=lb><text x=234 y=66>curl POST /api/hook</text><text x=234 y=85>(about 10 ms; server part under 1 ms)</text>
 <text x=234 y=294>/api/task, /api/agent</text><text x=234 y=313>/api/archive</text><text x=234 y=332>/api/task/&lt;k&gt;/brief</text><text x=234 y=351>/api/decision/&lt;id&gt;/done</text>
 <text x=628 y=119>poll /api/state</text><text x=628 y=138>every 3 s</text><text x=628 y=189>click:</text><text x=628 y=208>/api/task/&lt;k&gt;/decision</text>
+<text x=628 y=275>sign in: /api/session</text><text x=628 y=294>sign out: /api/logout</text><text x=628 y=313>the farm: /api/tickets</text><text x=628 y=332>and /api/sessions/revoke</text>
 <text x=532 y=302>read / write</text>
 <text x=128 y=18>decision: sheepdog wait (long-poll /api/decisions/wait) or the next UserPromptSubmit reply</text></g></svg></div>

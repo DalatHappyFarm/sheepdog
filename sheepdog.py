@@ -12,12 +12,14 @@
 """
 import argparse
 import contextlib
+import hashlib
 import hmac
 import html
 import ipaddress
 import json
 import os
 import re
+import secrets
 import select
 import sqlite3
 import stat
@@ -438,7 +440,7 @@ ROUTES = [
     ("GET", r"/api/state", "state", "tasks, agents and events changed since ?since=rev; the page polls it every 3 s"),
     ("GET", r"/api/standup", "standup", "plain-text standup (Copy standup)"),
     ("GET", r"/api/task/(?P<key>[^/]+)/events", "events", "one task's timeline events"),
-    ("GET", r"/api/decisions/wait", "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once; the token must be sent as a header, the cookie is refused"),
+    ("GET", r"/api/decisions/wait", "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once; the main token only, as a header"),
     ("POST", r"/api/hook", "hook", "the raw Claude Code hook payload; empty reply, or the hook JSON when decisions wait"),
     ("POST", r"/api/task", "task", "create or update a task"),
     ("POST", r"/api/task/(?P<key>[^/]+)/brief", "brief", "post a review card (markdown + option buttons)"),
@@ -446,6 +448,10 @@ ROUTES = [
     ("POST", r"/api/decision/(?P<id>\d+)/done", "done", "Claude acknowledges a decision"),
     ("POST", r"/api/agent", "agent", "create or update an agent row"),
     ("POST", r"/api/archive", "archive", "hide a task from the board"),
+    ("POST", r"/api/tickets", "tickets", "main token only: a one-time ticket (60 s) that signs a browser in"),
+    ("POST", r"/api/session", "session", "a ticket or the main token, for a browser session; wrong ones are throttled"),
+    ("POST", r"/api/logout", "logout", "a browser session: ends it"),
+    ("POST", r"/api/sessions/revoke", "revoke", "main token only: ends every browser session"),
     ("GET", r"/brand/(?P<name>[^/]+)", "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in page uses them)"),
     ("POST", r"/login", "login", "token form, sets the cookie"),
     ("GET", r"/signout", "signout", "clears this board's sign-in cookie and goes to the front page; no token needed"),
@@ -514,9 +520,21 @@ def canon_of(url):
     return "%s://%s%s" % (scheme, name, "" if port == default else ":%d" % port), {"%s:%d" % (name, port)} | ({name} if port == default else set())  # a browser leaves the default port out of the Host header
 
 
-def check_board(name, home_url, cookie, canonical):
-    """the board's name, home URL, sign-in cookie name and canonical URL, trimmed and validated; "" means not set. ValueError says what is wrong."""
-    name, home_url, cookie, canonical = ((x or "").strip(" \t\r\n") for x in (name, home_url, cookie, canonical))
+DEFAULT_IDLE, IDLE_MAX, MAX_TICKETS = "720h", 87600 * 3600, 1000  # the session idle time, its upper limit (ten years, in seconds), and how many tickets may be outstanding
+
+
+def parse_idle(s):
+    """a session idle time in seconds: whole hours, minutes and seconds written as in a Go duration ("720h", "90m", "1h30m"), from 1 s to ten years; None for anything else."""
+    s = s or DEFAULT_IDLE
+    if len(s) > 64 or not re.fullmatch(r"(?:[0-9]+[hms])+", s):
+        return None
+    secs = sum(int(n) * {"h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"([0-9]+)([hms])", s))
+    return secs if 1 <= secs <= IDLE_MAX else None
+
+
+def check_board(name, home_url, cookie, canonical, session_idle=""):
+    """the board's name, home URL, sign-in cookie name, canonical URL and session idle time, trimmed and validated; "" means not set. ValueError says what is wrong."""
+    name, home_url, cookie, canonical, session_idle = ((x or "").strip(" \t\r\n") for x in (name, home_url, cookie, canonical, session_idle))
     if name and not re.fullmatch(r"[^\x00-\x1f\x7f-\x9f{}\ud800-\udfff]{1,64}", name):  # braces: the sign-in page is filled again per request
         raise ValueError("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
     if home_url and not is_http_url(home_url):
@@ -525,7 +543,9 @@ def check_board(name, home_url, cookie, canonical):
         raise ValueError("the cookie name (--cookie-name or SHEEPDOG_COOKIE) must be 1 to 64 letters, digits, - . or _")
     if canonical and not canon_of(canonical):
         raise ValueError("the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL")
-    return name, home_url, cookie, canonical
+    if session_idle and parse_idle(session_idle) is None:
+        raise ValueError("the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)")
+    return name, home_url, cookie, canonical, session_idle
 
 
 def cookie_name(port):
@@ -1153,6 +1173,11 @@ def _eq(a, b):
     return hmac.compare_digest(a.encode(), b.encode())
 
 
+def _sha(s):
+    """what the board stores of a session or a ticket: its SHA-256, never the thing itself."""
+    return hashlib.sha256(s.encode()).hexdigest()
+
+
 def _cookie(name, tok):
     return "%s=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000" % (name, urllib.parse.quote(tok, safe=""))
 
@@ -1160,6 +1185,7 @@ def _cookie(name, tok):
 class Handler(BaseHTTPRequestHandler):
     timeout = 10
     server_version = "sheepdog"
+    _session = None  # parse_request resets it for every request
 
     def log_message(self, *a):
         pass
@@ -1169,6 +1195,7 @@ class Handler(BaseHTTPRequestHandler):
         path and query; 421 for any other method, since a client that posts to the wrong host is misconfigured, not following a link)."""
         if not super().parse_request():
             return False
+        self._session = None  # whether the request carries a live browser session: asked once
         c = self.server.canon
         if not c or self.headers.get("Host", "").strip().lower() in c[1]:
             return True
@@ -1188,15 +1215,27 @@ class Handler(BaseHTTPRequestHandler):
                 break
             left -= len(chunk)
 
+    def bearer_value(self):
+        """what follows "Bearer " in the Authorization header (the word in any case), or ""."""
+        h = self.headers.get("Authorization", "")
+        return h[7:].strip() if h[:7].lower() == "bearer " else ""
+
     def bearer(self):
         """the main token in the Authorization header. The cookie does not count: a browser sends it with anything a page makes it load
         (a picture in a card, say), so a GET that changes state must not accept it."""
-        tok, h = self.server.token, self.headers.get("Authorization", "")
-        return tok is None or h[:7].lower() == "bearer " and _eq(h[7:].strip(), tok)
+        tok = self.server.token
+        return tok is None or _eq(self.bearer_value(), tok)
+
+    def session(self):
+        """a live browser session in the Authorization header (a session is only ever sent that way)."""
+        if self._session is None:
+            v = self.bearer_value()
+            self._session = bool(v) and self.server.db.session_use(_sha(v), self.server.idle)
+        return self._session
 
     def authed(self):
-        """the main token, in the header or in the sign-in cookie."""
-        if self.bearer():
+        """the main token or a browser session, in the header, or the main token in the sign-in cookie."""
+        if self.bearer() or self.session():
             return True
         tok = self.server.token
         for part in self.headers.get("Cookie", "").split(";"):
@@ -1207,8 +1246,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def hook_authed(self):
         """the hook-only token (Authorization header only, no cookie); allowed on POST /api/hook and nowhere else."""
-        tok, h = self.server.hook_token, self.headers.get("Authorization", "")
-        return bool(tok) and h[:7].lower() == "bearer " and _eq(h[7:].strip(), tok)
+        tok = self.server.hook_token
+        return bool(tok) and _eq(self.bearer_value(), tok)
 
     def send(self, code, body, ctype="application/json", extra=()):
         if not isinstance(body, bytes):
@@ -1310,17 +1349,27 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(0.5)
         self.send(200, got)  # ponytail: a hang-up between claim and send still loses it; the board shows "Claude is on it", `done` never comes
 
-    def login(self):
+    def throttled(self):
+        """this address has already failed five times in the last minute: a wrong token or ticket is the one thing a stranger may try, so it is counted."""
         fails = self.server.fails  # ponytail: in-memory, per remote address, resets on restart
         ip, now = self.client_address[0], time.time()
         fails[ip] = [t for t in fails.get(ip, []) if now - t < 60]
-        if len(fails[ip]) >= 5:
+        return len(fails[ip]) >= 5
+
+    def failed(self):
+        self.server.fails.setdefault(self.client_address[0], []).append(time.time())
+
+    def too_many(self):
+        self.send(429, {"error": "too many attempts, wait a minute"}, extra=[("Retry-After", "60")])
+
+    def login(self):
+        if self.throttled():
             return self.send(429, b"too many attempts, wait a minute", "text/plain", [("Retry-After", "60")])
         n = min(int(self.headers.get("Content-Length") or 0), 4096)
         tok = urllib.parse.parse_qs(self.rfile.read(n).decode("utf-8", "replace")).get("token", [""])[0]
         if self.server.token is not None and _eq(tok, self.server.token):
             return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(self.server.cookie, self.server.token))])
-        fails[ip].append(now)
+        self.failed()
         self.send(401, self.server.login.replace("{{ERR}}", "<p class=err>Wrong token</p>").encode(), "text/html")
 
     def do_POST(self):
@@ -1328,13 +1377,18 @@ class Handler(BaseHTTPRequestHandler):
         fn, g = self.find("POST", path)
         if fn == self.r_login if fn else False:
             return self.login()
-        if not self.authed() and not (fn == self.r_hook and self.hook_authed()):
+        if fn == self.r_session if fn else False:  # the way in: nothing to show yet
+            pass
+        elif fn in (self.r_tickets, self.r_revoke) if fn else False:  # they make or end credentials: the main token only, never a browser session
+            if not self.bearer():
+                return self.send(401, {"error": "unauthorized"})
+        elif not self.authed() and not (fn == self.r_hook and self.hook_authed()):
             return self.send(401, {"error": "unauthorized"})
         if fn is None:
             return self.send(404, {"error": "not found"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            cap = HOOK_MAX if fn == self.r_hook else BODY_MAX
+            cap = HOOK_MAX if fn == self.r_hook else 4096 if fn == self.r_session else BODY_MAX  # a ticket or a token is a few hundred bytes
             if n > cap:
                 self.drain(n)  # so the client can read the 413 instead of a reset
                 return self.send(413, {"error": "too large"})
@@ -1381,9 +1435,55 @@ class Handler(BaseHTTPRequestHandler):
     def r_login(self, d=None):
         return self.login()
 
+    def r_tickets(self, d):
+        return {"ticket": self.server.mint_ticket(), "expires_in": int(self.server.ticket_ttl)}
+
+    def r_session(self, d):
+        """exactly one of {"ticket": "..."} or {"token": "<main token>"} for a browser session. Anything else is a 400; a wrong one is a 401 and counts against the address (five a minute, then 429)."""
+        if self.throttled():
+            return self.too_many()
+        if len(d) != 1 or not isinstance(next(iter(d.values())), str) or next(iter(d)) not in ("ticket", "token"):
+            return self.send(400, {"error": 'send exactly one of "ticket" or "token", as text'})
+        kind, val = next(iter(d.items()))
+        if kind == "ticket" and not self.server.take_ticket(val):
+            self.failed()
+            return self.send(401, {"error": "the ticket is unknown, used or expired"})
+        if kind == "token" and (self.server.token is None or not _eq(val, self.server.token)):
+            self.failed()
+            return self.send(401, {"error": "wrong token"})
+        session = secrets.token_hex(32)
+        self.server.db.session_new(_sha(session), self.server.idle)
+        return {"session": session, "expires_in": self.server.idle}
+
+    def r_logout(self, d):
+        if self.bearer_value():
+            self.server.db.session_end(_sha(self.bearer_value()))  # a main token hashes to nothing stored
+        return {}
+
+    def r_revoke(self, d):
+        return {"revoked": self.server.db.sessions_revoke()}
+
 
 class Server(ThreadingHTTPServer):
     canon = None  # (origin, Host header values) of --canonical-url, see Handler.parse_request
+    ticket_ttl = 60  # seconds a ticket stays good (a test may shorten it)
+
+    def mint_ticket(self):
+        """a one-time ticket: good for ticket_ttl seconds, kept in memory only (a restart forgets it); at most MAX_TICKETS are outstanding, and the oldest goes."""
+        t, now = secrets.token_hex(32), time.time()
+        with self.ticket_lock:
+            for k in [k for k, exp in self.tickets.items() if exp <= now]:  # the expired ones are the oldest
+                del self.tickets[k]
+            while len(self.tickets) >= MAX_TICKETS:
+                del self.tickets[next(iter(self.tickets))]
+            self.tickets[_sha(t)] = now + self.ticket_ttl
+        return t
+
+    def take_ticket(self, t):
+        """use a ticket up: True when it was made here, is not used yet and has not expired."""
+        with self.ticket_lock:
+            exp = self.tickets.pop(_sha(t), None)
+        return exp is not None and exp > time.time()
 
     def server_close(self):  # closing the server closes its database
         super().server_close()
@@ -1391,8 +1491,10 @@ class Server(ThreadingHTTPServer):
             self.db.close()
 
 
-def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None, name="", home_url="", cookie=None, canonical=""):
+def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None, name="", home_url="", cookie=None, canonical="", session_idle=""):
     srv = Server((host, port), Handler)
+    srv.idle = parse_idle(session_idle)  # seconds a browser session may sit unused
+    srv.tickets, srv.ticket_lock = {}, threading.Lock()
     srv.db = DB(db_path)
     srv.db.allow = list(allow or [])
     srv.db.scrub = Scrubber.from_env(srv.db.allow)
@@ -1413,13 +1515,14 @@ def cmd_serve(a):
     if hook_token and hook_token == token:  # a hook-only token that equals the main token would let a hook-only session decide
         sys.exit("SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
     try:
-        name, home_url, cookie, canonical = check_board(a.name or os.environ.get("SHEEPDOG_NAME"), a.home_url or os.environ.get("SHEEPDOG_HOME_URL"),
-                                                        a.cookie_name or os.environ.get("SHEEPDOG_COOKIE"), a.canonical_url or os.environ.get("SHEEPDOG_CANONICAL_URL"))
+        name, home_url, cookie, canonical, session_idle = check_board(a.name or os.environ.get("SHEEPDOG_NAME"), a.home_url or os.environ.get("SHEEPDOG_HOME_URL"),
+                                                                      a.cookie_name or os.environ.get("SHEEPDOG_COOKIE"), a.canonical_url or os.environ.get("SHEEPDOG_CANONICAL_URL"),
+                                                                      a.session_idle or os.environ.get("SHEEPDOG_SESSION_IDLE"))
     except ValueError as e:
         sys.exit("sheepdog: %s" % e)
     dbp = a.db or env("SHEEPDOG_DB", "BOARD_DB") or data_db()
     allow = parse_allow(os.environ.get("SHEEPDOG_ALLOW"), a.allow)
-    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token, name, home_url, cookie, canonical)
+    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token, name, home_url, cookie, canonical, session_idle)
     srv.db.prune()
     stop = threading.Event()
 
@@ -1588,7 +1691,7 @@ def main():
         cmd_hook()
         sys.exit(0)
     ap = argparse.ArgumentParser(description="sheepdog: tiny task board for AI agent workflows",
-                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL (server: see serve --help), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)" % os.pathsep)
+                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL, SHEEPDOG_SESSION_IDLE (server: see serve --help), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)" % os.pathsep)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the server")
     s.add_argument("--db", help="database file (default: $SHEEPDOG_DB, else ~/.local/share/sheepdog/board.db)")
@@ -1601,6 +1704,7 @@ def main():
     s.add_argument("--home-url", metavar="URL", help='an "All boards" link in the header, an http or https URL (default: $SHEEPDOG_HOME_URL)')
     s.add_argument("--cookie-name", metavar="NAME", help="the sign-in cookie's name (default: $SHEEPDOG_COOKIE, else board_token_<port>: boards on one host must not share it)")
     s.add_argument("--canonical-url", metavar="URL", help="the only URL the board answers at, an http or https URL; a request on another host name is sent there before any sign-in or cookie (default: $SHEEPDOG_CANONICAL_URL; none = any host)")
+    s.add_argument("--session-idle", metavar="DURATION", help="how long a browser session may sit unused before it ends: whole hours, minutes and seconds, such as 720h, 90m or 1h30m (default: $SHEEPDOG_SESSION_IDLE, else 720h)")
     t = sub.add_parser("task", help="create or update a task")
     t.add_argument("key")
     t.add_argument("--title")

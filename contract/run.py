@@ -30,7 +30,8 @@ sys.path.insert(0, HERE)
 from harness import LOCAL_OFF, ROOT, TOKEN, Server, free_port  # noqa: E402
 import fixture  # noqa: E402
 
-TS_KEYS = {"ts", "created_at", "updated_at", "started_at", "ended_at", "last_event_at", "done_at", "brief_at", "delivered_at", "end_at"}
+TS_KEYS = {"ts", "created_at", "updated_at", "started_at", "ended_at", "last_event_at", "done_at", "brief_at", "delivered_at", "end_at", "last_used"}
+HEX64 = re.compile(r"[0-9a-f]{64}")
 REV_KEYS = {"rev", "cursor"}
 JSON_COLS = {"notes", "data", "brief_options"}  # columns that hold JSON text
 KEEP_HEADERS = ("Cache-Control", "X-Content-Type-Options", "Location", "Set-Cookie", "Retry-After")
@@ -38,11 +39,14 @@ SYNTAX = "<json syntax error>"
 
 
 def norm(v):
-    """rules 1 to 3 of contract/README.md: timestamps and revs become placeholders, events' data is compared parsed, nothing else changes."""
+    """rules 1 to 3 and 8 of contract/README.md: timestamps and revs become placeholders, events' data is compared parsed, a ticket or a session (64 hex characters, random) is written
+    "<64 hex>" and a stored session hash "<hash>"; nothing else changes."""
     if isinstance(v, dict):
         return {k: (norm(jsonish(x)) if k == "data" and isinstance(x, str) and isinstance(jsonish(x), dict) else
                     "<ts>" if k in TS_KEYS and isinstance(x, int) and not isinstance(x, bool) else
-                    "<rev>" if k in REV_KEYS and isinstance(x, int) and not isinstance(x, bool) else norm(x)) for k, x in v.items()}
+                    "<rev>" if k in REV_KEYS and isinstance(x, int) and not isinstance(x, bool) else
+                    "<64 hex>" if k in ("ticket", "session") and isinstance(x, str) and HEX64.fullmatch(x) else
+                    "<hash>" if k == "hash" and isinstance(x, str) and HEX64.fullmatch(x) else norm(x)) for k, x in v.items()}
     if isinstance(v, list):
         return [norm(x) for x in v]
     return v
@@ -544,7 +548,7 @@ def page_facts(page):
 def refused(r, cmd, tmp, name, args, env=None):
     """record that `serve` with these flags and environment ends with exit 1, the message, and no database created"""
     db = os.path.join(tmp, "boards-refused-%s.db" % name)
-    e = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", SHEEPDOG_CANONICAL_URL="", TZ="UTC")
+    e = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", SHEEPDOG_CANONICAL_URL="", SHEEPDOG_SESSION_IDLE="", TZ="UTC")
     e.update(env or {})
     p = subprocess.run(shlex.split(cmd) + ["--host", "127.0.0.1", "--port", str(free_port()), "--db", db] + args, cwd=ROOT, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
     r.http_steps.append({"step": r.name("refused-" + name), "args": " ".join(args), "env": sorted((env or {}).items()), "exit": p.returncode, "stdout": p.stdout.strip(), "stderr": p.stderr.strip(),
@@ -761,6 +765,96 @@ def routes_stage(cmd, tmp, cli_cmd):
     return r.http_steps
 
 
+def sessions_stage(cmd, tmp, cli_cmd):
+    """what a browser signs in with instead of a cookie: a one-time ticket (made with the main token) or the main token itself, exchanged at POST /api/session for a session.
+    A session is accepted wherever the main token is, except the routes that claim decisions or make and end credentials; logout ends one, revoke ends all; wrong tickets and tokens
+    are throttled (five a minute); the idle time is a flag or a variable and a bad one ends `serve`. A board with no token needs no session."""
+    db = os.path.join(tmp, "sessions.db")
+    srv = Server(cmd, db)
+    r = Rec(srv, cli_cmd, tmp)
+    started = []
+
+    def start(name, **kw):
+        s = Server(cmd, os.path.join(tmp, "sessions-%s.db" % name), **kw)
+        started.append(s)
+        r.srv = s
+        return s
+    try:
+        _, t = r.post("ticket-with-the-main-token", "/api/tickets")
+        r.post("ticket-with-an-empty-body", "/api/tickets", b"")
+        r.post("ticket-with-no-credential", "/api/tickets", auth=False)
+        r.post("ticket-with-a-wrong-token", "/api/tickets", token="nope")
+        _, a = r.post("session-from-a-ticket", "/api/session", {"ticket": t["ticket"]}, auth=False)
+        r.post("the-ticket-is-used-up", "/api/session", {"ticket": t["ticket"]}, auth=False)  # a wrong attempt (1 of 5)
+        _, b = r.post("session-from-the-main-token", "/api/session", {"token": TOKEN}, auth=False)
+        sa, sb = a["session"], b["session"]
+        # a session works where the main token does
+        r.get("standup-with-a-session", "/api/standup?off=0", token=sa)
+        r.post("task-with-a-session", "/api/task", {"key": "S1", "title": "made with a session"}, token=sa)
+        r.get("events-with-a-session", "/api/task/S1/events", token=sa)
+        r.post("hook-with-a-session", "/api/hook", hook(hook_event_name="Stop", cwd="/work/s1"), token=sa)
+        r.post("archive-with-a-session", "/api/archive", {"key": "S1"}, token=sa)
+        # and not where it would claim a decision or make or end credentials
+        r.get("wait-with-a-session", "/api/decisions/wait?cwd=/work/s1&timeout=0", token=sa)
+        r.post("ticket-with-a-session", "/api/tickets", token=sa)
+        r.post("revoke-with-a-session", "/api/sessions/revoke", token=sa)
+        r.get("state-with-an-unknown-session", "/api/state", token="0" * 64)
+        # the body of /api/session: exactly one of the two, as text
+        for name, body in (("empty", b""), ("empty-object", {}), ("both", {"ticket": "a", "token": "b"}), ("not-text", {"ticket": 5}), ("null", {"token": None}), ("other-key", {"password": "x"}), ("array", ["x"])):
+            r.post("session-body-" + name, "/api/session", body, auth=False)
+        r.post("session-body-bad-json", "/api/session", b'{"token":', auth=False, syntax=True)
+        r.post("session-body-over-4096-bytes", "/api/session", b'{"token":"' + b"x" * 5000 + b'"}', auth=False)
+        r.post("session-from-an-unknown-ticket", "/api/session", {"ticket": "0" * 64}, auth=False)  # a wrong attempt (2 of 5)
+        r.post("session-from-a-wrong-token", "/api/session", {"token": "wrong"}, auth=False)  # (3 of 5)
+        # logout ends that session only
+        r.post("logout-with-a-session", "/api/logout", token=sa)
+        r.get("state-with-the-ended-session", "/api/state", token=sa)
+        r.post("logout-again", "/api/logout", token=sa)
+        r.post("logout-with-no-credential", "/api/logout", auth=False)
+        r.get("state-with-the-other-session", "/api/standup?off=0", token=sb)
+        r.post("logout-with-the-main-token", "/api/logout")  # it has no session to end
+        r.get("state-with-the-other-session-still", "/api/standup?off=0", token=sb)
+        # revoke ends every session and not the main token
+        _, c = r.post("session-for-the-revoke", "/api/session", {"ticket": r.post("ticket-for-the-revoke", "/api/tickets")[1]["ticket"]}, auth=False)
+        r.post("revoke-with-the-main-token", "/api/sessions/revoke", {})
+        r.get("state-with-a-revoked-session", "/api/state", token=c["session"])
+        r.get("state-with-the-main-token-after-revoke", "/api/standup?off=0")
+        r.post("revoke-with-no-session-left", "/api/sessions/revoke")
+        # the throttle: five wrong attempts a minute, then 429 for everything, the right token too
+        r.post("session-from-a-wrong-token-again", "/api/session", {"token": "wrong"}, auth=False)  # (4 of 5)
+        r.post("session-from-a-wrong-token-last", "/api/session", {"ticket": "wrong"}, auth=False)  # (5 of 5)
+        r.post("session-throttled", "/api/session", {"token": "wrong"}, auth=False)
+        r.post("session-right-token-throttled", "/api/session", {"token": TOKEN}, auth=False)
+        r.post("session-ticket-throttled", "/api/session", {"ticket": r.post("ticket-while-throttled", "/api/tickets")[1]["ticket"]}, auth=False)
+        r.post("session-bad-body-throttled", "/api/session", {}, auth=False)
+    finally:
+        srv.stop()
+    out = {"steps": r.http_steps, "db": dump_db(db)}
+    try:
+        # the idle time: the flag beats the environment, the default is 720 h
+        s = start("default")
+        r.post("expires-in-by-default", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("env", env={"SHEEPDOG_SESSION_IDLE": "1h30m"})
+        r.post("expires-in-from-the-environment", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("flag", env={"SHEEPDOG_SESSION_IDLE": "1h30m"}, args=["--session-idle", "45m"])
+        r.post("expires-in-from-the-flag", "/api/session", {"token": TOKEN}, auth=False)
+        # a board with no token needs no session; the tickets and the session routes still answer
+        s = start("noauth", no_auth=True)
+        r.get("no-token-state", "/api/state", auth=False)
+        r.get("no-token-state-with-a-stale-session", "/api/standup?off=0", token="0" * 64)
+        r.post("no-token-ticket", "/api/tickets", auth=False)
+        r.post("no-token-session-from-a-token", "/api/session", {"token": "x"}, auth=False)
+        out["steps"] = r.http_steps
+    finally:
+        for s in started:
+            s.stop()
+    for name, args, env in (("flag-not-a-duration", ["--session-idle", "1d"], None), ("flag-zero", ["--session-idle", "0s"], None), ("flag-fraction", ["--session-idle", "1.5h"], None),
+                            ("flag-too-long", ["--session-idle", "87601h"], None), ("env", [], {"SHEEPDOG_SESSION_IDLE": "ninety minutes"}), ("bad-flag-over-a-good-env", ["--session-idle", "abc"], {"SHEEPDOG_SESSION_IDLE": "1h"})):
+        refused(r, cmd, tmp, "session-idle-" + name, args, env)
+    out["steps"] = r.http_steps
+    return out, r.page_diffs
+
+
 def signin_stage(cmd, tmp, cli_cmd):
     """a board a farm runs (it has a home URL) is opened from the farm map: its sign-in page says so in plain words and links to the map, with no token form and no jargon, and its header has a
     Sign out link next to All boards (when it asks for a token). GET /signout needs no token, clears this board's sign-in cookie and the old name (which still signs in) and goes to the front
@@ -906,10 +1000,11 @@ def run_all(cmd, cli_cmd, tmp):
     prv, d5 = privacy_stage(cmd, tmp, cli_cmd)
     hkt, d6 = hook_token_stage(cmd, tmp, cli_cmd)
     brd, rts, cnl, sgn = boards_stage(cmd, tmp, cli_cmd), routes_stage(cmd, tmp, cli_cmd), canonical_stage(cmd, tmp, cli_cmd), signin_stage(cmd, tmp, cli_cmd)
+    ses, d7 = sessions_stage(cmd, tmp, cli_cmd)
     if (int(time.time()) + LOCAL_OFF) // 86400 != day0:
         sys.exit("the local date changed during the run (standup depends on it); run again")
     return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv, "hook-token.json": hkt,
-            "boards.json": brd, "routes.json": rts, "canonical.json": cnl, "signin.json": sgn}, diffs + d2 + d3 + d4 + d5 + d6
+            "boards.json": brd, "routes.json": rts, "canonical.json": cnl, "signin.json": sgn, "sessions.json": ses}, diffs + d2 + d3 + d4 + d5 + d6 + d7
 
 
 # ---------------------------------------------------------------- compare

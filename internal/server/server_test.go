@@ -1286,7 +1286,7 @@ func TestArchitecturePageCoversRoutesTablesAndEvents(t *testing.T) {
 	}
 	st, b, _ := e.get("/architecture")
 	page := string(b)
-	if st != 200 || len(b) >= 16*1024 || !strings.Contains(page, "<svg") || !strings.Contains(page, "Parents and sub-tasks") || strings.Index(page, "<svg") > strings.Index(page, "<h2>") {
+	if st != 200 || len(b) >= 17*1024 || !strings.Contains(page, "<svg") || !strings.Contains(page, "Parents and sub-tasks") || strings.Index(page, "<svg") > strings.Index(page, "<h2>") {
 		t.Fatalf("page: %d, %d bytes", st, len(b))
 	}
 	if !regexp.MustCompile(`<code>tasks</code></td><td>[^<]*\bparent\b`).MatchString(page) {

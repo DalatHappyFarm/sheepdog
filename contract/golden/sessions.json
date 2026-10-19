@@ -1,0 +1,942 @@
+{
+ "db": {
+  "rows": {
+   "agents": [],
+   "decisions": [],
+   "events": [
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 1,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "S1 created (planned): made with a session",
+     "task_key": "S1",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "/work/s1",
+     "data": {},
+     "id": 2,
+     "kind": "Stop",
+     "project": "s1",
+     "rev": "<rev>",
+     "session_id": "sess-e2e",
+     "summary": "turn finished",
+     "task_key": null,
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 3,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "S1 archived",
+     "task_key": "S1",
+     "ts": "<ts>"
+    }
+   ],
+   "sessions": [],
+   "sqlite_sequence": [
+    {
+     "name": "events",
+     "seq": 3
+    }
+   ],
+   "tasks": [
+    {
+     "archived": 1,
+     "branch": "",
+     "brief": "",
+     "brief_at": null,
+     "brief_cwd": "",
+     "brief_options": [],
+     "created_at": "<ts>",
+     "done_at": null,
+     "key": "S1",
+     "last_event_at": "<ts>",
+     "mr_url": "",
+     "next": "",
+     "notes": [],
+     "parent": null,
+     "project": "",
+     "rev": "<rev>",
+     "status": "planned",
+     "title": "made with a session",
+     "updated_at": "<ts>",
+     "waiting": "",
+     "worktree": ""
+    }
+   ]
+  },
+  "schema": {
+   "index agents_rev": "CREATE INDEX agents_rev ON agents(rev)",
+   "index agents_tu": "CREATE INDEX agents_tu ON agents(tool_use_id)",
+   "index decisions_status": "CREATE INDEX decisions_status ON decisions(status)",
+   "index events_rev": "CREATE INDEX events_rev ON events(rev)",
+   "index events_task": "CREATE INDEX events_task ON events(task_key, id)",
+   "index events_ts": "CREATE INDEX events_ts ON events(ts)",
+   "index tasks_parent": "CREATE INDEX tasks_parent ON tasks(parent)",
+   "index tasks_rev": "CREATE INDEX tasks_rev ON tasks(rev)",
+   "table agents": "CREATE TABLE agents( id TEXT PRIMARY KEY, task_key TEXT, name TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', type TEXT NOT NULL DEFAULT '', session_id TEXT NOT NULL DEFAULT '', tool_use_id TEXT, status TEXT NOT NULL DEFAULT 'running', started_at INTEGER, ended_at INTEGER, last_event_at INTEGER, tool_uses INTEGER NOT NULL DEFAULT 0, tokens INTEGER, rev INTEGER NOT NULL DEFAULT 0)",
+   "table decisions": "CREATE TABLE decisions( id INTEGER PRIMARY KEY AUTOINCREMENT, task_key TEXT NOT NULL, option_id TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', cwd TEXT NOT NULL DEFAULT '', created_at INTEGER, status TEXT NOT NULL DEFAULT 'pending', delivered_at INTEGER, delivered_to TEXT, done_at INTEGER, rev INTEGER NOT NULL DEFAULT 0)",
+   "table events": "CREATE TABLE events( id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, session_id TEXT, cwd TEXT, project TEXT, task_key TEXT, agent_id TEXT, kind TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '{}', rev INTEGER NOT NULL DEFAULT 0)",
+   "table sessions": "CREATE TABLE sessions( hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, last_used INTEGER NOT NULL)",
+   "table sqlite_sequence": "CREATE TABLE sqlite_sequence(name,seq)",
+   "table tasks": "CREATE TABLE tasks( key TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'planned', project TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', worktree TEXT NOT NULL DEFAULT '', mr_url TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '[]', created_at INTEGER, updated_at INTEGER, last_event_at INTEGER, archived INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, next TEXT NOT NULL DEFAULT '', waiting TEXT NOT NULL DEFAULT '', done_at INTEGER, brief TEXT NOT NULL DEFAULT '', brief_options TEXT NOT NULL DEFAULT '[]', brief_at INTEGER, brief_cwd TEXT NOT NULL DEFAULT '', parent TEXT)"
+  }
+ },
+ "steps": [
+  {
+   "body": {
+    "expires_in": 60,
+    "ticket": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/tickets",
+   "status": 200,
+   "step": "001-ticket-with-the-main-token"
+  },
+  {
+   "body": {
+    "expires_in": 60,
+    "ticket": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/tickets",
+   "status": 200,
+   "step": "002-ticket-with-an-empty-body"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/tickets",
+   "status": 401,
+   "step": "003-ticket-with-no-credential"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/tickets",
+   "status": 401,
+   "step": "004-ticket-with-a-wrong-token"
+  },
+  {
+   "body": {
+    "expires_in": 2592000,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "005-session-from-a-ticket"
+  },
+  {
+   "body": {
+    "error": "the ticket is unknown, used or expired"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "006-the-ticket-is-used-up"
+  },
+  {
+   "body": {
+    "expires_in": 2592000,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "007-session-from-the-main-token"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "008-standup-with-a-session"
+  },
+  {
+   "body": {
+    "archived": 0,
+    "branch": "",
+    "brief": "",
+    "brief_at": null,
+    "brief_cwd": "",
+    "brief_options": [],
+    "children": [],
+    "created_at": "<ts>",
+    "decision": null,
+    "done_at": null,
+    "end_at": null,
+    "key": "S1",
+    "last_event_at": "<ts>",
+    "mr_url": "",
+    "needs_you": false,
+    "next": "",
+    "notes": [],
+    "parent": null,
+    "parent_title": null,
+    "progress": null,
+    "project": "",
+    "rev": "<rev>",
+    "status": "planned",
+    "title": "made with a session",
+    "updated_at": "<ts>",
+    "waiting": "",
+    "worktree": ""
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task",
+   "status": 200,
+   "step": "009-task-with-a-session"
+  },
+  {
+   "body": [
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 1,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "S1 created (planned): made with a session",
+     "task_key": "S1",
+     "ts": "<ts>"
+    }
+   ],
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/task/S1/events",
+   "status": 200,
+   "step": "010-events-with-a-session"
+  },
+  {
+   "body": "",
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 200,
+   "step": "011-hook-with-a-session"
+  },
+  {
+   "body": {
+    "archived": 1,
+    "branch": "",
+    "brief": "",
+    "brief_at": null,
+    "brief_cwd": "",
+    "brief_options": [],
+    "children": [],
+    "created_at": "<ts>",
+    "decision": null,
+    "done_at": null,
+    "end_at": null,
+    "key": "S1",
+    "last_event_at": "<ts>",
+    "mr_url": "",
+    "needs_you": false,
+    "next": "",
+    "notes": [],
+    "parent": null,
+    "parent_title": null,
+    "progress": null,
+    "project": "",
+    "rev": "<rev>",
+    "status": "planned",
+    "title": "made with a session",
+    "updated_at": "<ts>",
+    "waiting": "",
+    "worktree": ""
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/archive",
+   "status": 200,
+   "step": "012-archive-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/decisions/wait?cwd=/work/s1&timeout=0",
+   "status": 401,
+   "step": "013-wait-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/tickets",
+   "status": 401,
+   "step": "014-ticket-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/sessions/revoke",
+   "status": 401,
+   "step": "015-revoke-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 401,
+   "step": "016-state-with-an-unknown-session"
+  },
+  {
+   "body": {
+    "error": "send exactly one of \"ticket\" or \"token\", as text"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 400,
+   "step": "017-session-body-empty"
+  },
+  {
+   "body": {
+    "error": "send exactly one of \"ticket\" or \"token\", as text"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 400,
+   "step": "018-session-body-empty-object"
+  },
+  {
+   "body": {
+    "error": "send exactly one of \"ticket\" or \"token\", as text"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 400,
+   "step": "019-session-body-both"
+  },
+  {
+   "body": {
+    "error": "send exactly one of \"ticket\" or \"token\", as text"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 400,
+   "step": "020-session-body-not-text"
+  },
+  {
+   "body": {
+    "error": "send exactly one of \"ticket\" or \"token\", as text"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 400,
+   "step": "021-session-body-null"
+  },
+  {
+   "body": {
+    "error": "send exactly one of \"ticket\" or \"token\", as text"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 400,
+   "step": "022-session-body-other-key"
+  },
+  {
+   "body": {
+    "error": "JSON object expected"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 400,
+   "step": "023-session-body-array"
+  },
+  {
+   "body": {
+    "error": "<json syntax error>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 400,
+   "step": "024-session-body-bad-json"
+  },
+  {
+   "body": {
+    "error": "too large"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 413,
+   "step": "025-session-body-over-4096-bytes"
+  },
+  {
+   "body": {
+    "error": "the ticket is unknown, used or expired"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "026-session-from-an-unknown-ticket"
+  },
+  {
+   "body": {
+    "error": "wrong token"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "027-session-from-a-wrong-token"
+  },
+  {
+   "body": {},
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/logout",
+   "status": 200,
+   "step": "028-logout-with-a-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 401,
+   "step": "029-state-with-the-ended-session"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/logout",
+   "status": 401,
+   "step": "030-logout-again"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/logout",
+   "status": 401,
+   "step": "031-logout-with-no-credential"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "032-state-with-the-other-session"
+  },
+  {
+   "body": {},
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/logout",
+   "status": 200,
+   "step": "033-logout-with-the-main-token"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "034-state-with-the-other-session-still"
+  },
+  {
+   "body": {
+    "expires_in": 60,
+    "ticket": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/tickets",
+   "status": 200,
+   "step": "035-ticket-for-the-revoke"
+  },
+  {
+   "body": {
+    "expires_in": 2592000,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "036-session-for-the-revoke"
+  },
+  {
+   "body": {
+    "revoked": 2
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/sessions/revoke",
+   "status": 200,
+   "step": "037-revoke-with-the-main-token"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 401,
+   "step": "038-state-with-a-revoked-session"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "039-state-with-the-main-token-after-revoke"
+  },
+  {
+   "body": {
+    "revoked": 0
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/sessions/revoke",
+   "status": 200,
+   "step": "040-revoke-with-no-session-left"
+  },
+  {
+   "body": {
+    "error": "wrong token"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "041-session-from-a-wrong-token-again"
+  },
+  {
+   "body": {
+    "error": "the ticket is unknown, used or expired"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "042-session-from-a-wrong-token-last"
+  },
+  {
+   "body": {
+    "error": "too many attempts, wait a minute"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Retry-After": "60",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 429,
+   "step": "043-session-throttled"
+  },
+  {
+   "body": {
+    "error": "too many attempts, wait a minute"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Retry-After": "60",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 429,
+   "step": "044-session-right-token-throttled"
+  },
+  {
+   "body": {
+    "expires_in": 60,
+    "ticket": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/tickets",
+   "status": 200,
+   "step": "045-ticket-while-throttled"
+  },
+  {
+   "body": {
+    "error": "too many attempts, wait a minute"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Retry-After": "60",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 429,
+   "step": "046-session-ticket-throttled"
+  },
+  {
+   "body": {
+    "error": "too many attempts, wait a minute"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Retry-After": "60",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 429,
+   "step": "047-session-bad-body-throttled"
+  },
+  {
+   "body": {
+    "expires_in": 2592000,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "048-expires-in-by-default"
+  },
+  {
+   "body": {
+    "expires_in": 5400,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "049-expires-in-from-the-environment"
+  },
+  {
+   "body": {
+    "expires_in": 2700,
+    "session": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 200,
+   "step": "050-expires-in-from-the-flag"
+  },
+  {
+   "body": {
+    "agents": [],
+    "cursor": "<rev>",
+    "events": [],
+    "failed": {},
+    "tasks": []
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 200,
+   "step": "051-no-token-state"
+  },
+  {
+   "body": {
+    "text": "Yesterday: None\nToday: None\nBlockers: None"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 200,
+   "step": "052-no-token-state-with-a-stale-session"
+  },
+  {
+   "body": {
+    "expires_in": 60,
+    "ticket": "<64 hex>"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/tickets",
+   "status": 200,
+   "step": "053-no-token-ticket"
+  },
+  {
+   "body": {
+    "error": "wrong token"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "054-no-token-session-from-a-token"
+  },
+  {
+   "args": "--session-idle 1d",
+   "database_created": false,
+   "env": [],
+   "exit": 1,
+   "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "055-refused-session-idle-flag-not-a-duration"
+  },
+  {
+   "args": "--session-idle 0s",
+   "database_created": false,
+   "env": [],
+   "exit": 1,
+   "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "056-refused-session-idle-flag-zero"
+  },
+  {
+   "args": "--session-idle 1.5h",
+   "database_created": false,
+   "env": [],
+   "exit": 1,
+   "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "057-refused-session-idle-flag-fraction"
+  },
+  {
+   "args": "--session-idle 87601h",
+   "database_created": false,
+   "env": [],
+   "exit": 1,
+   "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "058-refused-session-idle-flag-too-long"
+  },
+  {
+   "args": "",
+   "database_created": false,
+   "env": [
+    [
+     "SHEEPDOG_SESSION_IDLE",
+     "ninety minutes"
+    ]
+   ],
+   "exit": 1,
+   "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "059-refused-session-idle-env"
+  },
+  {
+   "args": "--session-idle abc",
+   "database_created": false,
+   "env": [
+    [
+     "SHEEPDOG_SESSION_IDLE",
+     "1h"
+    ]
+   ],
+   "exit": 1,
+   "stderr": "sheepdog: the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)",
+   "stdout": "",
+   "step": "060-refused-session-idle-bad-flag-over-a-good-env"
+  }
+ ]
+}

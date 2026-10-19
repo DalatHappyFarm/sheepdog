@@ -43,7 +43,7 @@ var routes = []route{
 	{"GET", `/api/state`, "state", "tasks, agents and events changed since ?since=rev; the page polls it every 3 s", nil},
 	{"GET", `/api/standup`, "standup", "plain-text standup (Copy standup)", nil},
 	{"GET", `/api/task/(?P<key>[^/]+)/events`, "events", "one task's timeline events", nil},
-	{"GET", `/api/decisions/wait`, "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once; the token must be sent as a header, the cookie is refused", nil},
+	{"GET", `/api/decisions/wait`, "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once; the main token only, as a header", nil},
 	{"POST", `/api/hook`, "hook", "the raw Claude Code hook payload; empty reply, or the hook JSON when decisions wait", nil},
 	{"POST", `/api/task`, "task", "create or update a task", nil},
 	{"POST", `/api/task/(?P<key>[^/]+)/brief`, "brief", "post a review card (markdown + option buttons)", nil},
@@ -51,6 +51,10 @@ var routes = []route{
 	{"POST", `/api/decision/(?P<id>\d+)/done`, "done", "Claude acknowledges a decision", nil},
 	{"POST", `/api/agent`, "agent", "create or update an agent row", nil},
 	{"POST", `/api/archive`, "archive", "hide a task from the board", nil},
+	{"POST", `/api/tickets`, "tickets", "main token only: a one-time ticket (60 s) that signs a browser in", nil},
+	{"POST", `/api/session`, "session", "a ticket or the main token, for a browser session; wrong ones are throttled", nil},
+	{"POST", `/api/logout`, "logout", "a browser session: ends it", nil},
+	{"POST", `/api/sessions/revoke`, "revoke", "main token only: ends every browser session", nil},
 	{"GET", `/brand/(?P<name>[^/]+)`, "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in page uses them)", nil},
 	{"POST", `/login`, "login", "token form, sets the cookie", nil},
 	{"GET", `/signout`, "signout", "clears this board's sign-in cookie and goes to the front page; no token needed", nil},
@@ -79,6 +83,8 @@ type Board struct {
 	HomeURL   string // an "All boards" link in the header (http or https); empty: no link
 	Cookie    string // the sign-in cookie's name; empty: board_token, the name from before boards had their own
 	Canonical string // the only URL the board answers at (http or https; its scheme, host and port); a request on any other host is sent there. Empty: any host
+	// SessionIdle is how long a browser session may sit unused before it ends: whole hours, minutes and seconds written as a Go duration ("720h", "90m", "1h30m"). Empty: 720h
+	SessionIdle string
 }
 
 var cookieRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
@@ -86,7 +92,7 @@ var cookieRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 // CheckBoard trims and validates a Board; the error says what is wrong.
 func CheckBoard(b Board) (Board, error) {
 	trim := func(s string) string { return strings.Trim(s, " \t\r\n") }
-	b.Name, b.HomeURL, b.Cookie, b.Canonical = trim(b.Name), trim(b.HomeURL), trim(b.Cookie), trim(b.Canonical)
+	b.Name, b.HomeURL, b.Cookie, b.Canonical, b.SessionIdle = trim(b.Name), trim(b.HomeURL), trim(b.Cookie), trim(b.Canonical), trim(b.SessionIdle)
 	// braces: the sign-in page is filled again per request
 	if n := b.Name; n != "" && (utf8.RuneCountInString(n) > 64 || !utf8.ValidString(n) || strings.ContainsAny(n, "{}") || strings.IndexFunc(n, unicode.IsControl) >= 0) {
 		return b, errors.New("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
@@ -100,7 +106,39 @@ func CheckBoard(b Board) (Board, error) {
 	if b.Canonical != "" && canonOf(b.Canonical) == nil {
 		return b, errors.New("the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL")
 	}
+	if _, ok := IdleOf(b.SessionIdle); b.SessionIdle != "" && !ok {
+		return b, errors.New("the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE) must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)")
+	}
 	return b, nil
+}
+
+const (
+	defaultIdle = "720h"
+	idleMax     = 87600 * 3600 // ten years, in seconds
+	maxTickets  = 1000
+)
+
+var (
+	idleRe   = regexp.MustCompile(`^(?:[0-9]+[hms])+$`)
+	idleUnit = regexp.MustCompile(`([0-9]+)([hms])`)
+)
+
+// IdleOf reads a session idle time (see Board.SessionIdle) as seconds; ok is false for anything that is not whole hours, minutes and seconds between 1 s and ten years.
+func IdleOf(s string) (secs int64, ok bool) {
+	if s == "" {
+		s = defaultIdle
+	}
+	if len(s) > 64 || !idleRe.MatchString(s) {
+		return 0, false
+	}
+	for _, m := range idleUnit.FindAllStringSubmatch(s, -1) {
+		n, err := strconv.ParseInt(m[1], 10, 64)
+		if err != nil || n > idleMax {
+			return 0, false
+		}
+		secs += n * map[string]int64{"h": 3600, "m": 60, "s": 1}[m[2]]
+	}
+	return secs, secs >= 1 && secs <= idleMax
 }
 
 // canon is where --canonical-url puts a board: the origin a request on another host is sent to, and the Host header values that mean the canonical host.
@@ -153,19 +191,33 @@ type Server struct {
 	Token     *string // nil: no auth
 	HookToken *string // nil: off; a second token that is accepted on POST /api/hook only (for sessions that may report but not decide)
 
+	// TicketTTL is how long a ticket stays good (60 s; a test may make it shorter).
+	TicketTTL time.Duration
+
 	cookie string // the sign-in cookie's name
 	canon  *canon // nil: the board answers on any host
+	idle   int64  // seconds a browser session may sit unused
 	board  []byte // the filled pages, built once
 	login  string // still holds {{ERR}}
 	arch   string // template, newlines dropped
 
 	failMu sync.Mutex
 	fails  map[string][]time.Time // wrong-token attempts per remote address; in memory, resets on restart
+
+	tickMu  sync.Mutex
+	tickets []ticket // the one-time tickets, oldest first; in memory, a restart forgets them
+}
+
+// ticket is a one-time sign-in for a browser: only its SHA-256 is kept.
+type ticket struct {
+	hash string
+	exp  time.Time
 }
 
 // New builds the handler: it fills the page files once. b is as CheckBoard returned it.
 func New(db *store.DB, token *string, b Board) *Server {
-	s := &Server{DB: db, Token: token, cookie: b.Cookie, canon: canonOf(b.Canonical), fails: map[string][]time.Time{}}
+	s := &Server{DB: db, Token: token, TicketTTL: 60 * time.Second, cookie: b.Cookie, canon: canonOf(b.Canonical), fails: map[string][]time.Time{}}
+	s.idle, _ = IdleOf(b.SessionIdle)
 	if s.cookie == "" {
 		s.cookie = "board_token"
 	}
@@ -246,10 +298,11 @@ var pyEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`,
 // ---------------------------------------------------------------- request context
 
 type req struct {
-	s  *Server
-	w  http.ResponseWriter
-	r  *http.Request
-	qs map[string][]string
+	s    *Server
+	w    http.ResponseWriter
+	r    *http.Request
+	qs   map[string][]string
+	sess int8 // does the request carry a live browser session: 0 not asked yet, 1 no, 2 yes
 }
 
 func (q *req) send(code int, body any, ctype string, extra ...[2]string) {
@@ -283,19 +336,35 @@ func (q *req) send(code int, body any, ctype string, extra ...[2]string) {
 
 func (q *req) json(code int, body any) { q.send(code, body, "application/json") }
 
+// bearerValue is what follows "Bearer " in the Authorization header (the word in any case), or "".
+func (q *req) bearerValue() string {
+	h := q.r.Header.Get("Authorization")
+	if len(h) >= 7 && strings.EqualFold(h[:7], "bearer ") {
+		return strings.TrimSpace(h[7:])
+	}
+	return ""
+}
+
 // bearer says whether the request carries the main token in the Authorization header. The cookie does not count: a browser sends it with
 // anything a page makes it load (a picture in a card, say), so a GET that changes state must not accept it.
 func (q *req) bearer() bool {
-	if q.s.Token == nil {
-		return true
-	}
-	h := q.r.Header.Get("Authorization")
-	return len(h) >= 7 && strings.EqualFold(h[:7], "bearer ") && eq(strings.TrimSpace(h[7:]), *q.s.Token)
+	return q.s.Token == nil || eq(q.bearerValue(), *q.s.Token)
 }
 
-// authed says whether the request carries the main token, in the header or in the sign-in cookie.
+// session says whether the request carries a live browser session in the Authorization header (a session is only ever sent that way).
+func (q *req) session() bool {
+	if q.sess == 0 {
+		q.sess = 1
+		if v := q.bearerValue(); v != "" && q.s.DB.SessionUse(hashHex(v), q.s.idle) {
+			q.sess = 2
+		}
+	}
+	return q.sess == 2
+}
+
+// authed says whether the request carries the main token or a browser session, in the header, or the main token in the sign-in cookie.
 func (q *req) authed() bool {
-	if q.bearer() {
+	if q.bearer() || q.session() {
 		return true
 	}
 	for _, part := range strings.Split(q.r.Header.Get("Cookie"), ";") {
@@ -310,8 +379,7 @@ func (q *req) authed() bool {
 // hookAuthed says whether the request carries the hook-only token (Authorization header only, no cookie); the caller allows it on POST /api/hook and nowhere else.
 func (q *req) hookAuthed() bool {
 	t := q.s.HookToken
-	h := q.r.Header.Get("Authorization")
-	return t != nil && *t != "" && len(h) >= 7 && strings.EqualFold(h[:7], "bearer ") && eq(strings.TrimSpace(h[7:]), *t)
+	return t != nil && *t != "" && eq(q.bearerValue(), *t)
 }
 
 func find(method, path string) (*route, map[string]string) {
@@ -553,14 +621,20 @@ func (q *req) wait() {
 
 // ---------------------------------------------------------------- POST
 
-func (q *req) login() {
-	s := q.s
+// remote is the address a request came from, for the throttle.
+func (q *req) remote() string {
 	host, _, err := net.SplitHostPort(q.r.RemoteAddr)
 	if err != nil {
-		host = q.r.RemoteAddr
+		return q.r.RemoteAddr
 	}
+	return host
+}
+
+// throttled says whether this address has already failed five times in the last minute: a wrong token or ticket is the one thing a stranger may try, so it is counted.
+func (s *Server) throttled(host string) bool {
 	now := time.Now()
 	s.failMu.Lock()
+	defer s.failMu.Unlock()
 	kept := s.fails[host][:0:0]
 	for _, t := range s.fails[host] {
 		if now.Sub(t) < 60*time.Second {
@@ -568,9 +642,32 @@ func (q *req) login() {
 		}
 	}
 	s.fails[host] = kept
-	throttled := len(kept) >= 5
-	s.failMu.Unlock()
-	if throttled {
+	return len(kept) >= 5
+}
+
+// failed counts a wrong token or ticket against the address.
+func (s *Server) failed(host string) {
+	now := time.Now()
+	s.failMu.Lock()
+	defer s.failMu.Unlock()
+	s.fails[host] = append(s.fails[host], now)
+	if len(s.fails) > 1024 {
+		for k, v := range s.fails {
+			if len(v) == 0 || now.Sub(v[len(v)-1]) > 60*time.Second {
+				delete(s.fails, k)
+			}
+		}
+	}
+}
+
+func (q *req) tooMany() {
+	q.send(429, map[string]string{"error": "too many attempts, wait a minute"}, "application/json", [2]string{"Retry-After", "60"})
+}
+
+func (q *req) login() {
+	s := q.s
+	host := q.remote()
+	if s.throttled(host) {
 		q.send(429, "too many attempts, wait a minute", "text/plain", [2]string{"Retry-After", "60"})
 		return
 	}
@@ -585,16 +682,7 @@ func (q *req) login() {
 		q.send(303, []byte{}, "text/plain", [2]string{"Location", "/"}, [2]string{"Set-Cookie", s.setCookie(*s.Token)})
 		return
 	}
-	s.failMu.Lock()
-	s.fails[host] = append(s.fails[host], now)
-	if len(s.fails) > 1024 {
-		for k, v := range s.fails {
-			if len(v) == 0 || now.Sub(v[len(v)-1]) > 60*time.Second {
-				delete(s.fails, k)
-			}
-		}
-	}
-	s.failMu.Unlock()
+	s.failed(host)
 	q.send(401, strings.Replace(s.login, "{{ERR}}", "<p class=err>Wrong token</p>", 1), "text/html")
 }
 
@@ -605,7 +693,18 @@ func (q *req) post() {
 		q.login()
 		return
 	}
-	if !q.authed() && !(rt != nil && rt.name == "hook" && q.hookAuthed()) {
+	name := ""
+	if rt != nil {
+		name = rt.name
+	}
+	switch {
+	case name == "session": // the way in: nothing to show yet
+	case name == "tickets" || name == "revoke": // they make or end credentials: the main token only, never a browser session
+		if !q.bearer() {
+			q.json(401, map[string]string{"error": "unauthorized"})
+			return
+		}
+	case !q.authed() && !(name == "hook" && q.hookAuthed()):
 		q.json(401, map[string]string{"error": "unauthorized"})
 		return
 	}
@@ -618,8 +717,11 @@ func (q *req) post() {
 		n = 0
 	}
 	limit := int64(bodyMax)
-	if rt.name == "hook" {
+	switch name {
+	case "hook":
 		limit = hookMax
+	case "session": // anyone may post it: a ticket or a token is a few hundred bytes
+		limit = 4096
 	}
 	if n > limit {
 		io.CopyN(io.Discard, q.r.Body, min(n, 2*hookMax)) // drain what the client is sending so it can read the 413 instead of a reset
@@ -687,6 +789,18 @@ func (q *req) handle(name string, d map[string]any, g map[string]string) {
 		out, err = db.Decide(g["key"], d)
 	case "brief":
 		out, err = db.SetBrief(g["key"], d)
+	case "tickets":
+		out = map[string]any{"ticket": q.s.mintTicket(), "expires_in": int64(q.s.TicketTTL / time.Second)}
+	case "session":
+		q.sessionRoute(d)
+		return
+	case "logout":
+		if v := q.bearerValue(); v != "" {
+			db.SessionEnd(hashHex(v)) // a main token hashes to nothing stored
+		}
+		out = map[string]any{}
+	case "revoke":
+		out = map[string]any{"revoked": db.SessionsRevoke()}
 	case "done":
 		id, perr := strconv.ParseInt(g["id"], 10, 64)
 		if perr != nil {

@@ -708,7 +708,7 @@ class BoardTest(unittest.TestCase):
         st, body, _ = self.get("/architecture")
         page = body.decode()
         self.assertEqual(st, 200)
-        self.assertLess(len(body), 16 * 1024)  # its own budget (the drawn diagram and the generated tables are most of it)
+        self.assertLess(len(body), 17 * 1024)  # its own budget (the drawn diagram and the generated tables are most of it; 16 KB before the session routes)
         self.assertIn("<svg", page)
         self.assertRegex(page, r"<code>tasks</code></td><td>[^<]*\bparent\b")  # the generated table lists tasks.parent
         self.assertIn("Parents and sub-tasks", page)  # and the hand-written rule is there
@@ -1192,16 +1192,17 @@ class BoardsTest(unittest.TestCase):
         long, url = "a" * 64, "http://example.com/"
         cases["name"]["ok"].append([long, long]), cases["name"]["bad"].append(long + "a")  # 64 characters, not 65
         cases["cookie"]["ok"].append([long, long]), cases["cookie"]["bad"].append(long + "a")
+        cases["session_idle"]["ok"].append(["1h" * 32] * 2), cases["session_idle"]["bad"].append("1h" * 33)  # 64 characters, not 66
         cases["home_url"]["ok"].append([url + "x" * (2048 - len(url))] * 2), cases["home_url"]["bad"].append(url + "x" * (2049 - len(url)))  # 2048 characters, not 2049
         pick = {"name": lambda v: sheepdog.check_board(v, "", "", "")[0], "home_url": lambda v: sheepdog.check_board("", v, "", "")[1], "cookie": lambda v: sheepdog.check_board("", "", v, "")[2],
-                "canonical": lambda v: sheepdog.check_board("", "", "", v)[3]}
+                "canonical": lambda v: sheepdog.check_board("", "", "", v)[3], "session_idle": lambda v: sheepdog.check_board("", "", "", "", v)[4]}
         for field, c in cases.items():
             for raw, want in c["ok"]:
                 self.assertEqual(pick[field](raw), want, (field, raw))
             for raw in c["bad"]:
                 with self.assertRaises(ValueError, msg=(field, raw)):
                     pick[field](raw)
-        self.assertEqual(sheepdog.check_board(None, None, None, None), ("", "", "", ""))  # nothing set
+        self.assertEqual(sheepdog.check_board(None, None, None, None), ("", "", "", "", ""))  # nothing set
 
     def test_name_and_home_link_are_in_the_pages_escaped(self):
         name, home = '<b>"x" & \'y\'</b>', 'http://127.0.0.1:8792/?a=1&b="2"'
@@ -1754,6 +1755,152 @@ class SessionsStoreTest(unittest.TestCase):
             db.session_new("h4", day)
             self.assertEqual(db.sessions_revoke(), 2)  # h2 and h4
             self.assertEqual((db.sessions_revoke(), db.session_use("h2", day)), (0, False))
+
+
+class SessionsTest(unittest.TestCase):
+    """tickets, browser sessions, logout and revoke: the credentials a browser uses instead of a cookie (the Go server has the same tests)"""
+
+    HEX64 = r"^[0-9a-f]{64}$"
+
+    def start(self, token="tok-1", **board):
+        tmp = tempfile.TemporaryDirectory()
+        srv = sheepdog.make_server(os.path.join(tmp.name, "b.db"), "127.0.0.1", 0, token, **board)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        for undo in (tmp.cleanup, srv.server_close, srv.shutdown):  # last in, first out: stop, close the database, remove its folder
+            self.addCleanup(undo)
+        return srv
+
+    def call(self, srv, method, path, bearer="", body="", headers=None):
+        c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1])
+        h = dict(headers or {})
+        if bearer:
+            h["Authorization"] = "Bearer " + bearer
+        c.request(method, path, body.encode() if isinstance(body, str) else body, h)
+        r = c.getresponse()
+        data = r.read()
+        try:
+            out = json.loads(data)
+        except ValueError:
+            out = None
+        return r.status, out if isinstance(out, dict) else None, r
+
+    def ticket(self, srv):
+        st, out, _ = self.call(srv, "POST", "/api/tickets", srv.token, "")
+        self.assertEqual(st, 200, out)
+        return out["ticket"]
+
+    def session(self, srv):
+        st, out, _ = self.call(srv, "POST", "/api/session", "", json.dumps({"ticket": self.ticket(srv)}))
+        self.assertEqual(st, 200, out)
+        return out["session"]
+
+    def test_tickets_come_from_the_main_token_and_are_used_once(self):
+        srv = self.start()
+        for body in ("", "{}"):  # an empty body or {}
+            st, out, _ = self.call(srv, "POST", "/api/tickets", "tok-1", body)
+            self.assertEqual(st, 200)
+            self.assertRegex(out["ticket"], self.HEX64)
+            self.assertEqual(out["expires_in"], 60)
+        sess = self.session(srv)
+        for who, bearer in (("no credential", ""), ("a wrong token", "nope"), ("a browser session", sess)):
+            self.assertEqual(self.call(srv, "POST", "/api/tickets", bearer)[0], 401, who)  # the main token only
+        body = json.dumps({"ticket": self.ticket(srv)})
+        st, out, _ = self.call(srv, "POST", "/api/session", "", body)
+        self.assertEqual(st, 200)
+        self.assertRegex(out["session"], self.HEX64)
+        st, out, _ = self.call(srv, "POST", "/api/session", "", body)
+        self.assertEqual((st, "error" in out), (401, True))  # a ticket is good once
+        other = self.start("tok-2")
+        self.assertEqual(self.call(srv, "POST", "/api/session", "", json.dumps({"ticket": self.ticket(other)}))[0], 401)  # another board's ticket is unknown
+        srv.ticket_ttl = 0.1
+        old = self.ticket(srv)
+        time.sleep(0.25)
+        self.assertEqual(self.call(srv, "POST", "/api/session", "", json.dumps({"ticket": old}))[0], 401)  # an expired ticket
+        srv.ticket_ttl = 60
+        first = self.ticket(srv)
+        for _ in range(1000):  # one more than the board keeps: the first goes, the next 999 stay
+            self.ticket(srv)
+        self.assertEqual(self.call(srv, "POST", "/api/session", "", json.dumps({"ticket": first}))[0], 401)
+
+    def test_session_route_takes_a_ticket_or_the_token_and_nothing_else(self):
+        srv = self.start()
+        for body in ('{"token":"tok-1"}', json.dumps({"ticket": self.ticket(srv)})):
+            st, out, _ = self.call(srv, "POST", "/api/session", "", body)
+            self.assertEqual((st, out["expires_in"]), (200, 720 * 3600))
+            self.assertRegex(out["session"], self.HEX64)
+        for body in ("", "{}", '{"ticket":"a","token":"b"}', '{"ticket":5}', '{"password":"x"}', '["x"]', '"x"', '{"token":', '{"token":null}'):  # not one of the two shapes: 400, never counted
+            st, out, _ = self.call(srv, "POST", "/api/session", "", body)
+            self.assertEqual((st, bool(out and out.get("error"))), (400, True), body)
+        self.assertEqual(self.call(srv, "POST", "/api/session", "", '{"token":"' + "x" * 5000 + '"}')[0], 413)
+        for i in range(5):  # wrong ones: 401, five a minute
+            body = '{"token":"wrong"}' if i % 2 == 0 else '{"ticket":"%s"}' % ("0" * 64)
+            st, out, _ = self.call(srv, "POST", "/api/session", "", body)
+            self.assertEqual((st, bool(out.get("error"))), (401, True))
+        for body in ('{"token":"wrong"}', '{"token":"tok-1"}', json.dumps({"ticket": self.ticket(srv)})):  # then 429 with Retry-After, the right token too
+            st, _, r = self.call(srv, "POST", "/api/session", "", body)
+            self.assertEqual((st, r.getheader("Retry-After")), (429, "60"))
+        srv = self.start("tok-main", hook_token="tok-hook-only")  # the main token is the only token: the hook-only one is not a way in
+        self.assertEqual(self.call(srv, "POST", "/api/session", "", '{"token":"tok-hook-only"}')[0], 401)
+
+    def test_a_session_does_what_the_main_token_does_except_three_routes(self):
+        srv = self.start()
+        sess = self.session(srv)
+        for method, path, body in (("GET", "/api/state", ""), ("GET", "/api/standup?off=0", ""), ("GET", "/api/task/T1/events", ""), ("POST", "/api/task", '{"key":"T1","title":"x"}'),
+                                   ("POST", "/api/task/T1/brief", '{"brief":"ok?","cwd":"/work/t1","options":[{"id":"go","label":"Go"}]}'),
+                                   ("POST", "/api/task/T1/decision", '{"action":"option","option":"go"}'), ("POST", "/api/agent", '{"id":"a1"}'),
+                                   ("POST", "/api/hook", '{"hook_event_name":"Stop"}'), ("POST", "/api/archive", '{"key":"T1"}')):
+            for who, bearer in (("the main token", "tok-1"), ("a session", sess)):
+                self.assertEqual(self.call(srv, method, path, bearer, body)[0], 200, (who, method, path))
+        for method, path in (("GET", "/api/decisions/wait?cwd=/work&timeout=0"), ("POST", "/api/tickets"), ("POST", "/api/sessions/revoke")):  # they make or claim credentials: the main token only
+            self.assertEqual(self.call(srv, method, path, sess)[0], 401, (method, path))
+            self.assertEqual(self.call(srv, method, path, "tok-1")[0], 200, (method, path))
+        sess = self.session(srv)  # the revoke above ended every session
+        for bearer in ("", "nope", "0" * 64):
+            self.assertEqual(self.call(srv, "GET", "/api/state", bearer)[0], 401, bearer)
+        c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1])
+        c.request("GET", "/api/state", headers={"Authorization": "bearer " + sess})  # the word Bearer in any case
+        self.assertEqual(c.getresponse().status, 200)
+
+    def test_logout_ends_one_session_and_revoke_ends_them_all(self):
+        srv = self.start()
+        a, c = self.session(srv), self.session(srv)
+        state = lambda sess: self.call(srv, "GET", "/api/state", sess)[0]
+        st, out, _ = self.call(srv, "POST", "/api/logout", a)
+        self.assertEqual((st, out), (200, {}))
+        self.assertEqual((state(a), state(c)), (401, 200))  # that session only
+        self.assertEqual(self.call(srv, "POST", "/api/logout", a)[0], 401)  # no longer a credential
+        self.assertEqual(self.call(srv, "POST", "/api/logout")[0], 401)
+        self.assertEqual((self.call(srv, "POST", "/api/logout", "tok-1")[0], state(c)), (200, 200))  # the main token has no session to end
+        st, out, _ = self.call(srv, "POST", "/api/sessions/revoke", "tok-1", "{}")
+        self.assertEqual((st, out), (200, {"revoked": 1}))
+        self.assertEqual((state(c), state("tok-1")), (401, 200))  # every session, and not the main token
+        self.assertEqual(self.call(srv, "POST", "/api/sessions/revoke", "tok-1")[1], {"revoked": 0})
+        self.assertEqual(srv.db.q("SELECT * FROM sessions"), [])
+
+    def test_sessions_are_stored_as_hashes_and_end_when_idle(self):
+        import hashlib
+        srv = self.start()
+        sess = self.session(srv)
+        self.assertEqual([r["hash"] for r in srv.db.q("SELECT hash FROM sessions")], [hashlib.sha256(sess.encode()).hexdigest()])  # the hash, never the session
+        idle = 720 * 3600  # the default
+        srv.db.c.execute("UPDATE sessions SET last_used=?", (int(time.time()) - idle + 30,))
+        self.assertEqual(self.call(srv, "GET", "/api/state", sess)[0], 200)  # just under the idle time
+        srv.db.c.execute("UPDATE sessions SET last_used=?", (int(time.time()) - idle - 30,))
+        self.assertEqual(self.call(srv, "GET", "/api/state", sess)[0], 401)  # just over: refused, and deleted when met
+        self.assertEqual(srv.db.q("SELECT * FROM sessions"), [])
+        short = self.start(session_idle="90m")  # the idle time is a setting
+        self.assertEqual(self.call(short, "POST", "/api/session", "", '{"token":"tok-1"}')[1]["expires_in"], 5400)
+        s2 = self.session(short)
+        short.db.c.execute("UPDATE sessions SET last_used=?", (int(time.time()) - 3000,))
+        self.call(short, "GET", "/api/state", s2)
+        self.assertGreaterEqual(short.db.q1("SELECT last_used FROM sessions WHERE hash=?", (hashlib.sha256(s2.encode()).hexdigest(),))["last_used"], int(time.time()) - 5)  # a use refreshes it
+
+    def test_a_board_with_no_auth_needs_no_session_but_answers_the_session_routes(self):
+        srv = self.start(token=None)
+        self.assertEqual(self.call(srv, "GET", "/api/state")[0], 200)
+        self.assertEqual(self.call(srv, "GET", "/api/state", "any-bearer")[0], 200)  # a stale session on a board that asks for nothing
+        st, out, _ = self.call(srv, "POST", "/api/session", "", '{"token":"x"}')
+        self.assertEqual((st, bool(out.get("error"))), (401, True))  # there is no token to match
 
 
 CHROME = next(filter(os.path.exists, ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]), None) \
