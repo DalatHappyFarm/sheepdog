@@ -1675,6 +1675,58 @@ class LoopbackTest(unittest.TestCase):
         self.assertEqual((p.returncode, p.stdout, p.stderr), (1, "", "sheepdog: %s\n" % want))
 
 
+class BenchTest(unittest.TestCase):
+    """contract/bench.py serves its database on loopback for the whole run: never a copy of the farmer's real board unless asked, and never under a token that is published in the repo.
+    The load itself is stubbed: this test starts no server and sends no request."""
+
+    def bench_module(self):
+        sys.path.insert(0, os.path.join(HERE, "contract"))
+        self.addCleanup(sys.path.remove, os.path.join(HERE, "contract"))
+        import bench
+        return bench
+
+    def main(self, bench, *argv):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        live = os.path.join(home.name, ".local", "share", "sheepdog", "board.db")  # the default place of the real board: it exists, and must not be touched
+        os.makedirs(os.path.dirname(live))
+        open(live, "w").close()
+        started, copies = [], []
+
+        class FakeServer:  # nothing may start
+            def __init__(self, *a, **kw):
+                raise AssertionError("a server was started")
+        import io
+        with unittest.mock.patch.dict(os.environ, HOME=home.name), unittest.mock.patch.object(sys, "argv", ["bench.py"] + list(argv)), \
+                unittest.mock.patch.object(bench, "Server", FakeServer), unittest.mock.patch.object(bench, "bench", lambda cmd, db, label, n, lines: started.append((label, db))), \
+                unittest.mock.patch.object(bench.fixture, "build", lambda path: open(path, "w").close()), \
+                unittest.mock.patch.object(bench, "live_copy", lambda src, dst: (copies.append(src), open(dst, "w").close(), {})[2]), \
+                unittest.mock.patch("sys.stdout", io.StringIO()):
+            bench.main()
+        return started, copies
+
+    def test_it_reads_no_board_of_yours_unless_asked(self):
+        bench = self.bench_module()
+        started, copies = self.main(bench)
+        self.assertEqual(([s[0] for s in started], copies), (["fixture"], []))  # the fixture only, though a board sits at the default place
+        mine = tempfile.NamedTemporaryFile()
+        self.addCleanup(mine.close)
+        started, copies = self.main(bench, "--live-db", mine.name)  # asked for: a copy of that one
+        self.assertEqual(([s[0] for s in started], copies), (["fixture", "live-copy"], [mine.name]))
+        with self.assertRaises(SystemExit):  # a path that is not there is an error, not a silent skip
+            self.main(bench, "--live-db", "/no/such/board.db")
+
+    def test_the_token_is_random_for_every_run_and_not_the_published_one(self):
+        import importlib
+        bench = self.bench_module()
+        import harness
+        first = bench.TOKEN
+        self.assertNotEqual(first, harness.TOKEN)
+        self.assertGreaterEqual(len(first), 32)
+        self.assertNotEqual(importlib.reload(bench).TOKEN, first)
+        self.assertEqual(bench.AUTH, {"Authorization": "Bearer " + bench.TOKEN})
+
+
 class RoutesTest(unittest.TestCase):
     """SHEEPDOG_ROUTES: the hook command posts to the board whose folder holds the session's, with that board's token."""
 

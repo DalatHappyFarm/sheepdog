@@ -6,7 +6,7 @@ A safety net for porting the server: one scripted scenario, run against any impl
 | --- | --- |
 | `run.py` | the contract test |
 | `fixture.py` | builds the fixture database with the server's own code |
-| `bench.py` | the load benchmark |
+| `bench.py` | the load benchmark: the fixture only, with a random token per run; a copy of a real board only with `--live-db PATH` |
 | `harness.py` | starts and stops a server process, shared by the other scripts |
 | `pages.py` | writes the four HTML pages a server sends, to a folder |
 | `golden/` | recorded results: `http.json`, `cli.json`, `db.json`, `alt-server.json`, `migrate.json`, `allow.json`, `privacy.json`, `hook-token.json`, `boards.json`, `routes.json`, `canonical.json`, `signin.json`, `sessions.json` |
@@ -28,7 +28,7 @@ The server command is the interface: the runner appends `--host 127.0.0.1 --port
 Wait for readiness is a TCP connect.
 The CLI (`task`, `agent`, `hook`, `brief`, `wait`, `done`, `archive`) is always a client of the server under test; `--cli` picks it, default `python3 sheepdog.py`.
 The runner runs eleven stages, each with its own databases in a temp folder: the fixture (main scenario), an empty database with auth off and `SHEEPDOG_TOOL_EVENTS=0` (`alt-server.json`), an old-schema database (`migrate.json`), a server with an allowlist (`allow.json`), one with a fake user, home and host (`privacy.json`), one with a hook-only token (`hook-token.json`), several boards side by side (`boards.json`), four boards that `sheepdog hook` picks between by folder (`routes.json`) boards that answer at their canonical host only (`canonical.json`), the sign-in view and Sign out link of a board a farm runs and the old cookies a board deletes (`signin.json`) and the tickets and sessions a browser signs in with (`sessions.json`).
-Nothing touches port 8787 or the live database.
+Nothing touches port 8787 or the live database (`bench.py` reads a board of yours only when asked with `--live-db`).
 
 ## What is recorded
 

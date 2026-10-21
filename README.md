@@ -405,7 +405,7 @@ It is kept as the reference: it takes the same flags and environment, uses the s
 
 - `go test ./...` and `go vet ./...` for the Go code, `python3 -m unittest` for the Python original.
 - `python3 contract/run.py --server "bin/sheepdog serve" --cli bin/sheepdog` replays a scripted scenario against a server and compares it with `contract/golden/` (Python is the reference; see `contract/README.md`).
-- `python3 contract/bench.py` is the load benchmark.
+- `python3 contract/bench.py` is the load benchmark (the fixture only, with a random token; `--live-db PATH` adds a copy of a board of yours).
 - `scripts/privacy-scan.sh` checks the files you are about to publish for leaks.
 
 The pages live in `web/` (see `web/README.md`); the board uses the Atlassian design tokens (light and dark).

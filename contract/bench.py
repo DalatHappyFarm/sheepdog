@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """Load benchmark for a sheepdog server (Python today, Go next). Standard library only.
 
-  python3 contract/bench.py --server "python3 sheepdog.py serve" [--n 400] [--live-db ~/.local/share/sheepdog/board.db]
+  python3 contract/bench.py --server "python3 sheepdog.py serve" [--n 400] [--live-db PATH]
 
 Measures, one fresh server per database: hook POST latency (p50 / p95 / p99) and throughput at concurrency 1, 16 and 64, GET /api/state
 p50 / p95, the board page GET, and the server's resident memory after the run (ps RSS, plus the macOS physical footprint, which leaves out shared library pages). Every request opens a new connection, like the curl
-the hooks run. Databases: the fixture, and a COPY of the live board made with sqlite3's backup API from a read-only connection (the
-live file is never written, the live server is never touched).
+the hooks run. Databases: the fixture, and only when you pass --live-db PATH a COPY of that board made with sqlite3's backup API from a read-only connection (the file is never
+written, a live server is never touched). By default nothing of yours is read: a copy of a real board would be served on loopback for the whole run, to anything on the machine that has
+the token, so the token is random for every run (a published one would be no secret) and the copy is deleted with the run's temp folder.
 """
 import argparse
 import concurrent.futures
 import http.client
 import json
 import os
+import secrets
 import sqlite3
 import sys
 import tempfile
@@ -20,9 +22,10 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from harness import TOKEN, Server  # noqa: E402
+from harness import Server  # noqa: E402
 import fixture  # noqa: E402
 
+TOKEN = secrets.token_hex(16)  # random for every run: a board copy is served on loopback with it
 AUTH = {"Authorization": "Bearer " + TOKEN}
 HOOK = json.dumps({"session_id": "bench", "cwd": "/work/alpha/f3", "hook_event_name": "PostToolUse", "agent_id": "a-run", "tool_name": "Bash",
                    "tool_input": {"command": "go test ./... -run TestSomething -count=1"}, "duration_ms": 812}).encode()
@@ -72,7 +75,7 @@ def live_copy(src, dst):
 
 
 def bench(cmd, db, label, n, lines):
-    srv = Server(cmd, db)
+    srv = Server(cmd, db, token=TOKEN)
     try:
         one(srv.port, "GET", "/api/state")  # warm up
         for conc in (1, 16, 64):
@@ -98,20 +101,20 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--server", default="python3 sheepdog.py serve")
     ap.add_argument("--n", type=int, default=400, help="requests per concurrency level (default 400)")
-    ap.add_argument("--live-db", default=os.path.expanduser("~/.local/share/sheepdog/board.db"))
+    ap.add_argument("--live-db", metavar="PATH", help="also benchmark a COPY of this board database (read-only, nothing is written to it); default: none, the fixture only")
     a = ap.parse_args()
     lines = ["%-34s %5s %5s %9s %9s %9s %9s %6s %9s" % ("measure", "conc", "n", "p50 ms", "p95 ms", "p99 ms", "req/s", "errors", "resp B"), "-" * 100]
     with tempfile.TemporaryDirectory() as tmp:
         fx = os.path.join(tmp, "fixture.db")
         fixture.build(fx)
         bench(a.server, fx, "fixture", a.n, lines)
-        if os.path.exists(a.live_db):
+        if a.live_db:
+            if not os.path.exists(a.live_db):
+                sys.exit("no database at %s" % a.live_db)
             lv = os.path.join(tmp, "live-copy.db")
             counts = live_copy(a.live_db, lv)
             lines.append("live copy: %d KB, rows %s" % (os.path.getsize(lv) // 1024, counts))
             bench(a.server, lv, "live-copy", a.n, lines)
-        else:
-            lines.append("no live database at %s: skipped" % a.live_db)
     print("server: %s   python: %s   %s" % (a.server, sys.version.split()[0], time.strftime("%Y-%m-%d")))
     print("\n".join(lines))
 
