@@ -1533,6 +1533,68 @@ func TestStateCacheSeesEveryWrite(t *testing.T) {
 	}
 }
 
+func TestDroppedIsOverButNotDone(t *testing.T) {
+	e := newEnv(t)
+	up := func(k string, d obj) obj {
+		d["key"] = k
+		st, m := e.post("/api/task", d)
+		if st != 200 {
+			t.Fatalf("%s %v: %d %v", k, d, st, m)
+		}
+		return m
+	}
+	tk := up("DR1", obj{"title": "dropped job", "status": "dropped", "waiting": "me"})
+	eqv(t, []any{tk["status"], tk["needs_you"], tk["end_at"] != nil}, []any{"dropped", false, true}, "dropped: over, never needs you")
+	up("DR2", obj{"title": "job", "status": "building", "waiting": "me"})
+	tk = up("DR2", obj{"status": "dropped"})
+	eqv(t, []any{tk["needs_you"], tk["end_at"] != nil, tk["done_at"] != nil}, []any{false, true, true}, "moved to dropped later")
+	e.post("/api/task/DR2/brief", obj{"brief": "late card"})
+	eqv(t, e.task("DR2")["status"], "dropped", "a late card does not bring it back")
+	_, sd := e.apiGet("/api/standup?off=0")
+	if txt := asObj(sd)["text"].(string); strings.Contains(txt, "DR1") || strings.Contains(txt, "DR2") {
+		t.Errorf("a dropped task is not a success, so not in the standup: %s", txt)
+	}
+	if c, _, errs := e.cli("task", "DR3", "--title", "t", "--status", "dropped"); c != 0 {
+		t.Errorf("the CLI refused dropped: %s", errs)
+	}
+	for n, c := range []struct {
+		kids []string
+		want string
+	}{{[]string{"done", "dropped"}, "done"}, {[]string{"dropped", "dropped"}, "dropped"}, {[]string{"dropped", "building"}, "building"}} {
+		p := fmt.Sprintf("DP%d", n)
+		up(p, obj{"title": "parent"})
+		for i, k := range c.kids {
+			up(fmt.Sprintf("%s-%d", p, i), obj{"title": "kid", "status": k, "parent": p, "waiting": "me"})
+		}
+		eqv(t, e.task(p)["status"], c.want, fmt.Sprint(c.kids))
+	}
+	eqv(t, e.task("DP0")["needs_you"], false, "a dropped sub-task waiting on me does not make the parent need you")
+}
+
+func TestACardKeepsTheCommandTheFarmWrote(t *testing.T) {
+	// a plot's folder is a root, so a hook that names it gets `slug:`; a card from the farm with the same folder must stay a runnable command
+	cmd := "git -C /path/to/project pull /path/to/plots/slug main"
+	e := newEnv(t)
+	e.db.SetScrub(store.NewScrubber([]string{"/path/to/plots/slug"}, store.ScrubConfig{}))
+	e.cli("task", "C1", "--title", "adopted")
+	st, tk := e.post("/api/task/C1/brief", obj{"brief": "Bring the fix in: `" + cmd + "`", "cwd": "/path/to/plots/slug",
+		"options": []obj{{"id": "go", "label": "Run " + cmd, "hint": cmd}}})
+	if st != 200 {
+		t.Fatalf("brief: %d", st)
+	}
+	o := asObj(asList(tk["brief_options"])[0])
+	eqv(t, []any{tk["brief"], o["label"], o["hint"]}, []any{"Bring the fix in: `" + cmd + "`", "Run " + cmd, cmd}, "the card as written")
+	eqv(t, tk["brief_cwd"], "slug:", "the folder the board compares is still rewritten")
+	e.post("/api/task/C1/decision", obj{"action": "reply", "text": "run " + cmd})
+	eqv(t, e.db.Q("SELECT text FROM decisions")[0]["text"], "run "+cmd, "the agent gets the reply as typed")
+	e.hook(obj{"hook_event_name": "UserPromptSubmit", "session_id": "s", "prompt": "see " + cmd, "cwd": "/path/to/plots/slug"})
+	for _, ev := range e.db.Q("SELECT summary, data FROM events") {
+		if b, _ := json.Marshal(ev); strings.Contains(string(b), "/path/to/plots/slug") {
+			t.Errorf("a hook is still rewritten: %s", b)
+		}
+	}
+}
+
 func TestEventsEndpointAndStandup(t *testing.T) {
 	e := newEnv(t)
 	e.cli("task", "EV1", "--title", "events")
@@ -1598,11 +1660,13 @@ func TestNothingIdentifyingIsStoredOrServed(t *testing.T) {
 		"--next", "ask jdoe@example.com about "+home+"/.ssh", "--note", "ran in "+tmp+"/run1 on jdoes-mbp.local")
 	e.cli("agent", "ag-1", "--task", "P1", "--name", "jdoe's helper in "+a, "--model", "model-jdoe")
 	md := filepath.Join(e.dir, "b.md")
-	os.WriteFile(md, []byte("## Review "+a+"/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and "+tmp+"/out.txt\n"), 0o644)
+	card := "## Review " + a + "/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and " + tmp + "/out.txt"
+	os.WriteFile(md, []byte(card+"\n"), 0o644)
 	if c, _, errs := e.cli("brief", "P1", "--file", md, "--option", "go|Go for jdoe|"+home+"/hint", "--cwd", a+"/web"); c != 0 {
 		t.Fatal(errs)
 	}
-	e.post("/api/task/P1/decision", obj{"action": "reply", "text": "use " + a + "/other and ask jdoe"})
+	reply := "use " + a + "/other and ask jdoe"
+	e.post("/api/task/P1/decision", obj{"action": "reply", "text": reply})
 	hook := func(p obj) {
 		p["session_id"] = "s-1"
 		if _, ok := p["cwd"]; !ok {
@@ -1641,6 +1705,15 @@ func TestNothingIdentifyingIsStoredOrServed(t *testing.T) {
 	_, out, _ := e.cli("task", "P1", "--note", "again from "+a)
 	blobs = append(blobs, out)
 	all := strings.Join(blobs, "\n")
+	// What is written for a person to read and run is stored as written (README, Privacy): the card, its option and the reply. Everything derived from them is rewritten.
+	for _, as := range []string{card, "Go for jdoe", home + "/hint", reply} {
+		j, _ := json.Marshal(as)
+		w := string(j[1 : len(j)-1])
+		if !strings.Contains(all, w) {
+			t.Errorf("%q was not kept as written", as)
+		}
+		all = strings.ReplaceAll(all, w, "")
+	}
 	for _, bad := range []string{"jdoe", "jdoes-mbp", "/Users/", "/home/", "/private/var/folders", "var/folders", "/tmp/", "abc123"} {
 		if strings.Contains(all, bad) {
 			i := strings.Index(all, bad)

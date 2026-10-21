@@ -1,8 +1,8 @@
 [
  {
   "body": {
-   "bytes": 89747,
-   "sha256": "560ba330435769ccdbf56282d46511bb088fa108e10565d63444bfb378f8bbd0"
+   "bytes": 89634,
+   "sha256": "b8387e654ec0b1f08572383d7213fda1503645bdc85645846b709044cf57655d"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -16,8 +16,8 @@
  },
  {
   "body": {
-   "bytes": 89747,
-   "sha256": "560ba330435769ccdbf56282d46511bb088fa108e10565d63444bfb378f8bbd0"
+   "bytes": 89634,
+   "sha256": "b8387e654ec0b1f08572383d7213fda1503645bdc85645846b709044cf57655d"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -31,8 +31,8 @@
  },
  {
   "body": {
-   "bytes": 89747,
-   "sha256": "560ba330435769ccdbf56282d46511bb088fa108e10565d63444bfb378f8bbd0"
+   "bytes": 89634,
+   "sha256": "b8387e654ec0b1f08572383d7213fda1503645bdc85645846b709044cf57655d"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -46,8 +46,8 @@
  },
  {
   "body": {
-   "bytes": 89747,
-   "sha256": "560ba330435769ccdbf56282d46511bb088fa108e10565d63444bfb378f8bbd0"
+   "bytes": 89634,
+   "sha256": "b8387e654ec0b1f08572383d7213fda1503645bdc85645846b709044cf57655d"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -200,8 +200,8 @@
  },
  {
   "body": {
-   "bytes": 16245,
-   "sha256": "2d984ec3f8022686083cd04762d2b8da4b70e62a033fecb9a3fe01bdb7845dbc"
+   "bytes": 16256,
+   "sha256": "c94b6f10e03a4888eee25aba6b9e5ef3c071dcf4657b9da559a50af82e2fb5c2"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -215,8 +215,8 @@
  },
  {
   "body": {
-   "bytes": 16245,
-   "sha256": "2d984ec3f8022686083cd04762d2b8da4b70e62a033fecb9a3fe01bdb7845dbc"
+   "bytes": 16256,
+   "sha256": "c94b6f10e03a4888eee25aba6b9e5ef3c071dcf4657b9da559a50af82e2fb5c2"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -444,8 +444,8 @@
  },
  {
   "body": {
-   "bytes": 89747,
-   "sha256": "560ba330435769ccdbf56282d46511bb088fa108e10565d63444bfb378f8bbd0"
+   "bytes": 89634,
+   "sha256": "b8387e654ec0b1f08572383d7213fda1503645bdc85645846b709044cf57655d"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -459,8 +459,8 @@
  },
  {
   "body": {
-   "bytes": 89747,
-   "sha256": "560ba330435769ccdbf56282d46511bb088fa108e10565d63444bfb378f8bbd0"
+   "bytes": 89634,
+   "sha256": "b8387e654ec0b1f08572383d7213fda1503645bdc85645846b709044cf57655d"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -5163,6 +5163,126 @@
  {
   "body": {
    "archived": 0,
+   "branch": "",
+   "brief": "",
+   "brief_at": null,
+   "brief_cwd": "",
+   "brief_options": [],
+   "children": [],
+   "created_at": "<ts>",
+   "decision": null,
+   "done_at": "<ts>",
+   "end_at": "<ts>",
+   "key": "N4",
+   "last_event_at": "<ts>",
+   "mr_url": "",
+   "needs_you": false,
+   "next": "",
+   "notes": [],
+   "parent": null,
+   "parent_title": null,
+   "progress": null,
+   "project": "",
+   "rev": "<rev>",
+   "status": "dropped",
+   "title": "Dropped job",
+   "updated_at": "<ts>",
+   "waiting": "me",
+   "worktree": ""
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/task",
+  "status": 200,
+  "step": "057-task-dropped-create"
+ },
+ {
+  "body": {
+   "archived": 0,
+   "branch": "",
+   "brief": "",
+   "brief_at": null,
+   "brief_cwd": "",
+   "brief_options": [],
+   "children": [],
+   "created_at": "<ts>",
+   "decision": null,
+   "done_at": null,
+   "end_at": null,
+   "key": "N5",
+   "last_event_at": "<ts>",
+   "mr_url": "",
+   "needs_you": true,
+   "next": "",
+   "notes": [],
+   "parent": null,
+   "parent_title": null,
+   "progress": null,
+   "project": "",
+   "rev": "<rev>",
+   "status": "building",
+   "title": "Dropped later",
+   "updated_at": "<ts>",
+   "waiting": "me",
+   "worktree": ""
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/task",
+  "status": 200,
+  "step": "058-task-drop-running"
+ },
+ {
+  "body": {
+   "archived": 0,
+   "branch": "",
+   "brief": "",
+   "brief_at": null,
+   "brief_cwd": "",
+   "brief_options": [],
+   "children": [],
+   "created_at": "<ts>",
+   "decision": null,
+   "done_at": "<ts>",
+   "end_at": "<ts>",
+   "key": "N5",
+   "last_event_at": "<ts>",
+   "mr_url": "",
+   "needs_you": false,
+   "next": "",
+   "notes": [],
+   "parent": null,
+   "parent_title": null,
+   "progress": null,
+   "project": "",
+   "rev": "<rev>",
+   "status": "dropped",
+   "title": "Dropped later",
+   "updated_at": "<ts>",
+   "waiting": "me",
+   "worktree": ""
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/task",
+  "status": 200,
+  "step": "059-task-drop-running-then"
+ },
+ {
+  "body": {
+   "archived": 0,
    "branch": "feat/n1",
    "brief": "",
    "brief_at": null,
@@ -5211,7 +5331,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "057-task-secrets-redacted"
+  "step": "060-task-secrets-redacted"
  },
  {
   "body": {
@@ -5251,7 +5371,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "058-task-minimal"
+  "step": "061-task-minimal"
  },
  {
   "body": {
@@ -5291,7 +5411,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "059-task-title-clip-500"
+  "step": "062-task-title-clip-500"
  },
  {
   "body": {
@@ -5336,7 +5456,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "060-task-notes-clip"
+  "step": "063-task-notes-clip"
  },
  {
   "body": {
@@ -5389,7 +5509,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "061-task-waiting-clear"
+  "step": "064-task-waiting-clear"
  },
  {
   "body": {
@@ -5403,7 +5523,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "062-task-bad-key"
+  "step": "065-task-bad-key"
  },
  {
   "body": {
@@ -5417,7 +5537,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "063-task-no-key"
+  "step": "066-task-no-key"
  },
  {
   "body": {
@@ -5431,11 +5551,11 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "064-task-bad-waiting"
+  "step": "067-task-bad-waiting"
  },
  {
   "body": {
-   "error": "status must be one of planned, analysing, building, review, testing, done, blocked"
+   "error": "status must be one of planned, analysing, building, review, testing, done, blocked, dropped"
   },
   "content_type": "application/json; charset=utf-8",
   "headers": {
@@ -5445,7 +5565,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "065-task-bad-status"
+  "step": "068-task-bad-status"
  },
  {
   "body": {
@@ -5459,7 +5579,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "066-task-relative-worktree"
+  "step": "069-task-relative-worktree"
  },
  {
   "body": {
@@ -5473,7 +5593,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "067-task-bad-mr"
+  "step": "070-task-bad-mr"
  },
  {
   "body": {
@@ -5513,7 +5633,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "068-task-parent-set"
+  "step": "071-task-parent-set"
  },
  {
   "body": {
@@ -5527,7 +5647,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "069-task-parent-self"
+  "step": "072-task-parent-self"
  },
  {
   "body": {
@@ -5541,7 +5661,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "070-task-parent-missing"
+  "step": "073-task-parent-missing"
  },
  {
   "body": {
@@ -5555,7 +5675,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "071-task-parent-is-child"
+  "step": "074-task-parent-is-child"
  },
  {
   "body": {
@@ -5569,7 +5689,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "072-task-parent-with-kids-cannot-be-child"
+  "step": "075-task-parent-with-kids-cannot-be-child"
  },
  {
   "body": {
@@ -5609,7 +5729,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "073-task-parent-clear"
+  "step": "076-task-parent-clear"
  },
  {
   "body": {
@@ -5649,7 +5769,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "074-task-new-child-of-fixture-parent"
+  "step": "077-task-new-child-of-fixture-parent"
  },
  {
   "body": {
@@ -5663,7 +5783,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "075-task-empty-body"
+  "step": "078-task-empty-body"
  },
  {
   "body": [
@@ -5728,7 +5848,7 @@
   },
   "request": "GET /api/task/N1/events",
   "status": 200,
-  "step": "076-task-get-after"
+  "step": "079-task-get-after"
  },
  {
   "body": {
@@ -5755,7 +5875,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "077-agent-create"
+  "step": "080-agent-create"
  },
  {
   "body": {
@@ -5782,7 +5902,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "078-agent-update-done"
+  "step": "081-agent-update-done"
  },
  {
   "body": {
@@ -5809,7 +5929,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "079-agent-task-key-alias"
+  "step": "082-agent-task-key-alias"
  },
  {
   "body": {
@@ -5836,7 +5956,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "080-agent-no-task"
+  "step": "083-agent-no-task"
  },
  {
   "body": {
@@ -5863,7 +5983,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "081-agent-failed"
+  "step": "084-agent-failed"
  },
  {
   "body": {
@@ -5890,7 +6010,7 @@
   },
   "request": "POST /api/agent",
   "status": 200,
-  "step": "082-agent-long-id-and-name"
+  "step": "085-agent-long-id-and-name"
  },
  {
   "body": {
@@ -5904,7 +6024,7 @@
   },
   "request": "POST /api/agent",
   "status": 400,
-  "step": "083-agent-bad-status"
+  "step": "086-agent-bad-status"
  },
  {
   "body": {
@@ -5918,7 +6038,7 @@
   },
   "request": "POST /api/agent",
   "status": 400,
-  "step": "084-agent-no-id"
+  "step": "087-agent-no-id"
  },
  {
   "body": {
@@ -5932,7 +6052,7 @@
   },
   "request": "POST /api/agent",
   "status": 400,
-  "step": "085-agent-unknown-task"
+  "step": "088-agent-unknown-task"
  },
  {
   "body": {
@@ -5977,7 +6097,7 @@
   },
   "request": "POST /api/archive",
   "status": 200,
-  "step": "086-archive-ok"
+  "step": "089-archive-ok"
  },
  {
   "body": {
@@ -5991,7 +6111,7 @@
   },
   "request": "POST /api/archive",
   "status": 400,
-  "step": "087-archive-unknown"
+  "step": "090-archive-unknown"
  },
  {
   "body": {
@@ -6005,7 +6125,7 @@
   },
   "request": "POST /api/archive",
   "status": 400,
-  "step": "088-archive-no-key"
+  "step": "091-archive-no-key"
  },
  {
   "body": {
@@ -6071,7 +6191,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 200,
-  "step": "089-brief-ok"
+  "step": "092-brief-ok"
  },
  {
   "body": {
@@ -6111,7 +6231,47 @@
   },
   "request": "POST /api/task/F6/brief",
   "status": 200,
-  "step": "090-brief-on-done-task-keeps-status"
+  "step": "093-brief-on-done-task-keeps-status"
+ },
+ {
+  "body": {
+   "archived": 0,
+   "branch": "",
+   "brief": "late card",
+   "brief_at": "<ts>",
+   "brief_cwd": "",
+   "brief_options": [],
+   "children": [],
+   "created_at": "<ts>",
+   "decision": null,
+   "done_at": "<ts>",
+   "end_at": "<ts>",
+   "key": "N4",
+   "last_event_at": "<ts>",
+   "mr_url": "",
+   "needs_you": false,
+   "next": "",
+   "notes": [],
+   "parent": null,
+   "parent_title": null,
+   "progress": null,
+   "project": "",
+   "rev": "<rev>",
+   "status": "dropped",
+   "title": "Dropped job",
+   "updated_at": "<ts>",
+   "waiting": "me",
+   "worktree": ""
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/task/N4/brief",
+  "status": 200,
+  "step": "094-brief-on-dropped-task-keeps-status"
  },
  {
   "body": {
@@ -6125,7 +6285,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "091-brief-empty"
+  "step": "095-brief-empty"
  },
  {
   "body": {
@@ -6139,7 +6299,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "092-brief-too-many-options"
+  "step": "096-brief-too-many-options"
  },
  {
   "body": {
@@ -6153,7 +6313,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "093-brief-options-not-list"
+  "step": "097-brief-options-not-list"
  },
  {
   "body": {
@@ -6167,7 +6327,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "094-brief-bad-option-id"
+  "step": "098-brief-bad-option-id"
  },
  {
   "body": {
@@ -6181,7 +6341,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "095-brief-option-no-label"
+  "step": "099-brief-option-no-label"
  },
  {
   "body": {
@@ -6195,7 +6355,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "096-brief-duplicate-option"
+  "step": "100-brief-duplicate-option"
  },
  {
   "body": {
@@ -6209,7 +6369,7 @@
   },
   "request": "POST /api/task/N1/brief",
   "status": 400,
-  "step": "097-brief-relative-cwd"
+  "step": "101-brief-relative-cwd"
  },
  {
   "body": {
@@ -6223,7 +6383,7 @@
   },
   "request": "POST /api/task/NOPE/brief",
   "status": 404,
-  "step": "098-brief-unknown-task"
+  "step": "102-brief-unknown-task"
  },
  {
   "body": {
@@ -6270,7 +6430,7 @@
   },
   "request": "POST /api/task/N2/brief",
   "status": 200,
-  "step": "099-brief-clipped-to-20000"
+  "step": "103-brief-clipped-to-20000"
  },
  {
   "body": {
@@ -6350,7 +6510,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 200,
-  "step": "100-decision-option"
+  "step": "104-decision-option"
  },
  {
   "body": {
@@ -6400,7 +6560,7 @@
   },
   "request": "POST /api/task/F12/decision",
   "status": 200,
-  "step": "101-decision-approve-no-row"
+  "step": "105-decision-approve-no-row"
  },
  {
   "body": {
@@ -6414,7 +6574,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "102-decision-unknown-option"
+  "step": "106-decision-unknown-option"
  },
  {
   "body": {
@@ -6428,7 +6588,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "103-decision-reply-empty"
+  "step": "107-decision-reply-empty"
  },
  {
   "body": {
@@ -6442,7 +6602,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "104-decision-bad-action"
+  "step": "108-decision-bad-action"
  },
  {
   "body": {
@@ -6456,7 +6616,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "105-decision-no-action"
+  "step": "109-decision-no-action"
  },
  {
   "body": {
@@ -6470,7 +6630,7 @@
   },
   "request": "POST /api/task/N1/decision",
   "status": 400,
-  "step": "106-decision-reply-too-long"
+  "step": "110-decision-reply-too-long"
  },
  {
   "body": {
@@ -6532,7 +6692,7 @@
   },
   "request": "POST /api/task/N2/decision",
   "status": 200,
-  "step": "107-decision-reply-exactly-max"
+  "step": "111-decision-reply-exactly-max"
  },
  {
   "body": {
@@ -6546,7 +6706,7 @@
   },
   "request": "POST /api/task/NOPE/decision",
   "status": 404,
-  "step": "108-decision-unknown-task"
+  "step": "112-decision-unknown-task"
  },
  {
   "body": {
@@ -6596,7 +6756,7 @@
   },
   "request": "POST /api/task/F1/decision",
   "status": 200,
-  "step": "109-decision-no-cwd-reply"
+  "step": "113-decision-no-cwd-reply"
  },
  {
   "body": {
@@ -6610,7 +6770,7 @@
   },
   "request": "GET /api/decisions/wait?cwd=rel",
   "status": 400,
-  "step": "110-wait-relative-cwd"
+  "step": "114-wait-relative-cwd"
  },
  {
   "body": {
@@ -6624,7 +6784,7 @@
   },
   "request": "GET /api/decisions/wait",
   "status": 400,
-  "step": "111-wait-no-cwd"
+  "step": "115-wait-no-cwd"
  },
  {
   "body": [
@@ -6651,7 +6811,7 @@
   },
   "request": "GET /api/decisions/wait?cwd=/work/alpha&timeout=0",
   "status": 200,
-  "step": "112-wait-claims-under-folder"
+  "step": "116-wait-claims-under-folder"
  },
  {
   "body": [],
@@ -6663,7 +6823,7 @@
   },
   "request": "GET /api/decisions/wait?cwd=/work/alpha&timeout=-5",
   "status": 200,
-  "step": "113-wait-nothing-left"
+  "step": "117-wait-nothing-left"
  },
  {
   "body": {
@@ -6737,7 +6897,7 @@
   },
   "request": "POST /api/task/F13/decision",
   "status": 200,
-  "step": "114-decision-after-waiter-seen"
+  "step": "118-decision-after-waiter-seen"
  },
  {
   "body": [
@@ -6764,7 +6924,7 @@
   },
   "request": "GET /api/decisions/wait?cwd=/work/alpha/f13&timeout=0",
   "status": 200,
-  "step": "115-wait-claims-second"
+  "step": "119-wait-claims-second"
  },
  {
   "body": [
@@ -6809,7 +6969,7 @@
   },
   "request": "GET /api/task/F13/events",
   "status": 200,
-  "step": "116-events-f13-has-no-notes"
+  "step": "120-events-f13-has-no-notes"
  },
  {
   "body": {
@@ -6834,7 +6994,7 @@
   },
   "request": "POST /api/decision/1/done",
   "status": 200,
-  "step": "117-done-ok"
+  "step": "121-done-ok"
  },
  {
   "body": {
@@ -6859,7 +7019,7 @@
   },
   "request": "POST /api/decision/1/done",
   "status": 200,
-  "step": "118-done-again"
+  "step": "122-done-again"
  },
  {
   "body": {
@@ -6873,7 +7033,7 @@
   },
   "request": "POST /api/decision/99999/done",
   "status": 404,
-  "step": "119-done-unknown"
+  "step": "123-done-unknown"
  },
  {
   "body": {
@@ -6898,7 +7058,7 @@
   },
   "request": "POST /api/decision/2/done",
   "status": 200,
-  "step": "120-done-fixture-delivered"
+  "step": "124-done-fixture-delivered"
  },
  {
   "body": "",
@@ -6910,7 +7070,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "121-hook-session-start"
+  "step": "125-hook-session-start"
  },
  {
   "body": "",
@@ -6922,7 +7082,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "122-hook-session-start-bare"
+  "step": "126-hook-session-start-bare"
  },
  {
   "body": "",
@@ -6934,7 +7094,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "123-hook-session-end"
+  "step": "127-hook-session-end"
  },
  {
   "body": "",
@@ -6946,7 +7106,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "124-hook-prompt-no-decisions"
+  "step": "128-hook-prompt-no-decisions"
  },
  {
   "body": "",
@@ -6958,7 +7118,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "125-hook-prompt-no-cwd"
+  "step": "129-hook-prompt-no-cwd"
  },
  {
   "body": {
@@ -6998,7 +7158,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "126-task-for-hook-link"
+  "step": "130-task-for-hook-link"
  },
  {
   "body": "",
@@ -7010,7 +7170,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "127-hook-notification"
+  "step": "131-hook-notification"
  },
  {
   "body": "",
@@ -7022,7 +7182,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "128-hook-stop"
+  "step": "132-hook-stop"
  },
  {
   "body": "",
@@ -7034,7 +7194,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "129-hook-pre-agent"
+  "step": "133-hook-pre-agent"
  },
  {
   "body": "",
@@ -7046,7 +7206,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "130-hook-pre-agent-repeat"
+  "step": "134-hook-pre-agent-repeat"
  },
  {
   "body": "",
@@ -7058,7 +7218,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "131-hook-subagent-start-adopts"
+  "step": "135-hook-subagent-start-adopts"
  },
  {
   "body": "",
@@ -7070,7 +7230,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "132-hook-subagent-start-no-id"
+  "step": "136-hook-subagent-start-no-id"
  },
  {
   "body": "",
@@ -7082,7 +7242,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "133-hook-post-bash-counts"
+  "step": "137-hook-post-bash-counts"
  },
  {
   "body": "",
@@ -7094,7 +7254,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "134-hook-post-edit"
+  "step": "138-hook-post-edit"
  },
  {
   "body": "",
@@ -7106,7 +7266,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "135-hook-post-grep"
+  "step": "139-hook-post-grep"
  },
  {
   "body": "",
@@ -7118,7 +7278,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "136-hook-post-glob-path"
+  "step": "140-hook-post-glob-path"
  },
  {
   "body": "",
@@ -7130,7 +7290,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "137-hook-post-no-detail"
+  "step": "141-hook-post-no-detail"
  },
  {
   "body": "",
@@ -7142,7 +7302,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "138-hook-pre-ordinary-ignored"
+  "step": "142-hook-pre-ordinary-ignored"
  },
  {
   "body": "",
@@ -7154,7 +7314,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "139-hook-pre-sendmessage-relinks"
+  "step": "143-hook-pre-sendmessage-relinks"
  },
  {
   "body": "",
@@ -7166,7 +7326,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "140-hook-pre-sendmessage-no-prefix"
+  "step": "144-hook-pre-sendmessage-no-prefix"
  },
  {
   "body": "",
@@ -7178,7 +7338,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "141-hook-failure-bash"
+  "step": "145-hook-failure-bash"
  },
  {
   "body": "",
@@ -7190,7 +7350,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "142-hook-failure-exit-from-error"
+  "step": "146-hook-failure-exit-from-error"
  },
  {
   "body": "",
@@ -7202,7 +7362,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "143-hook-failure-exit-code-top-level"
+  "step": "147-hook-failure-exit-code-top-level"
  },
  {
   "body": "",
@@ -7214,7 +7374,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "144-hook-failure-string-response"
+  "step": "148-hook-failure-string-response"
  },
  {
   "body": "",
@@ -7226,7 +7386,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "145-hook-failure-huge-output"
+  "step": "149-hook-failure-huge-output"
  },
  {
   "body": "",
@@ -7238,7 +7398,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "146-hook-pre-agent-bg"
+  "step": "150-hook-pre-agent-bg"
  },
  {
   "body": "",
@@ -7250,7 +7410,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "147-hook-post-agent-async"
+  "step": "151-hook-post-agent-async"
  },
  {
   "body": "",
@@ -7262,7 +7422,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "148-hook-post-agent-done"
+  "step": "152-hook-post-agent-done"
  },
  {
   "body": "",
@@ -7274,7 +7434,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "149-hook-pre-agent-fails"
+  "step": "153-hook-pre-agent-fails"
  },
  {
   "body": "",
@@ -7286,7 +7446,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "150-hook-post-agent-failure"
+  "step": "154-hook-post-agent-failure"
  },
  {
   "body": "",
@@ -7298,7 +7458,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "151-hook-post-agent-without-pre"
+  "step": "155-hook-post-agent-without-pre"
  },
  {
   "body": "",
@@ -7310,7 +7470,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "152-hook-subagent-stop"
+  "step": "156-hook-subagent-stop"
  },
  {
   "body": "",
@@ -7322,7 +7482,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "153-hook-unknown-event"
+  "step": "157-hook-unknown-event"
  },
  {
   "body": "",
@@ -7334,7 +7494,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "154-hook-tool-input-not-dict"
+  "step": "158-hook-tool-input-not-dict"
  },
  {
   "body": "",
@@ -7346,7 +7506,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "155-hook-agent-id-not-string"
+  "step": "159-hook-agent-id-not-string"
  },
  {
   "body": {
@@ -7360,7 +7520,7 @@
   },
   "request": "POST /api/hook",
   "status": 400,
-  "step": "156-hook-missing-event-name"
+  "step": "160-hook-missing-event-name"
  },
  {
   "body": {
@@ -7374,7 +7534,7 @@
   },
   "request": "POST /api/hook",
   "status": 400,
-  "step": "157-hook-empty-body"
+  "step": "161-hook-empty-body"
  },
  {
   "body": {
@@ -7414,7 +7574,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "158-task-for-hook-delivery"
+  "step": "162-task-for-hook-delivery"
  },
  {
   "body": {
@@ -7461,7 +7621,7 @@
   },
   "request": "POST /api/task/E2/brief",
   "status": 200,
-  "step": "159-brief-for-hook-delivery"
+  "step": "163-brief-for-hook-delivery"
  },
  {
   "body": {
@@ -7523,7 +7683,7 @@
   },
   "request": "POST /api/task/E2/decision",
   "status": 200,
-  "step": "160-decision-for-hook-delivery"
+  "step": "164-decision-for-hook-delivery"
  },
  {
   "body": "",
@@ -7535,7 +7695,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "161-hook-prompt-parent-folder-no-delivery"
+  "step": "165-hook-prompt-parent-folder-no-delivery"
  },
  {
   "body": "",
@@ -7547,7 +7707,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "162-hook-prompt-sibling-no-delivery"
+  "step": "166-hook-prompt-sibling-no-delivery"
  },
  {
   "body": {
@@ -7564,7 +7724,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "163-hook-prompt-delivers-decision"
+  "step": "167-hook-prompt-delivers-decision"
  },
  {
   "body": "",
@@ -7576,7 +7736,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "164-hook-prompt-delivers-only-once"
+  "step": "168-hook-prompt-delivers-only-once"
  },
  {
   "body": [
@@ -7586,7 +7746,7 @@
     "data": {
      "tool": "Bash"
     },
-    "id": 84,
+    "id": 88,
     "kind": "PostToolUse",
     "project": "e2e",
     "rev": "<rev>",
@@ -7599,7 +7759,7 @@
     "agent_id": "ag-77",
     "cwd": "/work/e2e",
     "data": {},
-    "id": 82,
+    "id": 86,
     "kind": "SubagentStart",
     "project": "e2e",
     "rev": "<rev>",
@@ -7612,7 +7772,7 @@
     "agent_id": null,
     "cwd": "/work/e2e",
     "data": {},
-    "id": 81,
+    "id": 85,
     "kind": "PreToolUse",
     "project": "e2e",
     "rev": "<rev>",
@@ -7625,7 +7785,7 @@
     "agent_id": null,
     "cwd": "/work/e2e",
     "data": {},
-    "id": 80,
+    "id": 84,
     "kind": "PreToolUse",
     "project": "e2e",
     "rev": "<rev>",
@@ -7643,7 +7803,7 @@
   },
   "request": "GET /api/task/T77/events",
   "status": 200,
-  "step": "165-events-t77"
+  "step": "169-events-t77"
  },
  {
   "body": [
@@ -7651,7 +7811,7 @@
     "agent_id": "ag-77",
     "cwd": "/work/e2e",
     "data": {},
-    "id": 100,
+    "id": 104,
     "kind": "SubagentStop",
     "project": "e2e",
     "rev": "<rev>",
@@ -7670,7 +7830,7 @@
      "out": "line 23 token=[REDACTED]\nline 24 token=[REDACTED]\nline 25 token=[REDACTED]\nline 26 token=[REDACTED]\nline 27 token=[REDACTED]\nline 28 token=[REDACTED]\nline 29 token=[REDACTED]\nline 30 token=[REDACTED]\nline 31 token=[REDACTED]\nline 32 token=[REDACTED]\nline 33 token=[REDACTED]\nline 34 token=[REDACTED]\nline 35 token=[REDACTED]\nline 36 token=[REDACTED]\nline 37 token=[REDACTED]\nline 38 token=[REDACTED]\nline 39 token=[REDACTED]\nline 40 token=[REDACTED]\nline 41 token=[REDACTED]\nline 42 token=[REDACTED]\nline 43 token=[REDACTED]\nline 44 token=[REDACTED]\nline 45 token=[REDACTED]\nline 46 token=[REDACTED]\nline 47 token=[REDACTED]\nline 48 token=[REDACTED]\nline 49 token=[REDACTED]\nline 50 token=[REDACTED]\nline 51 token=[REDACTED]\nline 52 token=[REDACTED]\nline 53 token=[REDACTED]\nline 54 token=[REDACTED]\nline 55 token=[REDACTED]\nline 56 token=[REDACTED]\nline 57 token=[REDACTED]\nline 58 token=[REDACTED]\nline 59 token=[REDACTED]\nboom\nsecret=[REDACTED]\npartial",
      "tool": "Bash"
     },
-    "id": 89,
+    "id": 93,
     "kind": "PostToolUseFailure",
     "project": "e2e",
     "rev": "<rev>",
@@ -7688,7 +7848,7 @@
   },
   "request": "GET /api/task/T78/events",
   "status": 200,
-  "step": "166-events-t78"
+  "step": "170-events-t78"
  },
  {
   "body": [
@@ -7696,7 +7856,7 @@
     "agent_id": null,
     "cwd": "/work/e2e/e1",
     "data": {},
-    "id": 101,
+    "id": 105,
     "kind": "PreCompact",
     "project": "e1",
     "rev": "<rev>",
@@ -7714,7 +7874,7 @@
      "out": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
      "tool": "Bash"
     },
-    "id": 93,
+    "id": 97,
     "kind": "PostToolUseFailure",
     "project": "e1",
     "rev": "<rev>",
@@ -7729,7 +7889,7 @@
     "data": {
      "tool": "Read"
     },
-    "id": 92,
+    "id": 96,
     "kind": "PostToolUseFailure",
     "project": "e1",
     "rev": "<rev>",
@@ -7747,7 +7907,7 @@
      "out": "oops",
      "tool": "Bash"
     },
-    "id": 91,
+    "id": 95,
     "kind": "PostToolUseFailure",
     "project": "e1",
     "rev": "<rev>",
@@ -7765,7 +7925,7 @@
      "out": "Exit code 1",
      "tool": "Bash"
     },
-    "id": 90,
+    "id": 94,
     "kind": "PostToolUseFailure",
     "project": "e1",
     "rev": "<rev>",
@@ -7780,7 +7940,7 @@
     "data": {
      "tool": "TodoWrite"
     },
-    "id": 88,
+    "id": 92,
     "kind": "PostToolUse",
     "project": "e1",
     "rev": "<rev>",
@@ -7795,7 +7955,7 @@
     "data": {
      "tool": "Glob"
     },
-    "id": 87,
+    "id": 91,
     "kind": "PostToolUse",
     "project": "e1",
     "rev": "<rev>",
@@ -7810,7 +7970,7 @@
     "data": {
      "tool": "Grep"
     },
-    "id": 86,
+    "id": 90,
     "kind": "PostToolUse",
     "project": "e1",
     "rev": "<rev>",
@@ -7825,7 +7985,7 @@
     "data": {
      "tool": "Edit"
     },
-    "id": 85,
+    "id": 89,
     "kind": "PostToolUse",
     "project": "e1",
     "rev": "<rev>",
@@ -7838,7 +7998,7 @@
     "agent_id": null,
     "cwd": "/work/e2e/e1",
     "data": {},
-    "id": 79,
+    "id": 83,
     "kind": "Stop",
     "project": "e1",
     "rev": "<rev>",
@@ -7853,7 +8013,7 @@
     "data": {
      "type": "permission_prompt"
     },
-    "id": 78,
+    "id": 82,
     "kind": "Notification",
     "project": "sub",
     "rev": "<rev>",
@@ -7866,7 +8026,7 @@
     "agent_id": null,
     "cwd": "",
     "data": {},
-    "id": 77,
+    "id": 81,
     "kind": "status",
     "project": "",
     "rev": "<rev>",
@@ -7884,7 +8044,7 @@
   },
   "request": "GET /api/task/E1/events",
   "status": 200,
-  "step": "167-events-e1"
+  "step": "171-events-e1"
  },
  {
   "body": [
@@ -7896,7 +8056,7 @@
       "ship"
      ]
     },
-    "id": 105,
+    "id": 109,
     "kind": "brief",
     "project": "",
     "rev": "<rev>",
@@ -7909,7 +8069,7 @@
     "agent_id": null,
     "cwd": "",
     "data": {},
-    "id": 104,
+    "id": 108,
     "kind": "status",
     "project": "",
     "rev": "<rev>",
@@ -7927,7 +8087,7 @@
   },
   "request": "GET /api/task/E2/events",
   "status": 200,
-  "step": "168-events-e2"
+  "step": "172-events-e2"
  },
  {
   "body": {
@@ -7941,7 +8101,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "169-bad-json"
+  "step": "173-bad-json"
  },
  {
   "body": {
@@ -7955,7 +8115,7 @@
   },
   "request": "POST /api/hook",
   "status": 400,
-  "step": "170-bad-json-hook"
+  "step": "174-bad-json-hook"
  },
  {
   "body": {
@@ -7969,7 +8129,7 @@
   },
   "request": "POST /api/task",
   "status": 400,
-  "step": "171-json-array-body"
+  "step": "175-json-array-body"
  },
  {
   "body": {
@@ -7983,7 +8143,7 @@
   },
   "request": "POST /api/agent",
   "status": 400,
-  "step": "172-json-scalar-body"
+  "step": "176-json-scalar-body"
  },
  {
   "body": {
@@ -7997,7 +8157,7 @@
   },
   "request": "POST /api/task",
   "status": 413,
-  "step": "173-body-over-1mb"
+  "step": "177-body-over-1mb"
  },
  {
   "body": "",
@@ -8009,7 +8169,7 @@
   },
   "request": "POST /api/hook",
   "status": 200,
-  "step": "174-hook-body-1mb-ok"
+  "step": "178-hook-body-1mb-ok"
  },
  {
   "body": {
@@ -8023,7 +8183,7 @@
   },
   "request": "POST /api/hook",
   "status": 413,
-  "step": "175-hook-body-over-8mb"
+  "step": "179-hook-body-over-8mb"
  },
  {
   "body": {
@@ -8167,7 +8327,7 @@
       "out": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
       "tool": "Bash"
      },
-     "id": 111,
+     "id": 115,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -8180,7 +8340,7 @@
      "agent_id": null,
      "cwd": "/work/e3",
      "data": {},
-     "id": 110,
+     "id": 114,
      "kind": "UserPromptSubmit",
      "project": "e3",
      "rev": "<rev>",
@@ -8193,7 +8353,7 @@
      "agent_id": null,
      "cwd": "/work/e3/sub/dir",
      "data": {},
-     "id": 109,
+     "id": 113,
      "kind": "UserPromptSubmit",
      "project": "dir",
      "rev": "<rev>",
@@ -8206,7 +8366,7 @@
      "agent_id": null,
      "cwd": "/work/e3x",
      "data": {},
-     "id": 108,
+     "id": 112,
      "kind": "UserPromptSubmit",
      "project": "e3x",
      "rev": "<rev>",
@@ -8219,7 +8379,7 @@
      "agent_id": null,
      "cwd": "/work",
      "data": {},
-     "id": 107,
+     "id": 111,
      "kind": "UserPromptSubmit",
      "project": "work",
      "rev": "<rev>",
@@ -8235,7 +8395,7 @@
       "action": "option",
       "option": "ship"
      },
-     "id": 106,
+     "id": 110,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -8252,7 +8412,7 @@
        "ship"
       ]
      },
-     "id": 105,
+     "id": 109,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -8265,7 +8425,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 104,
+     "id": 108,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8280,7 +8440,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 103,
+     "id": 107,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8295,7 +8455,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 102,
+     "id": 106,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8308,7 +8468,7 @@
      "agent_id": null,
      "cwd": "/work/e2e/e1",
      "data": {},
-     "id": 101,
+     "id": 105,
      "kind": "PreCompact",
      "project": "e1",
      "rev": "<rev>",
@@ -8321,7 +8481,7 @@
      "agent_id": "ag-77",
      "cwd": "/work/e2e",
      "data": {},
-     "id": 100,
+     "id": 104,
      "kind": "SubagentStop",
      "project": "e2e",
      "rev": "<rev>",
@@ -8334,7 +8494,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 99,
+     "id": 103,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8347,7 +8507,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 98,
+     "id": 102,
      "kind": "PostToolUseFailure",
      "project": "e2e",
      "rev": "<rev>",
@@ -8360,7 +8520,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 97,
+     "id": 101,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8373,7 +8533,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 96,
+     "id": 100,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8386,7 +8546,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 95,
+     "id": 99,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8399,7 +8559,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 94,
+     "id": 98,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8417,7 +8577,7 @@
       "out": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
       "tool": "Bash"
      },
-     "id": 93,
+     "id": 97,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -8432,7 +8592,7 @@
      "data": {
       "tool": "Read"
      },
-     "id": 92,
+     "id": 96,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -8450,7 +8610,7 @@
       "out": "oops",
       "tool": "Bash"
      },
-     "id": 91,
+     "id": 95,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -8468,7 +8628,7 @@
       "out": "Exit code 1",
       "tool": "Bash"
      },
-     "id": 90,
+     "id": 94,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -8487,7 +8647,7 @@
       "out": "line 23 token=[REDACTED]\nline 24 token=[REDACTED]\nline 25 token=[REDACTED]\nline 26 token=[REDACTED]\nline 27 token=[REDACTED]\nline 28 token=[REDACTED]\nline 29 token=[REDACTED]\nline 30 token=[REDACTED]\nline 31 token=[REDACTED]\nline 32 token=[REDACTED]\nline 33 token=[REDACTED]\nline 34 token=[REDACTED]\nline 35 token=[REDACTED]\nline 36 token=[REDACTED]\nline 37 token=[REDACTED]\nline 38 token=[REDACTED]\nline 39 token=[REDACTED]\nline 40 token=[REDACTED]\nline 41 token=[REDACTED]\nline 42 token=[REDACTED]\nline 43 token=[REDACTED]\nline 44 token=[REDACTED]\nline 45 token=[REDACTED]\nline 46 token=[REDACTED]\nline 47 token=[REDACTED]\nline 48 token=[REDACTED]\nline 49 token=[REDACTED]\nline 50 token=[REDACTED]\nline 51 token=[REDACTED]\nline 52 token=[REDACTED]\nline 53 token=[REDACTED]\nline 54 token=[REDACTED]\nline 55 token=[REDACTED]\nline 56 token=[REDACTED]\nline 57 token=[REDACTED]\nline 58 token=[REDACTED]\nline 59 token=[REDACTED]\nboom\nsecret=[REDACTED]\npartial",
       "tool": "Bash"
      },
-     "id": 89,
+     "id": 93,
      "kind": "PostToolUseFailure",
      "project": "e2e",
      "rev": "<rev>",
@@ -8502,7 +8662,7 @@
      "data": {
       "tool": "TodoWrite"
      },
-     "id": 88,
+     "id": 92,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -8517,7 +8677,7 @@
      "data": {
       "tool": "Glob"
      },
-     "id": 87,
+     "id": 91,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -8532,7 +8692,7 @@
      "data": {
       "tool": "Grep"
      },
-     "id": 86,
+     "id": 90,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -8547,7 +8707,7 @@
      "data": {
       "tool": "Edit"
      },
-     "id": 85,
+     "id": 89,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -8562,7 +8722,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 84,
+     "id": 88,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8575,7 +8735,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 83,
+     "id": 87,
      "kind": "SubagentStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -8588,7 +8748,7 @@
      "agent_id": "ag-77",
      "cwd": "/work/e2e",
      "data": {},
-     "id": 82,
+     "id": 86,
      "kind": "SubagentStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -8601,7 +8761,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 81,
+     "id": 85,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8614,7 +8774,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 80,
+     "id": 84,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -8627,7 +8787,7 @@
      "agent_id": null,
      "cwd": "/work/e2e/e1",
      "data": {},
-     "id": 79,
+     "id": 83,
      "kind": "Stop",
      "project": "e1",
      "rev": "<rev>",
@@ -8642,7 +8802,7 @@
      "data": {
       "type": "permission_prompt"
      },
-     "id": 78,
+     "id": 82,
      "kind": "Notification",
      "project": "sub",
      "rev": "<rev>",
@@ -8655,7 +8815,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 77,
+     "id": 81,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8668,7 +8828,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 76,
+     "id": 80,
      "kind": "UserPromptSubmit",
      "project": "",
      "rev": "<rev>",
@@ -8681,7 +8841,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 75,
+     "id": 79,
      "kind": "UserPromptSubmit",
      "project": "e2e",
      "rev": "<rev>",
@@ -8694,7 +8854,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 74,
+     "id": 78,
      "kind": "SessionEnd",
      "project": "e2e",
      "rev": "<rev>",
@@ -8707,7 +8867,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 73,
+     "id": 77,
      "kind": "SessionStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -8723,7 +8883,7 @@
       "model": "claude-opus",
       "source": "startup"
      },
-     "id": 72,
+     "id": 76,
      "kind": "SessionStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -8738,7 +8898,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 71,
+     "id": 75,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -8753,7 +8913,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 70,
+     "id": 74,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -8768,7 +8928,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 69,
+     "id": 73,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -8783,7 +8943,7 @@
      "data": {
       "action": "approve"
      },
-     "id": 68,
+     "id": 72,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -8799,7 +8959,7 @@
       "action": "option",
       "option": "hold"
      },
-     "id": 67,
+     "id": 71,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -8816,7 +8976,7 @@
        "go"
       ]
      },
-     "id": 66,
+     "id": 70,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -8831,7 +8991,22 @@
      "data": {
       "options": []
      },
-     "id": 65,
+     "id": 69,
+     "kind": "brief",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "review ready: late card",
+     "task_key": "N4",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {
+      "options": []
+     },
+     "id": 68,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -8849,7 +9024,7 @@
        "hold"
       ]
      },
-     "id": 64,
+     "id": 67,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -8862,7 +9037,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 63,
+     "id": 66,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8875,7 +9050,7 @@
      "agent_id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
      "cwd": "",
      "data": {},
-     "id": 62,
+     "id": 65,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8888,7 +9063,7 @@
      "agent_id": "ag-n3",
      "cwd": "",
      "data": {},
-     "id": 61,
+     "id": 64,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8901,7 +9076,7 @@
      "agent_id": "ag-n3",
      "cwd": "",
      "data": {},
-     "id": 60,
+     "id": 63,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8914,7 +9089,7 @@
      "agent_id": "ag-n2",
      "cwd": "",
      "data": {},
-     "id": 59,
+     "id": 62,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8927,7 +9102,7 @@
      "agent_id": "ag-n1",
      "cwd": "",
      "data": {},
-     "id": 58,
+     "id": 61,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8940,7 +9115,7 @@
      "agent_id": "ag-n1",
      "cwd": "",
      "data": {},
-     "id": 57,
+     "id": 60,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8953,7 +9128,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 56,
+     "id": 59,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8966,7 +9141,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 55,
+     "id": 58,
      "kind": "note",
      "project": "",
      "rev": "<rev>",
@@ -8979,7 +9154,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 54,
+     "id": 57,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -8992,7 +9167,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 53,
+     "id": 56,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -9005,13 +9180,52 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 52,
+     "id": 55,
      "kind": "note",
      "project": "",
      "rev": "<rev>",
      "session_id": "",
      "summary": "[REDACTED] key",
      "task_key": "N1",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 54,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "N5: building -> dropped",
+     "task_key": "N5",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 53,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "N5 created (building): Dropped later",
+     "task_key": "N5",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 52,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "N4 created (dropped): Dropped job",
+     "task_key": "N4",
      "ts": "<ts>"
     },
     {
@@ -9100,6 +9314,35 @@
     "T78": 1
    },
    "tasks": [
+    {
+     "archived": 0,
+     "branch": "",
+     "brief": "",
+     "brief_at": null,
+     "brief_cwd": "",
+     "brief_options": [],
+     "children": [],
+     "created_at": "<ts>",
+     "decision": null,
+     "done_at": "<ts>",
+     "end_at": "<ts>",
+     "key": "N5",
+     "last_event_at": "<ts>",
+     "mr_url": "",
+     "needs_you": false,
+     "next": "",
+     "notes": [],
+     "parent": null,
+     "parent_title": null,
+     "progress": null,
+     "project": "",
+     "rev": "<rev>",
+     "status": "dropped",
+     "title": "Dropped later",
+     "updated_at": "<ts>",
+     "waiting": "me",
+     "worktree": ""
+    },
     {
      "archived": 0,
      "branch": "",
@@ -9231,6 +9474,35 @@
      "rev": "<rev>",
      "status": "done",
      "title": "Finished last working day",
+     "updated_at": "<ts>",
+     "waiting": "me",
+     "worktree": ""
+    },
+    {
+     "archived": 0,
+     "branch": "",
+     "brief": "late card",
+     "brief_at": "<ts>",
+     "brief_cwd": "",
+     "brief_options": [],
+     "children": [],
+     "created_at": "<ts>",
+     "decision": null,
+     "done_at": "<ts>",
+     "end_at": "<ts>",
+     "key": "N4",
+     "last_event_at": "<ts>",
+     "mr_url": "",
+     "needs_you": false,
+     "next": "",
+     "notes": [],
+     "parent": null,
+     "parent_title": null,
+     "progress": null,
+     "project": "",
+     "rev": "<rev>",
+     "status": "dropped",
+     "title": "Dropped job",
      "updated_at": "<ts>",
      "waiting": "me",
      "worktree": ""
@@ -9930,7 +10202,7 @@
   },
   "request": "GET /api/state?since=101",
   "status": 200,
-  "step": "176-state-delta-since-first-cursor"
+  "step": "180-state-delta-since-first-cursor"
  },
  {
   "body": {
@@ -10138,7 +10410,7 @@
       "out": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
       "tool": "Bash"
      },
-     "id": 111,
+     "id": 115,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -10151,7 +10423,7 @@
      "agent_id": null,
      "cwd": "/work/e3",
      "data": {},
-     "id": 110,
+     "id": 114,
      "kind": "UserPromptSubmit",
      "project": "e3",
      "rev": "<rev>",
@@ -10164,7 +10436,7 @@
      "agent_id": null,
      "cwd": "/work/e3/sub/dir",
      "data": {},
-     "id": 109,
+     "id": 113,
      "kind": "UserPromptSubmit",
      "project": "dir",
      "rev": "<rev>",
@@ -10177,7 +10449,7 @@
      "agent_id": null,
      "cwd": "/work/e3x",
      "data": {},
-     "id": 108,
+     "id": 112,
      "kind": "UserPromptSubmit",
      "project": "e3x",
      "rev": "<rev>",
@@ -10190,7 +10462,7 @@
      "agent_id": null,
      "cwd": "/work",
      "data": {},
-     "id": 107,
+     "id": 111,
      "kind": "UserPromptSubmit",
      "project": "work",
      "rev": "<rev>",
@@ -10206,7 +10478,7 @@
       "action": "option",
       "option": "ship"
      },
-     "id": 106,
+     "id": 110,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -10223,7 +10495,7 @@
        "ship"
       ]
      },
-     "id": 105,
+     "id": 109,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -10236,7 +10508,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 104,
+     "id": 108,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10251,7 +10523,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 103,
+     "id": 107,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10266,7 +10538,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 102,
+     "id": 106,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10279,7 +10551,7 @@
      "agent_id": null,
      "cwd": "/work/e2e/e1",
      "data": {},
-     "id": 101,
+     "id": 105,
      "kind": "PreCompact",
      "project": "e1",
      "rev": "<rev>",
@@ -10292,7 +10564,7 @@
      "agent_id": "ag-77",
      "cwd": "/work/e2e",
      "data": {},
-     "id": 100,
+     "id": 104,
      "kind": "SubagentStop",
      "project": "e2e",
      "rev": "<rev>",
@@ -10305,7 +10577,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 99,
+     "id": 103,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10318,7 +10590,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 98,
+     "id": 102,
      "kind": "PostToolUseFailure",
      "project": "e2e",
      "rev": "<rev>",
@@ -10331,7 +10603,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 97,
+     "id": 101,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10344,7 +10616,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 96,
+     "id": 100,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10357,7 +10629,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 95,
+     "id": 99,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10370,7 +10642,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 94,
+     "id": 98,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10388,7 +10660,7 @@
       "out": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
       "tool": "Bash"
      },
-     "id": 93,
+     "id": 97,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -10403,7 +10675,7 @@
      "data": {
       "tool": "Read"
      },
-     "id": 92,
+     "id": 96,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -10421,7 +10693,7 @@
       "out": "oops",
       "tool": "Bash"
      },
-     "id": 91,
+     "id": 95,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -10439,7 +10711,7 @@
       "out": "Exit code 1",
       "tool": "Bash"
      },
-     "id": 90,
+     "id": 94,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -10458,7 +10730,7 @@
       "out": "line 23 token=[REDACTED]\nline 24 token=[REDACTED]\nline 25 token=[REDACTED]\nline 26 token=[REDACTED]\nline 27 token=[REDACTED]\nline 28 token=[REDACTED]\nline 29 token=[REDACTED]\nline 30 token=[REDACTED]\nline 31 token=[REDACTED]\nline 32 token=[REDACTED]\nline 33 token=[REDACTED]\nline 34 token=[REDACTED]\nline 35 token=[REDACTED]\nline 36 token=[REDACTED]\nline 37 token=[REDACTED]\nline 38 token=[REDACTED]\nline 39 token=[REDACTED]\nline 40 token=[REDACTED]\nline 41 token=[REDACTED]\nline 42 token=[REDACTED]\nline 43 token=[REDACTED]\nline 44 token=[REDACTED]\nline 45 token=[REDACTED]\nline 46 token=[REDACTED]\nline 47 token=[REDACTED]\nline 48 token=[REDACTED]\nline 49 token=[REDACTED]\nline 50 token=[REDACTED]\nline 51 token=[REDACTED]\nline 52 token=[REDACTED]\nline 53 token=[REDACTED]\nline 54 token=[REDACTED]\nline 55 token=[REDACTED]\nline 56 token=[REDACTED]\nline 57 token=[REDACTED]\nline 58 token=[REDACTED]\nline 59 token=[REDACTED]\nboom\nsecret=[REDACTED]\npartial",
       "tool": "Bash"
      },
-     "id": 89,
+     "id": 93,
      "kind": "PostToolUseFailure",
      "project": "e2e",
      "rev": "<rev>",
@@ -10473,7 +10745,7 @@
      "data": {
       "tool": "TodoWrite"
      },
-     "id": 88,
+     "id": 92,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -10488,7 +10760,7 @@
      "data": {
       "tool": "Glob"
      },
-     "id": 87,
+     "id": 91,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -10503,7 +10775,7 @@
      "data": {
       "tool": "Grep"
      },
-     "id": 86,
+     "id": 90,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -10518,7 +10790,7 @@
      "data": {
       "tool": "Edit"
      },
-     "id": 85,
+     "id": 89,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -10533,7 +10805,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 84,
+     "id": 88,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10546,7 +10818,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 83,
+     "id": 87,
      "kind": "SubagentStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -10559,7 +10831,7 @@
      "agent_id": "ag-77",
      "cwd": "/work/e2e",
      "data": {},
-     "id": 82,
+     "id": 86,
      "kind": "SubagentStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -10572,7 +10844,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 81,
+     "id": 85,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10585,7 +10857,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 80,
+     "id": 84,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -10598,7 +10870,7 @@
      "agent_id": null,
      "cwd": "/work/e2e/e1",
      "data": {},
-     "id": 79,
+     "id": 83,
      "kind": "Stop",
      "project": "e1",
      "rev": "<rev>",
@@ -10613,7 +10885,7 @@
      "data": {
       "type": "permission_prompt"
      },
-     "id": 78,
+     "id": 82,
      "kind": "Notification",
      "project": "sub",
      "rev": "<rev>",
@@ -10626,7 +10898,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 77,
+     "id": 81,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10639,7 +10911,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 76,
+     "id": 80,
      "kind": "UserPromptSubmit",
      "project": "",
      "rev": "<rev>",
@@ -10652,7 +10924,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 75,
+     "id": 79,
      "kind": "UserPromptSubmit",
      "project": "e2e",
      "rev": "<rev>",
@@ -10665,7 +10937,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 74,
+     "id": 78,
      "kind": "SessionEnd",
      "project": "e2e",
      "rev": "<rev>",
@@ -10678,7 +10950,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 73,
+     "id": 77,
      "kind": "SessionStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -10694,7 +10966,7 @@
       "model": "claude-opus",
       "source": "startup"
      },
-     "id": 72,
+     "id": 76,
      "kind": "SessionStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -10709,7 +10981,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 71,
+     "id": 75,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -10724,7 +10996,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 70,
+     "id": 74,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -10739,7 +11011,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 69,
+     "id": 73,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -10754,7 +11026,7 @@
      "data": {
       "action": "approve"
      },
-     "id": 68,
+     "id": 72,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -10770,7 +11042,7 @@
       "action": "option",
       "option": "hold"
      },
-     "id": 67,
+     "id": 71,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -10787,7 +11059,7 @@
        "go"
       ]
      },
-     "id": 66,
+     "id": 70,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -10802,7 +11074,22 @@
      "data": {
       "options": []
      },
-     "id": 65,
+     "id": 69,
+     "kind": "brief",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "review ready: late card",
+     "task_key": "N4",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {
+      "options": []
+     },
+     "id": 68,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -10820,7 +11107,7 @@
        "hold"
       ]
      },
-     "id": 64,
+     "id": 67,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -10833,7 +11120,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 63,
+     "id": 66,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10846,7 +11133,7 @@
      "agent_id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
      "cwd": "",
      "data": {},
-     "id": 62,
+     "id": 65,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10859,7 +11146,7 @@
      "agent_id": "ag-n3",
      "cwd": "",
      "data": {},
-     "id": 61,
+     "id": 64,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10872,7 +11159,7 @@
      "agent_id": "ag-n3",
      "cwd": "",
      "data": {},
-     "id": 60,
+     "id": 63,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10885,7 +11172,7 @@
      "agent_id": "ag-n2",
      "cwd": "",
      "data": {},
-     "id": 59,
+     "id": 62,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10898,7 +11185,7 @@
      "agent_id": "ag-n1",
      "cwd": "",
      "data": {},
-     "id": 58,
+     "id": 61,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10911,7 +11198,7 @@
      "agent_id": "ag-n1",
      "cwd": "",
      "data": {},
-     "id": 57,
+     "id": 60,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10924,7 +11211,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 56,
+     "id": 59,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10937,7 +11224,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 55,
+     "id": 58,
      "kind": "note",
      "project": "",
      "rev": "<rev>",
@@ -10950,7 +11237,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 54,
+     "id": 57,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10963,7 +11250,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 53,
+     "id": 56,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -10976,13 +11263,52 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 52,
+     "id": 55,
      "kind": "note",
      "project": "",
      "rev": "<rev>",
      "session_id": "",
      "summary": "[REDACTED] key",
      "task_key": "N1",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 54,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "N5: building -> dropped",
+     "task_key": "N5",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 53,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "N5 created (building): Dropped later",
+     "task_key": "N5",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 52,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "N4 created (dropped): Dropped job",
+     "task_key": "N4",
      "ts": "<ts>"
     },
     {
@@ -11504,58 +11830,6 @@
      "session_id": "",
      "summary": "P1 created (planned): A parent task",
      "task_key": "P1",
-     "ts": "<ts>"
-    },
-    {
-     "agent_id": null,
-     "cwd": "",
-     "data": {},
-     "id": 15,
-     "kind": "status",
-     "project": "",
-     "rev": "<rev>",
-     "session_id": "",
-     "summary": "F12 created (review): Approved without a session",
-     "task_key": "F12",
-     "ts": "<ts>"
-    },
-    {
-     "agent_id": null,
-     "cwd": "",
-     "data": {},
-     "id": 14,
-     "kind": "status",
-     "project": "",
-     "rev": "<rev>",
-     "session_id": "",
-     "summary": "F11 created (review): Decision acknowledged",
-     "task_key": "F11",
-     "ts": "<ts>"
-    },
-    {
-     "agent_id": null,
-     "cwd": "",
-     "data": {},
-     "id": 13,
-     "kind": "status",
-     "project": "",
-     "rev": "<rev>",
-     "session_id": "",
-     "summary": "F10 created (review): Reply delivered, not acknowledged",
-     "task_key": "F10",
-     "ts": "<ts>"
-    },
-    {
-     "agent_id": null,
-     "cwd": "",
-     "data": {},
-     "id": 12,
-     "kind": "status",
-     "project": "",
-     "rev": "<rev>",
-     "session_id": "",
-     "summary": "F9 archived",
-     "task_key": "F9",
      "ts": "<ts>"
     }
    ],
@@ -12281,6 +12555,64 @@
     {
      "archived": 0,
      "branch": "",
+     "brief": "late card",
+     "brief_at": "<ts>",
+     "brief_cwd": "",
+     "brief_options": [],
+     "children": [],
+     "created_at": "<ts>",
+     "decision": null,
+     "done_at": "<ts>",
+     "end_at": "<ts>",
+     "key": "N4",
+     "last_event_at": "<ts>",
+     "mr_url": "",
+     "needs_you": false,
+     "next": "",
+     "notes": [],
+     "parent": null,
+     "parent_title": null,
+     "progress": null,
+     "project": "",
+     "rev": "<rev>",
+     "status": "dropped",
+     "title": "Dropped job",
+     "updated_at": "<ts>",
+     "waiting": "me",
+     "worktree": ""
+    },
+    {
+     "archived": 0,
+     "branch": "",
+     "brief": "",
+     "brief_at": null,
+     "brief_cwd": "",
+     "brief_options": [],
+     "children": [],
+     "created_at": "<ts>",
+     "decision": null,
+     "done_at": "<ts>",
+     "end_at": "<ts>",
+     "key": "N5",
+     "last_event_at": "<ts>",
+     "mr_url": "",
+     "needs_you": false,
+     "next": "",
+     "notes": [],
+     "parent": null,
+     "parent_title": null,
+     "progress": null,
+     "project": "",
+     "rev": "<rev>",
+     "status": "dropped",
+     "title": "Dropped later",
+     "updated_at": "<ts>",
+     "waiting": "me",
+     "worktree": ""
+    },
+    {
+     "archived": 0,
+     "branch": "",
      "brief": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
      "brief_at": "<ts>",
      "brief_cwd": "/work/n2",
@@ -12591,7 +12923,7 @@
   },
   "request": "GET /api/state",
   "status": 200,
-  "step": "177-state-full-end"
+  "step": "181-state-full-end"
  },
  {
   "body": {
@@ -12605,12 +12937,12 @@
   },
   "request": "GET /api/standup?off=0",
   "status": 200,
-  "step": "178-standup-end"
+  "step": "182-standup-end"
  },
  {
   "body": {
-   "bytes": 16245,
-   "sha256": "2d984ec3f8022686083cd04762d2b8da4b70e62a033fecb9a3fe01bdb7845dbc"
+   "bytes": 16256,
+   "sha256": "c94b6f10e03a4888eee25aba6b9e5ef3c071dcf4657b9da559a50af82e2fb5c2"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -12620,7 +12952,7 @@
   },
   "request": "GET /architecture",
   "status": 200,
-  "step": "179-architecture-end"
+  "step": "183-architecture-end"
  },
  {
   "body": {
@@ -12698,7 +13030,7 @@
   },
   "request": "POST /api/task/G1/decision",
   "status": 200,
-  "step": "193-cli-wait-decision-while-waiting"
+  "step": "197-cli-wait-decision-while-waiting"
  },
  {
   "body": {
@@ -12713,7 +13045,7 @@
   },
   "request": "POST /api/session",
   "status": 200,
-  "step": "200-open-ticket-signs-in"
+  "step": "204-open-ticket-signs-in"
  },
  {
   "body": {
@@ -12753,7 +13085,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "201-cli-hook-task"
+  "step": "205-cli-hook-task"
  },
  {
   "body": {
@@ -12800,7 +13132,7 @@
   },
   "request": "POST /api/task/H1/brief",
   "status": 200,
-  "step": "202-cli-hook-brief"
+  "step": "206-cli-hook-brief"
  },
  {
   "body": {
@@ -12862,7 +13194,7 @@
   },
   "request": "POST /api/task/H1/decision",
   "status": 200,
-  "step": "203-cli-hook-decision"
+  "step": "207-cli-hook-decision"
  },
  {
   "body": {
@@ -13114,7 +13446,7 @@
      "agent_id": "ag-cli",
      "cwd": "/work/e2e",
      "data": {},
-     "id": 132,
+     "id": 136,
      "kind": "SubagentStop",
      "project": "e2e",
      "rev": "<rev>",
@@ -13127,7 +13459,7 @@
      "agent_id": null,
      "cwd": "/work/hk/h1",
      "data": {},
-     "id": 131,
+     "id": 135,
      "kind": "PostToolUse",
      "project": "h1",
      "rev": "<rev>",
@@ -13140,7 +13472,7 @@
      "agent_id": null,
      "cwd": "/work/hk/h1",
      "data": {},
-     "id": 130,
+     "id": 134,
      "kind": "PreToolUse",
      "project": "h1",
      "rev": "<rev>",
@@ -13159,7 +13491,7 @@
       "out": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
       "tool": "Bash"
      },
-     "id": 129,
+     "id": 133,
      "kind": "PostToolUseFailure",
      "project": "h1",
      "rev": "<rev>",
@@ -13174,7 +13506,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 128,
+     "id": 132,
      "kind": "PostToolUse",
      "project": "h1",
      "rev": "<rev>",
@@ -13190,7 +13522,7 @@
       "model": "m",
       "source": "resume"
      },
-     "id": 127,
+     "id": 131,
      "kind": "SessionStart",
      "project": "h1",
      "rev": "<rev>",
@@ -13203,7 +13535,7 @@
      "agent_id": null,
      "cwd": "/work/hk/h1",
      "data": {},
-     "id": 126,
+     "id": 130,
      "kind": "UserPromptSubmit",
      "project": "h1",
      "rev": "<rev>",
@@ -13216,7 +13548,7 @@
      "agent_id": null,
      "cwd": "/work/hk/h1",
      "data": {},
-     "id": 125,
+     "id": 129,
      "kind": "UserPromptSubmit",
      "project": "h1",
      "rev": "<rev>",
@@ -13231,7 +13563,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 124,
+     "id": 128,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -13248,7 +13580,7 @@
        "yes"
       ]
      },
-     "id": 123,
+     "id": 127,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -13261,7 +13593,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 122,
+     "id": 126,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -13274,7 +13606,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 121,
+     "id": 125,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -13290,7 +13622,7 @@
       "action": "option",
       "option": "go"
      },
-     "id": 120,
+     "id": 124,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -13305,7 +13637,7 @@
      "data": {
       "options": []
      },
-     "id": 119,
+     "id": 123,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -13324,7 +13656,7 @@
        "rework"
       ]
      },
-     "id": 118,
+     "id": 122,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -13337,7 +13669,7 @@
      "agent_id": "cli-ag",
      "cwd": "",
      "data": {},
-     "id": 117,
+     "id": 121,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -13350,7 +13682,7 @@
      "agent_id": "cli-ag",
      "cwd": "",
      "data": {},
-     "id": 116,
+     "id": 120,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -13363,7 +13695,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 115,
+     "id": 119,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -13376,7 +13708,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 114,
+     "id": 118,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -13389,7 +13721,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 113,
+     "id": 117,
      "kind": "note",
      "project": "",
      "rev": "<rev>",
@@ -13402,7 +13734,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 112,
+     "id": 116,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -13419,7 +13751,7 @@
       "out": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
       "tool": "Bash"
      },
-     "id": 111,
+     "id": 115,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -13432,7 +13764,7 @@
      "agent_id": null,
      "cwd": "/work/e3",
      "data": {},
-     "id": 110,
+     "id": 114,
      "kind": "UserPromptSubmit",
      "project": "e3",
      "rev": "<rev>",
@@ -13445,7 +13777,7 @@
      "agent_id": null,
      "cwd": "/work/e3/sub/dir",
      "data": {},
-     "id": 109,
+     "id": 113,
      "kind": "UserPromptSubmit",
      "project": "dir",
      "rev": "<rev>",
@@ -13458,7 +13790,7 @@
      "agent_id": null,
      "cwd": "/work/e3x",
      "data": {},
-     "id": 108,
+     "id": 112,
      "kind": "UserPromptSubmit",
      "project": "e3x",
      "rev": "<rev>",
@@ -13471,7 +13803,7 @@
      "agent_id": null,
      "cwd": "/work",
      "data": {},
-     "id": 107,
+     "id": 111,
      "kind": "UserPromptSubmit",
      "project": "work",
      "rev": "<rev>",
@@ -13487,7 +13819,7 @@
       "action": "option",
       "option": "ship"
      },
-     "id": 106,
+     "id": 110,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -13504,7 +13836,7 @@
        "ship"
       ]
      },
-     "id": 105,
+     "id": 109,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -13517,7 +13849,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 104,
+     "id": 108,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -13532,7 +13864,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 103,
+     "id": 107,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13547,7 +13879,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 102,
+     "id": 106,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13560,7 +13892,7 @@
      "agent_id": null,
      "cwd": "/work/e2e/e1",
      "data": {},
-     "id": 101,
+     "id": 105,
      "kind": "PreCompact",
      "project": "e1",
      "rev": "<rev>",
@@ -13573,7 +13905,7 @@
      "agent_id": "ag-77",
      "cwd": "/work/e2e",
      "data": {},
-     "id": 100,
+     "id": 104,
      "kind": "SubagentStop",
      "project": "e2e",
      "rev": "<rev>",
@@ -13586,7 +13918,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 99,
+     "id": 103,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13599,7 +13931,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 98,
+     "id": 102,
      "kind": "PostToolUseFailure",
      "project": "e2e",
      "rev": "<rev>",
@@ -13612,7 +13944,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 97,
+     "id": 101,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13625,7 +13957,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 96,
+     "id": 100,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13638,7 +13970,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 95,
+     "id": 99,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13651,7 +13983,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 94,
+     "id": 98,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13669,7 +14001,7 @@
       "out": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
       "tool": "Bash"
      },
-     "id": 93,
+     "id": 97,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -13684,7 +14016,7 @@
      "data": {
       "tool": "Read"
      },
-     "id": 92,
+     "id": 96,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -13702,7 +14034,7 @@
       "out": "oops",
       "tool": "Bash"
      },
-     "id": 91,
+     "id": 95,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -13720,7 +14052,7 @@
       "out": "Exit code 1",
       "tool": "Bash"
      },
-     "id": 90,
+     "id": 94,
      "kind": "PostToolUseFailure",
      "project": "e1",
      "rev": "<rev>",
@@ -13739,7 +14071,7 @@
       "out": "line 23 token=[REDACTED]\nline 24 token=[REDACTED]\nline 25 token=[REDACTED]\nline 26 token=[REDACTED]\nline 27 token=[REDACTED]\nline 28 token=[REDACTED]\nline 29 token=[REDACTED]\nline 30 token=[REDACTED]\nline 31 token=[REDACTED]\nline 32 token=[REDACTED]\nline 33 token=[REDACTED]\nline 34 token=[REDACTED]\nline 35 token=[REDACTED]\nline 36 token=[REDACTED]\nline 37 token=[REDACTED]\nline 38 token=[REDACTED]\nline 39 token=[REDACTED]\nline 40 token=[REDACTED]\nline 41 token=[REDACTED]\nline 42 token=[REDACTED]\nline 43 token=[REDACTED]\nline 44 token=[REDACTED]\nline 45 token=[REDACTED]\nline 46 token=[REDACTED]\nline 47 token=[REDACTED]\nline 48 token=[REDACTED]\nline 49 token=[REDACTED]\nline 50 token=[REDACTED]\nline 51 token=[REDACTED]\nline 52 token=[REDACTED]\nline 53 token=[REDACTED]\nline 54 token=[REDACTED]\nline 55 token=[REDACTED]\nline 56 token=[REDACTED]\nline 57 token=[REDACTED]\nline 58 token=[REDACTED]\nline 59 token=[REDACTED]\nboom\nsecret=[REDACTED]\npartial",
       "tool": "Bash"
      },
-     "id": 89,
+     "id": 93,
      "kind": "PostToolUseFailure",
      "project": "e2e",
      "rev": "<rev>",
@@ -13754,7 +14086,7 @@
      "data": {
       "tool": "TodoWrite"
      },
-     "id": 88,
+     "id": 92,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -13769,7 +14101,7 @@
      "data": {
       "tool": "Glob"
      },
-     "id": 87,
+     "id": 91,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -13784,7 +14116,7 @@
      "data": {
       "tool": "Grep"
      },
-     "id": 86,
+     "id": 90,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -13799,7 +14131,7 @@
      "data": {
       "tool": "Edit"
      },
-     "id": 85,
+     "id": 89,
      "kind": "PostToolUse",
      "project": "e1",
      "rev": "<rev>",
@@ -13814,7 +14146,7 @@
      "data": {
       "tool": "Bash"
      },
-     "id": 84,
+     "id": 88,
      "kind": "PostToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13827,7 +14159,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 83,
+     "id": 87,
      "kind": "SubagentStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -13840,7 +14172,7 @@
      "agent_id": "ag-77",
      "cwd": "/work/e2e",
      "data": {},
-     "id": 82,
+     "id": 86,
      "kind": "SubagentStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -13853,7 +14185,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 81,
+     "id": 85,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13866,7 +14198,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 80,
+     "id": 84,
      "kind": "PreToolUse",
      "project": "e2e",
      "rev": "<rev>",
@@ -13879,7 +14211,7 @@
      "agent_id": null,
      "cwd": "/work/e2e/e1",
      "data": {},
-     "id": 79,
+     "id": 83,
      "kind": "Stop",
      "project": "e1",
      "rev": "<rev>",
@@ -13894,7 +14226,7 @@
      "data": {
       "type": "permission_prompt"
      },
-     "id": 78,
+     "id": 82,
      "kind": "Notification",
      "project": "sub",
      "rev": "<rev>",
@@ -13907,7 +14239,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 77,
+     "id": 81,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -13920,7 +14252,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 76,
+     "id": 80,
      "kind": "UserPromptSubmit",
      "project": "",
      "rev": "<rev>",
@@ -13933,7 +14265,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 75,
+     "id": 79,
      "kind": "UserPromptSubmit",
      "project": "e2e",
      "rev": "<rev>",
@@ -13946,7 +14278,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 74,
+     "id": 78,
      "kind": "SessionEnd",
      "project": "e2e",
      "rev": "<rev>",
@@ -13959,7 +14291,7 @@
      "agent_id": null,
      "cwd": "/work/e2e",
      "data": {},
-     "id": 73,
+     "id": 77,
      "kind": "SessionStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -13975,7 +14307,7 @@
       "model": "claude-opus",
       "source": "startup"
      },
-     "id": 72,
+     "id": 76,
      "kind": "SessionStart",
      "project": "e2e",
      "rev": "<rev>",
@@ -13990,7 +14322,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 71,
+     "id": 75,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -14005,7 +14337,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 70,
+     "id": 74,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -14020,7 +14352,7 @@
      "data": {
       "action": "reply"
      },
-     "id": 69,
+     "id": 73,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -14035,7 +14367,7 @@
      "data": {
       "action": "approve"
      },
-     "id": 68,
+     "id": 72,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -14051,7 +14383,7 @@
       "action": "option",
       "option": "hold"
      },
-     "id": 67,
+     "id": 71,
      "kind": "decision",
      "project": "",
      "rev": "<rev>",
@@ -14068,7 +14400,7 @@
        "go"
       ]
      },
-     "id": 66,
+     "id": 70,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -14083,7 +14415,22 @@
      "data": {
       "options": []
      },
-     "id": 65,
+     "id": 69,
+     "kind": "brief",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "review ready: late card",
+     "task_key": "N4",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {
+      "options": []
+     },
+     "id": 68,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -14101,7 +14448,7 @@
        "hold"
       ]
      },
-     "id": 64,
+     "id": 67,
      "kind": "brief",
      "project": "",
      "rev": "<rev>",
@@ -14114,7 +14461,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 63,
+     "id": 66,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14127,7 +14474,7 @@
      "agent_id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
      "cwd": "",
      "data": {},
-     "id": 62,
+     "id": 65,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14140,7 +14487,7 @@
      "agent_id": "ag-n3",
      "cwd": "",
      "data": {},
-     "id": 61,
+     "id": 64,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14153,7 +14500,7 @@
      "agent_id": "ag-n3",
      "cwd": "",
      "data": {},
-     "id": 60,
+     "id": 63,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14166,7 +14513,7 @@
      "agent_id": "ag-n2",
      "cwd": "",
      "data": {},
-     "id": 59,
+     "id": 62,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14179,7 +14526,7 @@
      "agent_id": "ag-n1",
      "cwd": "",
      "data": {},
-     "id": 58,
+     "id": 61,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14192,7 +14539,7 @@
      "agent_id": "ag-n1",
      "cwd": "",
      "data": {},
-     "id": 57,
+     "id": 60,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14205,7 +14552,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 56,
+     "id": 59,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14218,7 +14565,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 55,
+     "id": 58,
      "kind": "note",
      "project": "",
      "rev": "<rev>",
@@ -14231,7 +14578,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 54,
+     "id": 57,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14244,7 +14591,7 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 53,
+     "id": 56,
      "kind": "status",
      "project": "",
      "rev": "<rev>",
@@ -14257,13 +14604,52 @@
      "agent_id": null,
      "cwd": "",
      "data": {},
-     "id": 52,
+     "id": 55,
      "kind": "note",
      "project": "",
      "rev": "<rev>",
      "session_id": "",
      "summary": "[REDACTED] key",
      "task_key": "N1",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 54,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "N5: building -> dropped",
+     "task_key": "N5",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 53,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "N5 created (building): Dropped later",
+     "task_key": "N5",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 52,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "N4 created (dropped): Dropped job",
+     "task_key": "N4",
      "ts": "<ts>"
     },
     {
@@ -14474,63 +14860,6 @@
      "session_id": "sess-fixture",
      "summary": "agent start: build helper (sonnet)",
      "task_key": "T3",
-     "ts": "<ts>"
-    },
-    {
-     "agent_id": null,
-     "cwd": "/work/alpha/f3",
-     "data": {
-      "type": "permission_prompt"
-     },
-     "id": 36,
-     "kind": "Notification",
-     "project": "alpha",
-     "rev": "<rev>",
-     "session_id": "sess-fixture",
-     "summary": "notification: Claude needs your permission",
-     "task_key": "F3",
-     "ts": "<ts>"
-    },
-    {
-     "agent_id": null,
-     "cwd": "/work/alpha/f3",
-     "data": {},
-     "id": 35,
-     "kind": "UserPromptSubmit",
-     "project": "alpha",
-     "rev": "<rev>",
-     "session_id": "sess-fixture",
-     "summary": "prompt: please continue with the build token=[REDACTED] now",
-     "task_key": "F3",
-     "ts": "<ts>"
-    },
-    {
-     "agent_id": null,
-     "cwd": "/work/alpha/f3",
-     "data": {
-      "model": "claude-opus",
-      "source": "startup"
-     },
-     "id": 34,
-     "kind": "SessionStart",
-     "project": "alpha",
-     "rev": "<rev>",
-     "session_id": "sess-fixture",
-     "summary": "session start (startup)",
-     "task_key": "F3",
-     "ts": "<ts>"
-    },
-    {
-     "agent_id": null,
-     "cwd": "",
-     "data": {},
-     "id": 33,
-     "kind": "status",
-     "project": "",
-     "rev": "<rev>",
-     "session_id": "",
-     "summary": "F7: planned -> done",
-     "task_key": "F7",
      "ts": "<ts>"
     }
    ],
@@ -15257,6 +15586,64 @@
     {
      "archived": 0,
      "branch": "",
+     "brief": "late card",
+     "brief_at": "<ts>",
+     "brief_cwd": "",
+     "brief_options": [],
+     "children": [],
+     "created_at": "<ts>",
+     "decision": null,
+     "done_at": "<ts>",
+     "end_at": "<ts>",
+     "key": "N4",
+     "last_event_at": "<ts>",
+     "mr_url": "",
+     "needs_you": false,
+     "next": "",
+     "notes": [],
+     "parent": null,
+     "parent_title": null,
+     "progress": null,
+     "project": "",
+     "rev": "<rev>",
+     "status": "dropped",
+     "title": "Dropped job",
+     "updated_at": "<ts>",
+     "waiting": "me",
+     "worktree": ""
+    },
+    {
+     "archived": 0,
+     "branch": "",
+     "brief": "",
+     "brief_at": null,
+     "brief_cwd": "",
+     "brief_options": [],
+     "children": [],
+     "created_at": "<ts>",
+     "decision": null,
+     "done_at": "<ts>",
+     "end_at": "<ts>",
+     "key": "N5",
+     "last_event_at": "<ts>",
+     "mr_url": "",
+     "needs_you": false,
+     "next": "",
+     "notes": [],
+     "parent": null,
+     "parent_title": null,
+     "progress": null,
+     "project": "",
+     "rev": "<rev>",
+     "status": "dropped",
+     "title": "Dropped later",
+     "updated_at": "<ts>",
+     "waiting": "me",
+     "worktree": ""
+    },
+    {
+     "archived": 0,
+     "branch": "",
      "brief": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
      "brief_at": "<ts>",
      "brief_cwd": "/work/n2",
@@ -15712,7 +16099,7 @@
   },
   "request": "GET /api/state",
   "status": 200,
-  "step": "215-cli-state-end"
+  "step": "219-cli-state-end"
  },
  {
   "body": {
@@ -15726,7 +16113,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "216-session-wrong-ticket-is-not-counted"
+  "step": "220-session-wrong-ticket-is-not-counted"
  },
  {
   "body": "",
@@ -15739,7 +16126,7 @@
   },
   "request": "GET /?token=wrong",
   "status": 302,
-  "step": "217-token-query-wrong-again"
+  "step": "221-token-query-wrong-again"
  },
  {
   "body": {
@@ -15753,7 +16140,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "218-session-wrong-token-1-of-5"
+  "step": "222-session-wrong-token-1-of-5"
  },
  {
   "body": {
@@ -15767,7 +16154,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "219-session-wrong-token-2-of-5"
+  "step": "223-session-wrong-token-2-of-5"
  },
  {
   "body": {
@@ -15781,7 +16168,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "220-session-wrong-token-3-of-5"
+  "step": "224-session-wrong-token-3-of-5"
  },
  {
   "body": {
@@ -15795,7 +16182,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "221-session-wrong-token-4-of-5"
+  "step": "225-session-wrong-token-4-of-5"
  },
  {
   "body": {
@@ -15809,7 +16196,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "222-session-wrong-token-5-of-5"
+  "step": "226-session-wrong-token-5-of-5"
  },
  {
   "body": {
@@ -15824,7 +16211,7 @@
   },
   "request": "POST /api/session",
   "status": 429,
-  "step": "223-session-sixth-wrong-token-throttled"
+  "step": "227-session-sixth-wrong-token-throttled"
  },
  {
   "body": {
@@ -15839,7 +16226,7 @@
   },
   "request": "POST /api/session",
   "status": 429,
-  "step": "224-session-right-token-also-throttled"
+  "step": "228-session-right-token-also-throttled"
  },
  {
   "body": "",
@@ -15852,7 +16239,7 @@
   },
   "request": "GET /?token=contract-token-0123456789",
   "status": 302,
-  "step": "225-token-query-right-token-is-not-throttled"
+  "step": "229-token-query-right-token-is-not-throttled"
  },
  {
   "body": {
@@ -15867,7 +16254,7 @@
   },
   "request": "POST /api/tickets",
   "status": 200,
-  "step": "226-ticket-while-throttled"
+  "step": "230-ticket-while-throttled"
  },
  {
   "body": {
@@ -15882,7 +16269,7 @@
   },
   "request": "POST /api/session",
   "status": 200,
-  "step": "227-session-ticket-is-not-throttled"
+  "step": "231-session-ticket-is-not-throttled"
  },
  {
   "body": {
@@ -15896,7 +16283,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "228-session-wrong-ticket-is-not-throttled"
+  "step": "232-session-wrong-ticket-is-not-throttled"
  },
  {
   "body": {
@@ -15910,6 +16297,6 @@
   },
   "request": "POST /api/session",
   "status": 400,
-  "step": "229-session-bad-body-is-not-throttled"
+  "step": "233-session-bad-body-is-not-throttled"
  }
 ]

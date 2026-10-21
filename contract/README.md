@@ -74,10 +74,10 @@ Every route of the `ROUTES` table (the `/architecture` page lists the same), plu
 - `/brand/`: the four files without a token, with a token, an unknown name, a real file that is not on the list, three traversal forms, an empty name.
 - Reads: `/api/state` (full, empty delta, garbage and negative `since`, delta after changes), `/api/standup` (`off=0`, default zone, garbage `off`), `/api/task/<key>/events` (fixture, hook-created, unknown, escaped key).
 - Wrong method or route: GET on a POST route, POST on a GET route, POST on `/`, unknown paths, a request-target that starts with `//` (read with one slash: the page, a read with the token, an unknown path; the canonical redirect never starts with `//`) (every POST step sends `Content-Type: application/json` unless the step says otherwise; `""` sends none).
-- `/api/task`: create, update, `running` alias, same status, done, reopen, redaction of `next` and notes, clipping (title 500, note 20000), clearing `waiting`, every validation error, parent set, self, missing, one level only, parent with children, clear, empty body.
+- `/api/task`: create, update, `running` alias, same status, done, reopen, `dropped` (created, and moved to later: over, never needs you, has an end), redaction of `next` and notes, clipping (title 500, note 20000), clearing `waiting`, every validation error, parent set, self, missing, one level only, parent with children, clear, empty body.
 - `/api/agent`: create, update, `task_key` alias, no task, failed, long id and name clipped, bad status, missing id, unknown task.
 - `/api/archive`: ok, unknown, missing key.
-- `/api/task/<key>/brief`: ok, on a done task (status kept), empty, too many options, options not a list, bad option id, option without label, duplicate, relative cwd, unknown task, clipping.
+- `/api/task/<key>/brief`: ok, on a done task and on a dropped one (status kept), empty, too many options, options not a list, bad option id, option without label, duplicate, relative cwd, unknown task, clipping.
 - `/api/task/<key>/decision`: option, reply, approve (no decision row), unknown option, empty reply, bad or missing action, reply over 20000 characters (400), reply of exactly 20000, unknown task, task without a brief folder.
 - `/api/decisions/wait`: relative or missing cwd, claim under a folder, nothing left, negative timeout, the `waiter` flag before and after a waiter was seen, and a real long-poll that is started first and delivered to by a decision made afterwards.
 - `/api/decision/<id>/done`: ok, again, unknown, a fixture decision that was delivered.

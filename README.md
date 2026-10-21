@@ -342,7 +342,8 @@ sheepdog version                    # the release, or the commit a checkout was 
 sheepdog open [--print]             # sign the browser in: open <SHEEPDOG_URL>/#ticket=<one-time ticket>, or print it
 ```
 
-Statuses: planned, analysing, building, review, testing, done, blocked.
+Statuses: planned, analysing, building, review, testing, done, blocked, dropped.
+`dropped` is a task that ended without shipping: it never needs you, it is grey with a cross in its own column (the last 2 days), and it is not in the standup or the Finished list.
 `task` creates the task if the key is new, otherwise updates only the given fields, and prints the task as JSON.
 `brief` posts a review card (markdown plus up to 5 option buttons); you answer on the board, and exactly one of `wait` or the next prompt in that folder delivers the answer.
 Card markdown can show pictures with `![alt](https://...)`.
@@ -392,7 +393,9 @@ A hook with no folder is accepted. Unset or empty allows every folder. The task,
 
 Nothing that names the person or the machine is stored.
 Before anything is written, paths and names are rewritten: a path under an allowed root becomes `<rootname>:<relative path>` (`alpha:src/main.go`), the home directory becomes `~`, temp dirs become `<tmp>/<file name>`, and the login user name and host name become `<user>` and `<host>`.
-This covers hook events (folder, commands, output, prompts), tasks, notes, review cards, replies and agents, and the folders that decision delivery compares are rewritten the same way, so delivery keeps working.
+This covers hook events (folder, commands, output, prompts), tasks, notes, agents and the feed and timeline lines, and the folders that decision delivery compares are rewritten the same way, so delivery keeps working.
+The one exception is the text a person or the farm writes for a person to read and run: a review card (its text and its option labels and hints, posted with the main token) and a reply are stored as written, secrets redacted, so a command in them stays runnable.
+The lines the board derives from them (the card's feed line, the timeline note, the next step) are rewritten like everything else.
 Secrets are redacted separately (tokens, passwords, keys, bearer headers).
 `sheepdog scrub [--db PATH] [--dry-run] [--allow DIR ...]` (Go) rewrites rows stored before this existed; stop the server first.
 `scripts/privacy-scan.sh` checks the files you are about to publish for the same kinds of leaks.

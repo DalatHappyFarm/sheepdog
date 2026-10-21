@@ -19,7 +19,7 @@ import (
 )
 
 var (
-	statuses      = []string{"planned", "analysing", "building", "review", "testing", "done", "blocked"}
+	statuses      = []string{"planned", "analysing", "building", "review", "testing", "done", "blocked", "dropped"}
 	agentStatuses = []string{"running", "done", "failed"}
 	waiting       = []string{"me", "agent", "qc", "po", "none"}
 )

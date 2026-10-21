@@ -49,7 +49,8 @@ def data_db():
     return new
 
 
-STATUSES = ["planned", "analysing", "building", "review", "testing", "done", "blocked"]
+STATUSES = ["planned", "analysing", "building", "review", "testing", "done", "blocked", "dropped"]
+ENDED = ("done", "dropped")  # a task that is over: done shipped, dropped ended without shipping; neither needs you
 AGENT_STATUSES = ["running", "done", "failed"]
 AGENT_TOOLS = ("Agent", "Task")  # the subagent tool was called Task before it was renamed Agent
 STALE_SECS = 2 * 3600
@@ -638,7 +639,7 @@ class DB:
             if col not in have:  # old DB: add the column, backfill done_at from the last update
                 self.c.execute("ALTER TABLE tasks ADD COLUMN %s %s" % (col, typ))
                 if col == "done_at":
-                    self.c.execute("UPDATE tasks SET done_at=updated_at WHERE status='done'")
+                    self.c.execute("UPDATE tasks SET done_at=updated_at WHERE status IN ('done','dropped')")
         self.c.execute("CREATE INDEX IF NOT EXISTS tasks_parent ON tasks(parent)")  # after the loop: an old DB gets the column first
         self.lock = threading.RLock()
         self.scrub = Scrubber.from_env()  # rewrites paths and names before anything is stored
@@ -720,8 +721,8 @@ class DB:
             t["decision"] = self.q1("SELECT id,option_id,label,text,status,created_at,delivered_at,done_at FROM decisions WHERE task_key=?"
                                     " ORDER BY id DESC LIMIT 1", (t["key"],))
         # A done task never needs you, whatever "waiting" was left at.
-        t["end_at"] = (t["done_at"] or t["updated_at"]) if t["status"] == "done" else None  # total = end_at - created_at; null while running
-        t["needs_you"] = t["status"] != "done" and (
+        t["end_at"] = (t["done_at"] or t["updated_at"]) if t["status"] in ENDED else None  # total = end_at - created_at; null while running
+        t["needs_you"] = t["status"] not in ENDED and (
             t["waiting"] == "me" or (not t["waiting"] and t["status"] in ("review", "testing")))
         with self.lock:  # sub-task derivations: a child knows its parent, a parent rolls its children up
             pt = self.q1("SELECT title FROM tasks WHERE key=?", (t["parent"],)) if t.get("parent") else None
@@ -733,16 +734,17 @@ class DB:
         return t
 
     def rollup(self, t, kids):
-        """a parent has no status of its own: it is derived from its sub-tasks (all done -> done; any blocked -> blocked; any
+        """a parent has no status of its own: it is derived from its sub-tasks (all over and one done -> done; all dropped -> dropped; any blocked -> blocked; any
         review/testing -> review; any building/analysing -> building; else planned). It needs you when any child does."""
         st = [k["status"] for k in kids]
         by = {s: st.count(s) for s in STATUSES if s in st}
-        t["status"] = ("done" if by.get("done") == len(st) else "blocked" if "blocked" in by else "review" if "review" in by or "testing" in by
+        t["status"] = ("done" if by.get("done", 0) + by.get("dropped", 0) == len(st) and "done" in by else "dropped" if by.get("dropped") == len(st)
+                       else "blocked" if "blocked" in by else "review" if "review" in by or "testing" in by
                        else "building" if "building" in by or "analysing" in by else "planned")
         t["progress"] = {"total": len(st), "by_status": by, "done": by.get("done", 0)}
-        t["needs_you"] = any(k["status"] != "done" and (k["waiting"] == "me" or (not k["waiting"] and k["status"] in ("review", "testing"))) for k in kids)
+        t["needs_you"] = any(k["status"] not in ENDED and (k["waiting"] == "me" or (not k["waiting"] and k["status"] in ("review", "testing"))) for k in kids)
         t["created_at"] = min([k["created_at"] for k in kids if k["created_at"]] or [t["created_at"]])  # started = the earliest child
-        t["end_at"] = max(k["done_at"] or k["updated_at"] or 0 for k in kids) if t["status"] == "done" else None  # total runs until the last child is done
+        t["end_at"] = max(k["done_at"] or k["updated_at"] or 0 for k in kids) if t["status"] in ENDED else None  # total runs until the last child is over
 
     def get_task(self, key):
         t = self.q1("SELECT * FROM tasks WHERE key=?", (key,))
@@ -795,12 +797,12 @@ class DB:
             r = self.bump()
             if row is None:
                 f.setdefault("title", key)
-                f.update(status=status or "planned", done_at=now if status == "done" else None, notes="[]", created_at=now, updated_at=now, archived=0, rev=r, key=key)
+                f.update(status=status or "planned", done_at=now if status in ENDED else None, notes="[]", created_at=now, updated_at=now, archived=0, rev=r, key=key)
                 self.c.execute("INSERT INTO tasks(%s) VALUES(%s)" % (",".join(f), ",".join("?" * len(f))), list(f.values()))
                 self.event("status", "%s created (%s): %s" % (key, f["status"], f["title"]), task=key, ts=now)
             else:
                 if status and status != row["status"]:
-                    f.update(status=status, done_at=now if status == "done" else None)
+                    f.update(status=status, done_at=now if status in ENDED else None)
                     self.event("status", "%s: %s -> %s" % (key, row["status"], status), task=key, ts=now)
                 if f:
                     f.update(updated_at=now, rev=r)
@@ -819,7 +821,8 @@ class DB:
 
     def set_brief(self, key, d):
         """a review card: markdown + up to 5 option buttons. Replaces the previous one and hands the task to the developer."""
-        brief = redact(self.scrub.text(str(d.get("brief") or ""))).strip()[:TEXT_MAX]
+        # a card is the farm speaking to the farmer (main token only): its text is stored as written, so a command in it stays runnable; secrets are still redacted
+        brief = redact(str(d.get("brief") or "")).strip()[:TEXT_MAX]
         if not brief:
             raise ValueError("brief required")
         opts = d.get("options") or []
@@ -831,7 +834,7 @@ class DB:
                 raise ValueError("each option needs an id ([a-z0-9-], max 32) and a label")
             if any(c["id"] == o["id"] for c in clean):
                 raise ValueError("duplicate option id " + o["id"])
-            clean.append({"id": o["id"], "label": redact(self.scrub.text(str(o["label"]).strip()))[:80], "hint": redact(self.scrub.text(str(o.get("hint") or "").strip()))[:200],
+            clean.append({"id": o["id"], "label": redact(str(o["label"]).strip())[:80], "hint": redact(str(o.get("hint") or "").strip())[:200],
                           "primary": bool(o.get("primary"))})
         cwd = str(d.get("cwd") or "")
         if cwd and not cwd.startswith("/"):
@@ -843,16 +846,16 @@ class DB:
             now = max(int(time.time()), (self.q1("SELECT MAX(created_at) m FROM decisions WHERE task_key=?", (key,))["m"] or 0) + 1)
             # a review card means the work is waiting for review: the column and the next step follow (a done task keeps both)
             self.c.execute("UPDATE tasks SET brief=?, brief_options=?, brief_at=?, brief_cwd=?, waiting='me', updated_at=?, rev=?,"
-                           " status=CASE WHEN status='done' THEN status ELSE 'review' END,"
-                           " next=CASE WHEN status='done' THEN next ELSE 'Review card ready' END WHERE key=?",
+                           " status=CASE WHEN status IN ('done','dropped') THEN status ELSE 'review' END,"
+                           " next=CASE WHEN status IN ('done','dropped') THEN next ELSE 'Review card ready' END WHERE key=?",
                            (brief, json.dumps(clean), now, cwd, now, self.bump(), key))
-            self.event("brief", "review ready: " + clip(brief.lstrip("# ").split("\n")[0], 100), task=key, ts=now, data={"options": [c["id"] for c in clean]})
+            self.event("brief", "review ready: " + clip(self.scrub.text(brief.lstrip("# ").split("\n")[0]), 100), task=key, ts=now, data={"options": [c["id"] for c in clean]})
         return self.get_task(key)
 
     def decide(self, key, d):
         """the developer's answer to a needs-you task: a timeline note, the ball goes back to the agent, and (when the task has a
         review brief with a cwd) a pending decision row for the Claude session that owns it. Runs nothing."""
-        act, text = d.get("action"), redact(self.scrub.text(str(d.get("text") or "").strip()))
+        act, text = d.get("action"), redact(str(d.get("text") or "").strip())  # a reply goes to the agent as written (a path in it must stay a path); the copies shown on the board are rewritten
         if len(text) > TEXT_MAX:
             raise ValueError("Too long: %d / %d characters" % (len(text), TEXT_MAX))
         if act not in ("approve", "reply", "option"):
@@ -868,16 +871,16 @@ class DB:
                 o = next((o for o in t["brief_options"] if o["id"] == d.get("option")), None)
                 if not o:
                     raise ValueError("unknown option")
-                oid, label, note = o["id"], o["label"], "Decision: " + o["label"]
+                oid, label, note = o["id"], o["label"], "Decision: " + self.scrub.text(o["label"])
             elif act == "reply":
-                label, note = "Reply", "Reply: " + text
+                label, note = "Reply", "Reply: " + self.scrub.text(text)
             else:
                 note = "Decision: approve and merge"
-            what = label if act == "option" else "your reply" if act == "reply" else "approve and merge"
+            what = self.scrub.text(label) if act == "option" else "your reply" if act == "reply" else "approve and merge"
             # the ball goes back to the agent, so the column follows the work (a done task keeps its status and next)
             self.c.execute("UPDATE tasks SET notes=?, waiting='agent', updated_at=?, rev=?,"
-                           " status=CASE WHEN status='done' THEN status ELSE 'building' END,"
-                           " next=CASE WHEN status='done' THEN next ELSE ? END WHERE key=?",
+                           " status=CASE WHEN status IN ('done','dropped') THEN status ELSE 'building' END,"
+                           " next=CASE WHEN status IN ('done','dropped') THEN next ELSE ? END WHERE key=?",
                            (json.dumps(t["notes"] + [{"ts": now, "text": note}]), now, self.bump(), "Acting on: " + what, key))
             if act != "approve" and t["brief_cwd"]:
                 self.c.execute("INSERT INTO decisions(task_key,option_id,label,text,cwd,created_at,rev) VALUES(?,?,?,?,?,?,?)",
@@ -1120,7 +1123,7 @@ class DB:
         ref = lambda t: t["key"] + " " + t["title"] + "".join(" (!%s)" % m.group(1) for m in [MR_RE.search(t["mr_url"])] if m)
         live = {r["task_key"] for r in self.q("SELECT task_key FROM agents WHERE status='running' AND COALESCE(last_event_at,started_at)>=?", (now - STALE_SECS,))}
         today = [ref(t) for t in self.q(span(d, d + 1))]
-        for t in self.q("SELECT * FROM tasks WHERE archived=0 AND status!='done'"):
+        for t in self.q("SELECT * FROM tasks WHERE archived=0 AND status NOT IN ('done','dropped')"):
             if t["status"] in ("analysing", "building", "review", "testing") or t["key"] in live:
                 today.append(ref(t))
         blocked = [ref(t) for t in self.q("SELECT * FROM tasks WHERE archived=0 AND status='blocked'")]

@@ -87,7 +87,7 @@ We aim to acknowledge a report within 7 days.
 - `GET /api/decisions/wait` claims decisions, so it accepts the main token in the `Authorization` header only: not a cookie (none authenticates), and not a browser session either.
   A card can hold a picture whose address is this very route, and the browser requests it when the farmer merely opens the card; the request carries no credential, and claims nothing.
 - Hooks are accepted only from the folders in `SHEEPDOG_ALLOW` when it is set; anything else is dropped before it is stored.
-- Secrets (tokens, passwords, keys, bearer headers) are redacted, and home, temp and root paths, the user name and the host name are rewritten, before anything is written to the database.
+- Secrets (tokens, passwords, keys, bearer headers) are redacted, and home, temp and root paths, the user name and the host name are rewritten, before anything is written to the database, except the text of a review card and of a reply, which is stored as written (secrets still redacted) so a command in it stays runnable; a card comes only with the main token, and the lines the board derives from it are rewritten.
 - Card markdown is escaped before it is shown; links and pictures (`![alt](url)`) are made only from http and https addresses.
   Your browser loads a picture (no referrer is sent) while the card is open only when its address is on the board's own origin or a loopback host (`127.0.0.1`, `::1`, `localhost`); a picture from any other host is shown as a plain link and nothing is requested.
 - The server does not run anything: it only stores events and shows them.

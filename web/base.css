@@ -11,7 +11,7 @@
 --wnbg:#693200;--wntx:#FCE4A6;--wnbd:#F68909;--wnic:#FBC828;--inbg:#123263;--intx:#CFE1FD;--inbd:#4688EC;--inic:#4688EC;
 --dsbg:#48245D;--dstx:#EED7FC;--dsbd:#BF63F3;--dsic:#BF63F3;--ov:#10121499;--sh1:0 0 0 1px #00000000,0 1px 1px #01040480,0 0 1px #01040480;--sh2:0 0 0 1px #BDBDBD1F,0 8px 12px #0104045C,0 0 1px 1px #01040480}
 html{--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--pg:24px;--sw:360px}
-.s-planned{--sv:var(--mu);--sb:var(--neu);--sx:var(--tx);--sd:var(--bdb)}.s-analysing{--sv:var(--dsic);--sb:var(--dsbg);--sx:var(--dstx);--sd:var(--dsbd)}
+.s-planned,.s-dropped{--sv:var(--mu);--sb:var(--neu);--sx:var(--tx);--sd:var(--bdb)}.s-analysing{--sv:var(--dsic);--sb:var(--dsbg);--sx:var(--dstx);--sd:var(--dsbd)}
 .s-building,.s-testing{--sv:var(--inic);--sb:var(--inbg);--sx:var(--intx);--sd:var(--inbd)}.s-review{--sv:var(--wnic);--sb:var(--wnbg);--sx:var(--wntx);--sd:var(--wnbd)}
 .s-blocked{--sv:var(--dnic);--sb:var(--dnbg);--sx:var(--dntx);--sd:var(--dnbd)}.s-done{--sv:var(--okic);--sb:var(--okbg);--sx:var(--oktx);--sd:var(--okbd)}
 *{box-sizing:border-box}

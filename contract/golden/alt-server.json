@@ -160,8 +160,8 @@
   },
   {
    "body": {
-    "bytes": 89692,
-    "sha256": "c1bc177ee359240e314d1e8027fc870932e904c905f0b3a33d659bb8c482456f"
+    "bytes": 89579,
+    "sha256": "57a03d9d135359ad44af50977f1935d83784fe6dd1a4c5cdda213c325e7a642d"
    },
    "content_type": "text/html; charset=utf-8",
    "headers": {
@@ -175,8 +175,8 @@
   },
   {
    "body": {
-    "bytes": 89692,
-    "sha256": "c1bc177ee359240e314d1e8027fc870932e904c905f0b3a33d659bb8c482456f"
+    "bytes": 89579,
+    "sha256": "57a03d9d135359ad44af50977f1935d83784fe6dd1a4c5cdda213c325e7a642d"
    },
    "content_type": "text/html; charset=utf-8",
    "headers": {

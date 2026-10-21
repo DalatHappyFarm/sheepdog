@@ -886,6 +886,28 @@ class BoardTest(unittest.TestCase):
         child = [t for t in self.state()["tasks"] if t["key"] == "RU4-0"][0]
         self.assertEqual((child["parent"], child["parent_title"]), ("RU4", "parent RU4"))
 
+    def test_dropped_is_over_but_not_done(self):
+        db = self.srv.db
+        up = lambda k, **d: db.task_upsert(dict(key=k, **d))
+        t = up("DR1", title="dropped job", status="dropped", waiting="me", next="x")
+        self.assertEqual((t["status"], t["needs_you"], t["end_at"] is not None), ("dropped", False, True))  # over: never needs you, has an end
+        t = up("DR2", title="running job", status="building", waiting="me")
+        t = up("DR2", status="dropped")  # moved there later: the end is stamped
+        self.assertEqual((t["needs_you"], t["end_at"] is not None, t["done_at"] is not None), (False, True, True))
+        db.set_brief("DR2", {"brief": "late card", "options": []})  # a late card does not bring it back
+        self.assertEqual(db.get_task("DR2")["status"], "dropped")
+        self.assertNotIn("DR1", db.standup())  # not a success: not in the standup
+        self.assertNotIn("DR2", db.standup())
+        self.assertEqual(self.cli("task", "DR3", "--title", "t", "--status", "dropped").returncode, 0)
+        self.assertEqual(db.get_task("DR3")["status"], "dropped")
+        self.assertIn("dropped", sheepdog.STATUSES)
+        for n, (kids, want) in enumerate([(("done", "dropped"), "done"), (("dropped", "dropped"), "dropped"), (("dropped", "building"), "building")]):
+            up("DP%d" % n, title="parent")
+            for i, st in enumerate(kids):
+                up("DP%d-%d" % (n, i), title="kid", status=st, parent="DP%d" % n, waiting="me")
+            self.assertEqual(db.get_task("DP%d" % n)["status"], want, kids)
+        self.assertFalse(db.get_task("DP0")["needs_you"])  # a dropped sub-task waiting on me does not make the parent need you
+
     def test_cli_parent_set_and_clear(self):
         self.cli("task", "CP1", "--title", "big")
         t = json.loads(self.cli("task", "CP2", "--title", "piece", "--parent", "CP1").stdout)
@@ -1217,11 +1239,13 @@ class PrivacyTest(unittest.TestCase):
                  "--next", "ask jdoe@example.com about %s/.ssh" % home, "--note", "ran in %s/run1 on jdoes-mbp.local" % tmp)
         self.cli("agent", "ag-1", "--task", "P1", "--name", "jdoe's helper in %s" % a, "--model", "model-jdoe")
         md = os.path.join(self.tmp.name, "b.md")
+        card = "## Review %s/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and %s/out.txt" % (a, tmp)
         with open(md, "w") as f:
-            f.write("## Review %s/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and %s/out.txt\n" % (a, tmp))
+            f.write(card + "\n")
         r = self.cli("brief", "P1", "--file", md, "--option", "go|Go for jdoe|%s/hint" % home, "--cwd", a + "/web")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.call("POST", "/api/task/P1/decision", {"action": "reply", "text": "use %s/other and ask jdoe" % a})
+        reply = "use %s/other and ask jdoe" % a
+        self.call("POST", "/api/task/P1/decision", {"action": "reply", "text": reply})
         ev = {"SessionStart": dict(source="startup in /Users/jdoe", model="m-jdoe"), "SessionEnd": dict(reason="done at /Users/jdoe/x"), "Stop": {},
               "UserPromptSubmit": dict(prompt="look at %s/z.go, jdoe@example.com, token=abc123secret, %s/f" % (a, tmp)),
               "Notification": dict(message="jdoe needs %s/perm" % a, notification_type="permission_prompt"),
@@ -1247,10 +1271,35 @@ class PrivacyTest(unittest.TestCase):
         out = [json.dumps(dump), self.call("GET", "/api/state")[1], self.call("GET", "/api/standup?off=0")[1], self.call("GET", "/api/task/P1/events")[1],
                self.call("GET", "/api/decisions/wait?cwd=%s&timeout=0" % a)[1], self.call("GET", "/")[1], self.call("GET", "/architecture")[1]]
         out += [self.cli("task", "P1", "--note", "again from %s" % a).stdout]
+        # what is written for a person to read and run is stored as written (README, Privacy): the card, its option and the reply; everything derived from them is rewritten
+        written = [json.dumps(x)[1:-1] for x in (card, "Go for jdoe", home + "/hint", reply)]
+        for w in written:
+            self.assertIn(w, out[0], w)
         for blob in out:
+            for w in written:
+                blob = blob.replace(w, "")
             for bad in self.FORBIDDEN:
                 self.assertNotIn(bad, blob.replace("/Users/<name>", ""), bad)
         self.assertIn("alpha:web/a.go", self.call("GET", "/api/state")[1])  # rewritten, not dropped
+
+    def test_a_card_keeps_the_command_the_farm_wrote(self):
+        """a plot's folder is a root, so a hook that names it gets `slug:`; a card from the farm with the same folder must stay a runnable command"""
+        cmd = "git -C /path/to/project pull /path/to/plots/slug main"
+        self.srv.db.scrub = sheepdog.Scrubber(["/path/to/plots/slug"])
+        md = os.path.join(self.tmp.name, "c.md")
+        with open(md, "w") as f:
+            f.write("Bring the fix in: `%s`\n" % cmd)
+        self.cli("task", "C1", "--title", "adopted")
+        r = self.cli("brief", "C1", "--file", md, "--option", "go|Run %s|%s" % (cmd, cmd), "--cwd", "/path/to/plots/slug")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        t = json.loads(self.call("GET", "/api/state")[1])["tasks"][0]
+        self.assertEqual(t["brief"], "Bring the fix in: `%s`" % cmd)
+        self.assertEqual((t["brief_options"][0]["label"], t["brief_options"][0]["hint"]), ("Run " + cmd, cmd))
+        self.assertEqual(t["brief_cwd"], "slug:")  # the folder the board compares is still rewritten
+        self.call("POST", "/api/task/C1/decision", {"action": "reply", "text": "run " + cmd})
+        self.assertEqual(self.srv.db.q1("SELECT text FROM decisions")["text"], "run " + cmd)  # the agent gets the reply as typed
+        self.hook(hook_event_name="UserPromptSubmit", prompt="see " + cmd, cwd="/path/to/plots/slug")
+        self.assertNotIn("/path/to/plots/slug", json.dumps(self.srv.db.q("SELECT summary,data FROM events")))  # a hook is still rewritten
 
     def test_delivery_still_matches_rewritten_folders(self):
         a = "/Users/jdoe/dev/alpha"
@@ -2756,6 +2805,38 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(r["hint"][0], block(2))  # an option's hint wraps whole ...
         self.assertTrue(whole(r["hint"][1]), r["hint"])  # ... also a long one (it was cut after two lines)
         self.assertEqual(r["agent"], "nowrap")
+
+    def test_card_text_hints_quotes_clicks_and_dropped(self):
+        hint = "The facts from the letter stay as [to confirm] placeholders and nothing else is done, so the farmer can still confirm each one later"
+        brief = "# Letter\n\nAsked:\n> Xin hien thi dia chi <b>ngay</b> & duoi tieu de.\n> A second line.\n\nAfter the quote.\n"
+
+        def seed(url, cli):
+            cli("task", "Q1", "--title", "letter", "--status", "review", "--waiting", "me")
+            cli("task", "Q2", "--title", "an old job", "--status", "done")
+            cli("task", "Q3", "--title", "the farm dropped this", "--status", "dropped", "--waiting", "me")
+            md = os.path.join(tempfile.mkdtemp(), "q.md")
+            with open(md, "w") as f:
+                f.write(brief)
+            cli("brief", "Q1", "--file", md, "--option", "a|Ready - fix it|" + hint, "--option", "b|Ready|" + hint, "--option", "c|Won't fix", "--option", "d|Not now|" + hint, "--cwd", "/q1")
+        js = """const q=s=>d.querySelector(s),cs=e=>w.getComputedStyle(e),o={w:w.innerWidth};
+            w.openPanel('Q1');const sm=q('#rv-opts .ob small'),bq=q('#rv-md blockquote');
+            o.hint=[sm.scrollHeight>sm.clientHeight+1,cs(sm).display,Math.round(sm.getBoundingClientRect().height/parseFloat(cs(sm).lineHeight))];
+            o.bq=bq?[bq.textContent,bq.querySelectorAll('b').length,bq.innerHTML.includes('&lt;b&gt;'),q('#rv-md').textContent.includes('> Xin')]:null;
+            w.closePanel();const old=d.getElementById('t-Q2');  // a poll replaces the column between the press and the release: the press still ends as a click
+            old.dispatchEvent(new w.MouseEvent('mousedown',{bubbles:true,button:0}));w.eval("cache.cols=''");w.render();
+            const now=d.getElementById('t-Q2');now.dispatchEvent(new w.MouseEvent('mouseup',{bubbles:true,button:0}));
+            o.replaced=[old!==now,!old.isConnected,w.eval('sel')];
+            const dc=q('#cl-dropped');o.dropped=dc?[dc.querySelectorAll('.cd.s-dropped').length,!!dc.closest('.col').querySelector('.chd .g-x'),dc.textContent.includes('Dropped'),!dc.querySelector('.nd')]:null;
+            return o"""
+        for width in (1440, 400):
+            r = self.probe(js, w=width, h=900, seed=seed)
+            self.assertEqual(r["w"], width)
+            self.assertEqual(r["hint"][:2], [False, "block"], r)  # the description under an option is not cut, at any width
+            self.assertGreaterEqual(r["hint"][2], 3, r)  # and it is long enough to need more than the two lines it was cut to
+            self.assertEqual(r["bq"][0], "Xin hien thi dia chi <b>ngay</b> & duoi tieu de.A second line.", r)  # a quote block, "> " gone, the text escaped
+            self.assertEqual(r["bq"][1:], [0, True, False], r)
+            self.assertEqual(r["replaced"], [True, True, "Q2"], r)
+            self.assertEqual(r["dropped"], [1, True, True, True], r)  # a dropped task has its own grey place and never needs you
 
     def test_the_header_keeps_the_search_and_the_buttons_together_below_1250_px(self):
         # below 1250 px the chips take a row of their own (the toolbar used to lose its last button to the second row, alone)

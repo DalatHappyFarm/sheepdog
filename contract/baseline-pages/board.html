@@ -17,7 +17,7 @@
 --wnbg:#693200;--wntx:#FCE4A6;--wnbd:#F68909;--wnic:#FBC828;--inbg:#123263;--intx:#CFE1FD;--inbd:#4688EC;--inic:#4688EC;
 --dsbg:#48245D;--dstx:#EED7FC;--dsbd:#BF63F3;--dsic:#BF63F3;--ov:#10121499;--sh1:0 0 0 1px #00000000,0 1px 1px #01040480,0 0 1px #01040480;--sh2:0 0 0 1px #BDBDBD1F,0 8px 12px #0104045C,0 0 1px 1px #01040480}
 html{--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--pg:24px;--sw:360px}
-.s-planned{--sv:var(--mu);--sb:var(--neu);--sx:var(--tx);--sd:var(--bdb)}.s-analysing{--sv:var(--dsic);--sb:var(--dsbg);--sx:var(--dstx);--sd:var(--dsbd)}
+.s-planned,.s-dropped{--sv:var(--mu);--sb:var(--neu);--sx:var(--tx);--sd:var(--bdb)}.s-analysing{--sv:var(--dsic);--sb:var(--dsbg);--sx:var(--dstx);--sd:var(--dsbd)}
 .s-building,.s-testing{--sv:var(--inic);--sb:var(--inbg);--sx:var(--intx);--sd:var(--inbd)}.s-review{--sv:var(--wnic);--sb:var(--wnbg);--sx:var(--wntx);--sd:var(--wnbd)}
 .s-blocked{--sv:var(--dnic);--sb:var(--dnbg);--sx:var(--dntx);--sd:var(--dnbd)}.s-done{--sv:var(--okic);--sb:var(--okbg);--sx:var(--oktx);--sd:var(--okbd)}
 *{box-sizing:border-box}
@@ -113,7 +113,7 @@ main,aside.rail,.grp{display:flex;flex-direction:column;gap:16px;min-width:0}
 .col2{min-width:0;display:flex;flex-direction:column}
 .cc{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .el{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.rw .el{text-align:right}.rw.stale .el{color:var(--t2)}
-.ee{font:11px/16px var(--mono);color:var(--mu);overflow-wrap:anywhere}.rw .ee,.ttl,.nx,.ob small,.nd .tt,.dn .t1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ee{font:11px/16px var(--mono);color:var(--mu);overflow-wrap:anywhere}.rw .ee,.ttl,.nx,.nd .tt,.dn .t1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bh{display:flex;align-items:center;gap:8px;min-height:32px;flex-wrap:wrap;margin-bottom:10px}
 .ft{padding-right:3px}
 .ft button{width:18px;height:18px;display:grid;place-items:center;border:0;background:transparent;color:inherit;border-radius:50%}
@@ -168,7 +168,7 @@ main,aside.rail,.grp{display:flex;flex-direction:column;gap:16px;min-width:0}
 .pv{max-width:760px;margin:0 auto}.rvm{margin:16px 0 4px;font-size:12px;color:var(--t2)}
 .md{overflow-wrap:anywhere}.md p{margin:0 0 8px}.md h2{margin:16px 0 8px;font-size:16px;line-height:20px}.md h4{margin:12px 0 8px;font-size:14px}.md h2:first-child,.md h4:first-child{margin-top:8px}
 .md img{max-width:100%;max-height:320px;height:auto;border:1px solid var(--bd);border-radius:6px;vertical-align:middle}
-.md ul,.md ol{margin:0 0 8px;padding-left:24px}.md li{margin:4px 0}.md li.cb{list-style:none;margin-left:-24px}.md pre{margin:0 0 8px}
+.md ul,.md ol{margin:0 0 8px;padding-left:24px}.md li{margin:4px 0}.md li.cb{list-style:none;margin-left:-24px}.md pre{margin:0 0 8px}.md blockquote{margin:0 0 8px;padding:2px 0 2px 12px;border-left:3px solid var(--bd);color:var(--t2)}
 .md code.ci{display:inline;padding:0 4px;border:0;border-radius:4px;background:var(--neu);font:12px var(--mono);overflow-wrap:anywhere}
 .md input{width:16px;height:16px;margin:0 8px 0 0;vertical-align:-3px;accent-color:var(--br)}.ckn{margin-left:10px;font-size:12px;font-weight:400;color:var(--t2)}
 .tw{overflow-x:auto;margin:0 0 8px;background:linear-gradient(270deg,var(--ovl) 30%,transparent) 100% 0/32px 100% local no-repeat,linear-gradient(270deg,var(--bdb),transparent) 100% 0/12px 100% scroll no-repeat}.md table{width:100%;border-collapse:collapse;overflow-wrap:normal;word-break:normal}.md th,.md td{border-bottom:1px solid var(--bd);padding:4px 8px;text-align:left;vertical-align:top}.md th{border-bottom:2px solid var(--bd);font-size:12px;font-weight:700;color:var(--t2)}
@@ -227,7 +227,7 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 .srch{order:6;flex-basis:100%;display:none}body.so .srch{display:block}.srch label{width:100%}#res{left:0;right:0;width:auto;max-width:none}
 #sbtn{display:grid}.hr{gap:8px 12px}#attn{gap:4px}#attn .bg{padding:0 6px}
 #fd{max-height:none}
-.ttl,.nd .tt,.dn .t1,.ob small{display:block}.nd .sm{white-space:normal}
+.ttl,.nd .tt,.dn .t1{display:block}.nd .sm{white-space:normal}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--bg);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{height:56px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--t2);font-size:12px;font-weight:500;position:relative}
 #tabs [aria-current]{color:var(--br);font-weight:600}#tabs [aria-current]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 2px 2px;background:var(--br)}
@@ -308,8 +308,8 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 <script>
 const oe=m=>{document.body.dataset.err=(document.body.dataset.err||'')+m+';'};onerror=(m)=>oe(m);onunhandledrejection=e=>oe(e.reason);
 const T=document.title;
-const S=['planned','analysing','building','review','testing','blocked','done'];
-const ST={planned:['Planned','ring'],analysing:['Analysing','half'],building:['Building','dot'],review:['Review','diamond'],testing:['Testing','tri'],blocked:['Blocked','square'],done:['Done','check']};
+const S=['planned','analysing','building','review','testing','blocked','done','dropped'];
+const ST={planned:['Planned','ring'],analysing:['Analysing','half'],building:['Building','dot'],review:['Review','diamond'],testing:['Testing','tri'],blocked:['Blocked','square'],done:['Done','check'],dropped:['Dropped','x']};
 const WT={me:'Me',agent:'Agent',qc:'QC (tester)',po:'PO (product owner)',none:'Nobody','':'Unset'};
 const I={search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
 ext:'<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
@@ -319,8 +319,8 @@ warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/>',che
 archive:'<rect x="3.5" y="4" width="17" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5"/><path d="M10 12.5h4"/>',chev:'<path d="M6 9l6 6 6-6"/>',chr:'<path d="M9 6l6 6-6 6"/>',chl:'<path d="M15 6l-6 6 6 6"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',sys:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'};
 const ic=(n,z)=>'<svg class="ic" width="'+(z||16)+'" height="'+(z||16)+'" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>';
 let cur=0,tasks={},agents={},events=[],sel=null,pev=[],timer=null,lastOk=0,ok=true,filter=null,feedMode='all',feedTask='',allK=false,hist='today',earlier=false,
-  dens=null,tlAll=false,prevNeed=null,prevFail=null,first=true,opener='',dr=null,fresh={},maxId=0,qv='',qf=false,qi=0,qres=[],saving=false,toasts=[],tid=0,dopen=false,dback='',cache={},
-  dec=new Set(),xid=null,fback='',ex={},rt='ov',sbc=false,pr={open:0},queue=[],ptab='rv',pushed=false,ck0=[],curCk='',pf='',out=false,tk=0,deep='';
+dens=null,tlAll=false,prevNeed=null,prevFail=null,first=true,opener='',dr=null,fresh={},maxId=0,qv='',qf=false,qi=0,qres=[],saving=false,toasts=[],tid=0,dopen=false,dback='',cache={},
+dec=new Set(),xid=null,fback='',ex={},rt='ov',sbc=false,pr={open:0},queue=[],ptab='rv',pushed=false,ck0=[],curCk='',pf='',out=false,tk=0,deep='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
@@ -334,11 +334,11 @@ const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr'
 const when=ts=>{const i=dayIdx(ts),d=new Date(ts*1000);return i>=0?hm(ts):i>-7?DN[d.getDay()]+' '+hm(ts):d.getDate()+' '+MN[d.getMonth()]};
 const dayLab=ts=>{const i=dayIdx(ts),d=new Date(ts*1000);return i>=0?'Today':i===-1?'Yesterday':DN[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()]};
 function dur(s,x){s=Math.max(0,Math.floor(s));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
-  if(d)return d+'d '+h+'h';if(h)return h+'h '+pad(m)+'m';if(x||s<60)return m?m+'m '+pad(s%60)+'s':s+'s';return m+'m'}
+if(d)return d+'d '+h+'h';if(h)return h+'h '+pad(m)+'m';if(x||s<60)return m?m+'m '+pad(s%60)+'s':s+'s';return m+'m'}
 const kTok=n=>n>=1e6?(n/1e6).toFixed(1)+'M':Math.round(n/1e3)+'k';
 const tm=(p,s,e,x)=>'<span class="el" data-p="'+p+'" data-s="'+s+'" data-e="'+(e||'')+'" data-x="'+(x?1:'')+'">'+p+dur((e||now())-s,x)+'</span>';
 const safeUrl=u=>/^https?:\/\//.test(u||'')?u:'';
-const act=t=>t.last_event_at||t.updated_at||0,wt=t=>t.brief_at||t.updated_at||t.created_at||0,wl=t=>t.waiting&&t.waiting!=='none'&&t.status!=='done'?{qc:'QC',po:'PO'}[t.waiting]||t.waiting:'';
+const ended=t=>t.status==='done'||t.status==='dropped',act=t=>t.last_event_at||t.updated_at||0,wt=t=>t.brief_at||t.updated_at||t.created_at||0,wl=t=>t.waiting&&t.waiting!=='none'&&!ended(t)?{qc:'QC',po:'PO'}[t.waiting]||t.waiting:'';
 const urls=t=>{const u=safeUrl(t.mr_url)?[t.mr_url]:[];for(const x of((t.next||'').match(/https?:\/\/[^\s<>"')\]]+/g)||[]).map(x=>x.replace(/[,.;:]+$/,'')))if(!u.includes(x))u.push(x);return u};
 const lab=u=>{const m=u.match(/merge_requests\/(\d+)/);if(m)return'!'+m[1];const s=u.replace(/^https?:\/\//,'');if(s.length<=30)return s;const p=s.split('/');return p[0]+'/…/'+p[p.length-1]};
 const RL=' target="_blank" rel="noopener noreferrer"';
@@ -351,24 +351,24 @@ const nwb=()=>'<span class="bg hot">'+G('dot','c-w')+'Needs you</span>';
 const pch=t=>t.parent?'<button class="bg pc" data-k="'+esc(t.parent)+'" title="Sub-task of '+esc(t.parent)+'"><span>'+esc(t.parent)+'</span><span class="pct">'+esc(t.parent_title||'')+'</span></button>':'';
 const tm0=(p,s)=>'<span class="el" data-p="'+p+'" data-s="'+s+'" data-e="" data-x=""></span>';
 const dj=e=>{try{return JSON.parse(e.data||'{}')}catch(x){return{}}};
-// markdown: all text escaped, http(s) links only (web/README.md)
 const lo=u=>{try{const x=new URL(u);return x.origin===location.origin||/^(127\.0\.0\.1|\[::1\]|localhost)$/.test(x.hostname)}catch(e){}};
 const il=(s,f)=>s.replace(/([^]*?)(?:\*\*([^*]+)\*\*|(!)?\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])|$)/g,(m,g,w,i,t,u,b)=>{if(w)return esc(g)+'<b>'+il(w,f)+'</b>';if(f||!(u=u||b))return esc(m);const x=esc(u),k=i&&lo(u);return esc(g)+'<a href="'+x+'"'+RL+(k&&!t?' aria-label="Open image"':'')+'>'+(k?'<img src="'+x+'" alt="'+esc(t)+'" loading="lazy" referrerpolicy="no-referrer">':t?il(t,1):x)+'</a>'});
 const mil=s=>s.split(/(`[^`\n]+`)/).map((p,n)=>n%2?'<code class="ci">'+esc(p.slice(1,-1))+'</code>':il(p)).join('');
 function md(src,ck){const L=String(src||'').replace(/\r/g,'').split('\n'),o=[],LI=/^\s*(?:[-*]|\d+\.)\s+(.*)$/,TB=/^\s*\|.*\|\s*$/;let i=0,m,n=0,cn=0;
-  while(i<L.length){const l=L[i];
-    if(!l.trim()){i++;continue}
-    if(/^\s*```/.test(l)){const c=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))c.push(L[i++]);i++;o.push('<pre class="xp o" tabindex="0">'+esc(c.join('\n'))+'</pre>');continue}
-    if(m=l.match(/^(#{1,3})\s+(.*)$/)){const t=m[1].length>2?'h4':'h2';o.push('<'+t+'>'+mil(m[2])+(!cn&&/what to check/i.test(m[2])&&++cn?'<span class="ckn" id="ckn"></span>':'')+'</'+t+'>');i++;continue}
-    if(LI.test(l)){const ord=/^\s*\d+\./.test(l),it=[];while(i<L.length&&(m=L[i].match(LI))){const c=m[1].match(/^\[([ xX])\]\s+(.*)$/);
-      it.push(c?'<li class="cb"><label><input type="checkbox"'+((ck&&ck[n]!==undefined?ck[n]:c[1]!==' ')?' checked':'')+'>'+mil(c[2])+'</label></li>':'<li>'+mil(m[1])+'</li>');n+=c?1:0;i++}
-      o.push((ord?'<ol>':'<ul>')+it.join('')+(ord?'</ol>':'</ul>'));continue}
-    if(TB.test(l)){const r=[];while(i<L.length&&TB.test(L[i]))r.push(L[i++].trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
-      const hd=r.length>1&&r[1].every(c=>/^:?-+:?$/.test(c)),b=r.filter((x,n)=>!(hd&&n===1)&&(n||!hd));
-      o.push('<div class="tw"><table>'+(hd?'<thead><tr>'+r[0].map(c=>'<th>'+mil(c)+'</th>').join('')+'</tr></thead>':'')+'<tbody>'+b.map(x=>'<tr>'+x.map(c=>'<td>'+mil(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>');continue}
-    const p=[];while(i<L.length&&L[i].trim()&&!/^\s*(```|#{1,3}\s)/.test(L[i])&&!LI.test(L[i])&&!TB.test(L[i]))p.push(L[i++]);
-    if(!p.length)p.push(L[i++]);o.push('<p>'+mil(p.join(' '))+'</p>')}
-  return o.join('')}
+while(i<L.length){const l=L[i];
+if(!l.trim()){i++;continue}
+if(/^\s*```/.test(l)){const c=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))c.push(L[i++]);i++;o.push('<pre class="xp o" tabindex="0">'+esc(c.join('\n'))+'</pre>');continue}
+if(m=l.match(/^(#{1,3})\s+(.*)$/)){const t=m[1].length>2?'h4':'h2';o.push('<'+t+'>'+mil(m[2])+(!cn&&/what to check/i.test(m[2])&&++cn?'<span class="ckn" id="ckn"></span>':'')+'</'+t+'>');i++;continue}
+if(LI.test(l)){const ord=/^\s*\d+\./.test(l),it=[];while(i<L.length&&(m=L[i].match(LI))){const c=m[1].match(/^\[([ xX])\]\s+(.*)$/);
+it.push(c?'<li class="cb"><label><input type="checkbox"'+((ck&&ck[n]!==undefined?ck[n]:c[1]!==' ')?' checked':'')+'>'+mil(c[2])+'</label></li>':'<li>'+mil(m[1])+'</li>');n+=c?1:0;i++}
+o.push((ord?'<ol>':'<ul>')+it.join('')+(ord?'</ol>':'</ul>'));continue}
+if(/^\s*>/.test(l)){const q=[];while(i<L.length&&/^\s*>/.test(L[i]))q.push(mil(L[i++].replace(/^\s*> ?/,'')));o.push('<blockquote>'+q.join('<br>')+'</blockquote>');continue}
+if(TB.test(l)){const r=[];while(i<L.length&&TB.test(L[i]))r.push(L[i++].trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+const hd=r.length>1&&r[1].every(c=>/^:?-+:?$/.test(c)),b=r.filter((x,n)=>!(hd&&n===1)&&(n||!hd));
+o.push('<div class="tw"><table>'+(hd?'<thead><tr>'+r[0].map(c=>'<th>'+mil(c)+'</th>').join('')+'</tr></thead>':'')+'<tbody>'+b.map(x=>'<tr>'+x.map(c=>'<td>'+mil(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>');continue}
+const p=[];while(i<L.length&&L[i].trim()&&!/^\s*(```|>|#{1,3}\s)/.test(L[i])&&!LI.test(L[i])&&!TB.test(L[i]))p.push(L[i++]);
+if(!p.length)p.push(L[i++]);o.push('<p>'+mil(p.join(' '))+'</p>')}
+return o.join('')}
 const briefSum=b=>{const l=String(b||'').split('\n').map(x=>x.trim()).find(x=>x&&!/^(#{1,6}\s|```)/.test(x));return l?l.replace(/^(?:[-*]|\d+\.)\s+(?:\[[ xX]\]\s+)?/,'').replace(/!?\[([^\]]*)\]\(https?:[^)]*\)/g,'$1').replace(/[*`]/g,'').slice(0,160):''};
 const dpend=t=>!!(t.decision&&t.decision.created_at>=(t.brief_at||0)&&t.decision.status==='pending');
 const errLine=(d,n)=>{const l=(d.out||'').split('\n').find(x=>x.trim()&&!/^Exit code \d+$/.test(x.trim()));return l?l.trim():n.x};
@@ -376,171 +376,173 @@ const nm=a=>(a.name||a.id.slice(0,12)).replace(/^Task\s+\d+\b[\s:.-]*/,'');
 const ast=a=>a.status==='running'&&(a.last_event_at||a.started_at||0)<now()-7200?'stale':a.status;
 const put=(id,h)=>{if(cache[id]!==h){cache[id]=h;$(id).innerHTML=h}};
 function kd(e){const k=e.kind,s=e.summary||'';
-  if(k==='PostToolUseFailure')return'fail';
-  if(k==='SubagentStart'||k==='PreToolUse')return'agent start';
-  if(k==='SubagentStop')return'agent stop';
-  if(k==='PostToolUse')return/^agent launched/.test(s)?'agent start':/^agent /.test(s)?'agent stop':'tool';
-  return{Notification:'notify',SessionStart:'session',SessionEnd:'session',UserPromptSubmit:'prompt',Stop:'turn'}[k]||k}
+if(k==='PostToolUseFailure')return'fail';
+if(k==='SubagentStart'||k==='PreToolUse')return'agent start';
+if(k==='SubagentStop')return'agent stop';
+if(k==='PostToolUse')return/^agent launched/.test(s)?'agent start':/^agent /.test(s)?'agent stop':'tool';
+return{Notification:'notify',SessionStart:'session',SessionEnd:'session',UserPromptSubmit:'prompt',Stop:'turn'}[k]||k}
 const noisy=e=>e.kind==='UserPromptSubmit'||e.kind==='Stop'||kd(e)==='tool';
 const cmdFail=e=>e.kind==='PostToolUseFailure'&&(e.data||'').indexOf('"tool"')>0;
 function norm(e){let s=e.summary||'',x='';if(e.kind==='PostToolUseFailure'){const m=s.match(/^(.*?) failed: (.*) \((.*)\)$/);if(m){s=m[1]+' failed: '+m[2];x=m[3]}}
-  return{id:e.id,ts:e.ts,k:kd(e),raw:e.kind,s,x,task:e.task_key}}
+return{id:e.id,ts:e.ts,k:kd(e),raw:e.kind,s,x,task:e.task_key}}
 function evr(e,pn){return'<div class="'+(pn?'tr':'fr'+(fresh[e.id]&&Date.now()-fresh[e.id]<2500?' fresh':''))+'"><span class="tm">'+hm(e.ts)+'</span><span class="kb k-'+e.k.replace(' ','-')+'" title="'+esc(e.raw||e.k)+'">'+e.k+'</span><span class="fs"><span>'+
-  (!pn&&e.task?'<button class="kl" id="fk-'+e.id+'" data-k="'+esc(e.task)+'">'+esc(e.task)+'</button>':'')+esc(e.s)+'</span>'+(e.x?'<span class="ee">'+esc(e.x)+'</span>':'')+'</span></div>'}
+(!pn&&e.task?'<button class="kl" id="fk-'+e.id+'" data-k="'+esc(e.task)+'">'+esc(e.task)+'</button>':'')+esc(e.s)+'</span>'+(e.x?'<span class="ee">'+esc(e.x)+'</span>':'')+'</span></div>'}
 const SK='sheepdog_session',uq=s=>{try{return decodeURIComponent(s)}catch(e){return''}};let mem='';
 const sess=()=>{try{return localStorage.getItem(SK)||mem}catch(e){return mem}};
 const setSess=v=>{mem=v;try{v?localStorage.setItem(SK,v):localStorage.removeItem(SK)}catch(e){}};
 const frag=()=>{const m=location.hash.slice(1).match(/^(ticket|token)=([^&]*)(?:&task=(.*))?$/);deep=uq(m?m[3]||'':location.hash.slice(1));
-  if(m){history.replaceState(null,'','/'+(deep?'#'+encodeURIComponent(deep):''));if(m[1]=='ticket')return{ticket:uq(m[2])}}};
+if(m){history.replaceState(null,'','/'+(deep?'#'+encodeURIComponent(deep):''));if(m[1]=='ticket')return{ticket:uq(m[2])}}};
 tk=frag();
 const gate=on=>{out=on;document.body.classList.toggle('si',on);if(on){const f=$('tk');if(f)f.focus()}else loop()};
 const err=x=>{const e=$('se');if(e)e.textContent='Sign-in failed: '+x.message};
 async function api(p,body,again){
-  const s=sess(),h=body?{'Content-Type':'application/json'}:{};if(s)h.Authorization='Bearer '+s;
-  const r=await fetch(p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,credentials:'omit'});
-  if(!r.ok){let m=r.status;try{m=(await r.json()).error||m}catch(e){}const x=new Error(m);x.status=r.status;
-    if(r.status===401){if(s&&s!==sess()&&!again)return api(p,body,1);setSess('');gate(true)}throw x}
-  return r.json();
+const s=sess(),h=body?{'Content-Type':'application/json'}:{};if(s)h.Authorization='Bearer '+s;
+const r=await fetch(p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,credentials:'omit'});
+if(!r.ok){let m=r.status;try{m=(await r.json()).error||m}catch(e){}const x=new Error(m);x.status=r.status;
+if(r.status===401){if(s&&s!==sess()&&!again)return api(p,body,1);setSess('');gate(true)}throw x}
+return r.json();
 }
 async function exch(b){
-  const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'omit'}),j=await r.json().catch(()=>({}));
-  if(!r.ok){const x=new Error(j.error||r.status);throw x}
-  const o=sess();setSess(j.session);if(o)fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+o,'Content-Type':'application/json'},body:'{}',credentials:'omit'}).catch(()=>{})
+const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'omit'}),j=await r.json().catch(()=>({}));
+if(!r.ok){const x=new Error(j.error||r.status);throw x}
+const o=sess();setSess(j.session);if(o)fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+o,'Content-Type':'application/json'},body:'{}',credentials:'omit'}).catch(()=>{})
 }
 const pend=tk?exch(tk).catch(err):0;
 onhashchange=()=>{const b=frag();if(b)exch(b).then(()=>gate(false),err)};
-if(!tk&&!sess()&&$('so'))gate(true); // a board that asks for a token (it has Sign out) has nothing to show without a session or a ticket
+if(!tk&&!sess()&&$('so'))gate(true);
 document.addEventListener('submit',e=>{e.preventDefault();const v=$('tk').value.trim();if(!v)return;$('se').textContent='';exch({token:v}).then(()=>{$('tk').value='';gate(false)},err)});
 const so=$('so');if(so)so.onclick=async e=>{e.preventDefault();try{await api('/api/logout',{})}catch(x){}setSess('');location.reload()};
 async function poll(){
-  try{
-    await pend;
-    const d=await api('/api/state?since='+cur);
-    for(const t of d.tasks){if(t.archived){delete tasks[t.key];if(sel===t.key)closePanel()}else tasks[t.key]=t}
-    for(const a of d.agents)agents[a.id]=a;
-    if(d.events.length){const m={},pm=maxId;for(const e of events.concat(d.events)){m[e.id]=e;if(!first&&e.id>pm)fresh[e.id]=Date.now();maxId=Math.max(maxId,e.id)}events=Object.values(m).sort((a,b)=>b.id-a.id).slice(0,100)}
-    const changed=d.cursor!==cur;cur=d.cursor;lastOk=now();ok=true;live();
-    if(changed||first){const f0=first;first=false;render();if(f0&&deep&&tasks[deep])openPanel(deep,[],'',1);if(sel)await loadPanel()}
-    tick();
-  }catch(e){ok=false;live()}
+try{
+await pend;
+const d=await api('/api/state?since='+cur);
+for(const t of d.tasks){if(t.archived){delete tasks[t.key];if(sel===t.key)closePanel()}else tasks[t.key]=t}
+for(const a of d.agents)agents[a.id]=a;
+if(d.events.length){const m={},pm=maxId;for(const e of events.concat(d.events)){m[e.id]=e;if(!first&&e.id>pm)fresh[e.id]=Date.now();maxId=Math.max(maxId,e.id)}events=Object.values(m).sort((a,b)=>b.id-a.id).slice(0,100)}
+const changed=d.cursor!==cur;cur=d.cursor;lastOk=now();ok=true;live();
+if(changed||first){const f0=first;first=false;render();if(f0&&deep&&tasks[deep])openPanel(deep,[],'',1);if(sel)await loadPanel()}
+tick();
+}catch(e){ok=false;live()}
 }
 function live(){
-  $('upd').textContent=ok?'Live · '+hms(lastOk):lastOk?'Offline · retrying':'connecting';
-  $('dot').className='g c-'+(ok?'ok g-dot':'warn g-ring');$('rt').hidden=ok;
-  const b=$('bn');b.hidden=ok;if(!ok)$('bt').textContent='Board offline. '+(lastOk?'Showing data from '+hms(lastOk)+'. ':'')+'Retrying every 3 s.'
+$('upd').textContent=ok?'Live · '+hms(lastOk):lastOk?'Offline · retrying':'connecting';
+$('dot').className='g c-'+(ok?'ok g-dot':'warn g-ring');$('rt').hidden=ok;
+const b=$('bn');b.hidden=ok;if(!ok)$('bt').textContent='Board offline. '+(lastOk?'Showing data from '+hms(lastOk)+'. ':'')+'Retrying every 3 s.'
 }
 function loop(){clearTimeout(timer);if(document.hidden||out)return;poll().finally(()=>{clearTimeout(timer);if(!document.hidden&&!out)timer=setTimeout(loop,3000)})}
 document.addEventListener('visibilitychange',loop);
 $('rt').onclick=loop;$('ba').onclick=loop;
 function arow(a,w){const s=ast(a),k=a.task_key||'',e=a.ended_at||a.last_event_at||now();let mark,el,cl='ag',sub=[a.model,a.type].filter(Boolean).join(' · ');
-  if(s==='running'){mark=G('dot','c-info p');el=tm('',a.started_at,0,1)}
-  else if(s==='stale'){mark=G('ring','c-warn');el=tm('idle ',a.last_event_at||a.started_at,0,1);sub+=' · stale';cl+=' stale'}
-  else if(s==='failed'){mark=G('x','c-bad');el='<span class="el">failed · '+dur(e-a.started_at,1)+'</span>';cl+=' fa'}
-  else{mark=G('check','c-ok');el=tm('',a.started_at,e,1)}
-  sub+=(a.tool_uses?' · '+a.tool_uses+' tools':'')+(a.tokens?' · '+kTok(a.tokens)+' tok':'');
-  return w?'<div class="rw ag'+cl.slice(2)+'" id="a-'+esc(a.id)+'"'+(k?' role="button" tabindex="0" data-k="'+esc(k)+'"':'')+' title="'+(s==='stale'?'Silent since '+hm(a.last_event_at||a.started_at)+'.':esc(a.name||'')+' · started '+hm(a.started_at))+'">'+mark+''+(k?'<span class="bg kc" title="'+esc(k)+'">'+esc(k)+'</span>':'')+'<span class="col2"><span class="t1">'+esc(nm(a))+'</span><span class="sm">'+esc(sub)+'</span></span>'+el+'</div>'
-    :'<div class="pa1'+cl.slice(2)+'">'+mark+'<span class="col2"><span class="t1">'+esc(nm(a))+'</span><span class="sm">'+esc(sub)+'</span></span>'+el+'</div>'}
+if(s==='running'){mark=G('dot','c-info p');el=tm('',a.started_at,0,1)}
+else if(s==='stale'){mark=G('ring','c-warn');el=tm('idle ',a.last_event_at||a.started_at,0,1);sub+=' · stale';cl+=' stale'}
+else if(s==='failed'){mark=G('x','c-bad');el='<span class="el">failed · '+dur(e-a.started_at,1)+'</span>';cl+=' fa'}
+else{mark=G('check','c-ok');el=tm('',a.started_at,e,1)}
+sub+=(a.tool_uses?' · '+a.tool_uses+' tools':'')+(a.tokens?' · '+kTok(a.tokens)+' tok':'');
+return w?'<div class="rw ag'+cl.slice(2)+'" id="a-'+esc(a.id)+'"'+(k?' role="button" tabindex="0" data-k="'+esc(k)+'"':'')+' title="'+(s==='stale'?'Silent since '+hm(a.last_event_at||a.started_at)+'.':esc(a.name||'')+' · started '+hm(a.started_at))+'">'+mark+''+(k?'<span class="bg kc" title="'+esc(k)+'">'+esc(k)+'</span>':'')+'<span class="col2"><span class="t1">'+esc(nm(a))+'</span><span class="sm">'+esc(sub)+'</span></span>'+el+'</div>'
+:'<div class="pa1'+cl.slice(2)+'">'+mark+'<span class="col2"><span class="t1">'+esc(nm(a))+'</span><span class="sm">'+esc(sub)+'</span></span>'+el+'</div>'}
 function render(){
-  const sc={};document.querySelectorAll('.cl').forEach(e=>sc[e.id]=e.scrollTop);
-  const fd=$('fd'),ft=fd.scrollTop,fh=fd.scrollHeight,ae=document.activeElement,fid=ae&&ae.id||'',ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
-  const all=Object.values(tasks),A=Object.values(agents).filter(a=>!a.task_key||tasks[a.task_key]);
-  if(pf&&!tasks[pf]){pf='';ls('pf','')}
-  const vis=pf?all.filter(t=>t.key===pf||t.parent===pf):all;
-  const need=all.filter(t=>t.needs_you&&!kidsOf(t)),run=A.filter(a=>ast(a)==='running').sort((a,b)=>b.started_at-a.started_at),stl=A.filter(a=>ast(a)==='stale').sort((a,b)=>b.started_at-a.started_at);
-  const fl=events.filter(e=>cmdFail(e)&&e.ts>now()-86400),nc=fl.length,ags={};
-  const nf=A.filter(a=>a.status==='failed'&&(a.ended_at||a.last_event_at||a.started_at)>now()-86400).length;
-  for(const a of A)if(a.task_key)(ags[a.task_key]||(ags[a.task_key]=[])).push(a);
-  for(const k in ags)ags[k].sort((a,b)=>b.started_at-a.started_at);
-  document.title=(need.length?'('+need.length+') ':'')+T;
-  document.body.classList.toggle('cmp',dens==='compact');
-  document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dens));
-  const ac=(k,n,text,tone,tip,m)=>'<button class="bg'+(n?' '+tone:'')+'" id="at-'+k+'" data-at="'+k+'" aria-pressed="'+(filter===k)+'"'+(n?'':' disabled')+' title="'+tip+'">'+(n?m:'')+'<span>'+text+'</span></button>';
-  put('attn',ac('needs',need.length,need.length?need.length+(need.length===1?' needs you':' need you'):'Nothing needs you','hot','Tasks waiting on you. Click to highlight.',G('dot','c-w'))+
-    ac('failing',nf,nf+' failed today','bad','Agent runs that failed in the last 24 h. A failed command inside a run is not counted.',G('x','c-bad'))+
-    ac('stale',stl.length,stl.length+' stale','warn','Agents silent for 2 h or more',G('ring','c-warn'))+
-    ac('running',run.length,run.length+' running','info','Agents running now',G('dot','c-info p')));
-  $('nc').textContent=need.length;$('s-needs').classList.toggle('e',!need.length);
-  put('b-need',need.sort((a,b)=>act(b)-act(a)).map(t=>{const k=esc(t.key),sm=(t.brief?briefSum(t.brief):t.next)||(t.brief?'Review ready':'No next step set');
-    return'<div class="rw nd" id="n-'+k+'" data-k="'+k+'"><span class="bg kc">'+k+'</span><div class="col2"><span class="tt">'+esc(t.title)+'</span><span class="sm">'+pch(t)+esc(sm)+'</span></div>'+tm0('waiting ',wt(t))+
-      '<button class="bt p" id="rv-'+k+'" data-needs data-k="'+k+'">'+(t.brief?'Open review':'Open task')+'</button></div>'}).join('')||
-    (all.length?'<div class="mt0 e0"><span>'+ic('check')+'</span>Nothing needs you. Agents will flag the next decision here.</div>':''));
-  $('rc').textContent=run.length+(stl.length?' + '+stl.length+' stale':'');
-  put('b-run',run.concat(stl.slice(0,5)).map(a=>arow(a,1)).join('')+(stl.length>5?'<div class="mt0">+'+(stl.length-5)+' more stale</div>':'')||'<div class="mt0">No agents running.</div>');
-  $('fc').textContent=nc;
-  $('rtn').textContent=nc;$('rtn').hidden=!nc;
-  put('b-fail',fl.slice(0,12).map(e=>{const n=norm(e),d=dj(e),cm=d.cmd||n.s.replace(/^\S+ failed: /,''),er=errLine(d,n);
-    return'<div class="rw fx" id="f-'+e.id+'" role="button" tabindex="0" data-fd="'+e.id+'" aria-label="Failed command '+esc(cm)+'. Show details"><span class="tm">'+hm(e.ts)+'</span><span class="k">'+esc(e.task_key||'-')+'</span><span class="col2" style="gap:2px"><span class="cm" title="'+esc(cm)+'">'+esc(cm)+'</span>'+(er?'<span class="ee">'+esc(er)+'</span>':'')+'</span></div>'}).join('')+(fl.length>12?'<div class="mt0">+'+(fl.length-12)+' more in the feed</div>':'')||'<div class="mt0">No failed commands today.</div>');
-  const match=t=>{if(!filter)return true;const g=ags[t.key]||[];return filter==='needs'?t.needs_you:filter==='failing'?g.some(a=>a.status==='failed'):filter==='stale'?g.some(a=>ast(a)==='stale'):g.some(a=>ast(a)==='running')};
-  const pcard=(t,c,r)=>{const p=t.progress,n=t.needs_you,kids=t.children.map(k=>tasks[k]).filter(Boolean),kn=kids.filter(x=>x.needs_you).length,kf=kids.filter(x=>x.status!=='done'&&(ags[x.key]||[]).some(a=>a.status==='failed')).length;
-    return'<div class="cd pc s-'+t.status+(n?' nd':'')+(sel===t.key?' sel':'')+(match(t)?'':' dim')+'" id="t-'+esc(t.key)+'" role="button" tabindex="0" data-k="'+esc(t.key)+'" data-col="'+c+'" data-row="'+r+'" aria-label="'+esc(t.key+' '+t.title+', '+p.done+' of '+p.total+' done'+(n?', needs you':''))+'">'+
-    '<div class="top"><span class="k">'+esc(t.key)+'</span><span class="sp"></span><span class="bg">'+p.done+' / '+p.total+' done</span></div><span class="ttl">'+esc(t.title)+'</span>'+
-    '<div class="pbar" role="img" aria-label="'+p.done+' of '+p.total+' done">'+['done'].concat(S.filter(s=>s!=='done')).map(s=>p.by_status[s]?'<i class="s-'+s+'" style="flex:'+p.by_status[s]+'" title="'+p.by_status[s]+' '+ST[s][0]+'"></i>':'').join('')+'</div>'+
-    ((kn||kf)?'<div class="cc" style="gap:4px">'+(kn?'<span class="bg hot">'+G('dot','c-w')+kn+' need you</span>':'')+(kf?'<span class="bg bad">'+G('x','c-bad')+kf+' failing</span>':'')+'</div>':'')+
-    kids.filter(x=>x.status!=='done').slice(0,3).map(x=>'<div class="kr">'+gl(x.status)+'<span class="k">'+esc(x.key)+'</span><span class="kt">'+esc(x.title)+'</span></div>').join('')+
-    '<button class="lk" data-pf="'+esc(t.key)+'">'+(pf===t.key?'Show all tasks':'Show only these')+'</button>'+
-    (t.created_at?'<span class="tl">'+(t.end_at?'Done '+when(t.end_at)+' · took '+dur(t.end_at-t.created_at):'Started '+when(t.created_at)+' · '+tm('running ',t.created_at))+'</span>':'')+'</div>'};
-  const card=(t,c,r)=>{if(kidsOf(t))return pcard(t,c,r);const g=ags[t.key]||[],m=safeUrl(t.mr_url),ch=[],dn=g.filter(a=>a.status==='done').length,fa=g.filter(a=>a.status==='failed').length,n=t.needs_you;
-    for(const a of g){const s=ast(a);
-      if(s==='running')ch.push('<span class="bg info" title="'+esc(nm(a))+' running">'+G('dot','c-info p')+tm('',a.started_at,0,1)+'</span>');
-      else if(s==='stale')ch.push('<span class="bg warn" title="'+esc(nm(a))+' stale: silent since '+hm(a.last_event_at||a.started_at)+'">'+G('ring','c-warn')+tm('idle ',a.last_event_at||a.started_at,0,1)+'</span>')}
-    if(dn)ch.push('<span class="bg ok">'+G('check','c-ok')+dn+' done</span>');
-    if(fa)ch.push('<span class="bg bad">'+G('x','c-bad')+fa+' agent failed</span>');
-    if(n&&t.brief&&!dpend(t))ch.unshift('<span class="bg info">'+G('diamond','c-info')+'Review ready</span>');
-    if(t.parent)ch.unshift(pch(t));
-    const w=wl(t);
-    return'<div class="cd s-'+t.status+(n?' nd':'')+(sel===t.key?' sel':'')+(match(t)?'':' dim')+'" id="t-'+esc(t.key)+'" role="button" tabindex="0" data-k="'+esc(t.key)+'" data-col="'+c+'" data-row="'+r+'" aria-label="'+esc(t.key+' '+t.title+', '+ST[t.status][0]+(n?', needs you':''))+'">'+
-    '<div class="top"><span class="k">'+esc(t.key)+'</span><span class="sp"></span>'+(n?nwb():w?'<span class="bg">waiting: '+esc(w)+'</span>':'')+'</div>'+
-    '<span class="ttl">'+esc(t.title)+'</span>'+((t.project||t.branch)?'<span class="mt">'+esc([t.project,t.branch].filter(Boolean).join(' · '))+'</span>':'')+
-    (m||ch.length?'<div class="cc" style="gap:4px">'+(m?mrc(m):'')+ch.join('')+'</div>':'')+
-    (t.next&&t.status!=='done'?'<span class="nx"><span class="mu">Next: </span>'+esc(t.next)+'</span>':'')+
-    (t.created_at?'<span class="tl">'+(t.end_at?'Done '+when(t.end_at)+' · took '+dur(t.end_at-t.created_at):'Started '+when(t.created_at)+' · '+(n?tm('waiting ',wt(t)):tm('running ',t.created_at)))+'</span>':'')+'</div>'};
-  let ci=0;const cols=S.map(s=>{let l=vis.filter(t=>t.status===s),er=[];
-    if(s==='done'){l.sort((a,b)=>b.end_at-a.end_at);er=l.filter(t=>dayIdx(t.end_at)<-1);l=l.filter(t=>dayIdx(t.end_at)>=-1)}
-    else l.sort((a,b)=>(b.needs_you-a.needs_you)||((a.created_at||0)-(b.created_at||0)));
-    const n=l.length+er.length,nm0=ST[s][0];
-    if(!n&&!ex[s])return{z:1,h:'<button class="rl s-'+s+'" id="rl-'+s+'" data-ex="'+s+'" aria-expanded="false" aria-label="'+nm0+', 0 tasks" title="'+nm0+'">'+gl(s)+'<span class="bg cnt" aria-hidden="true">0</span></button>'};
-    const sh=earlier?l.concat(er):l,ix=ci++,mk=sh.length>5;
-    return{h:'<div class="col" role="region" aria-label="'+nm0+', '+n+' tasks"><div class="chd s-'+s+'">'+gl(s)+'<h3>'+nm0+'</h3><span class="bg cnt">'+n+'</span><span class="sp"></span>'+(n?'':'<button class="lk" id="cx-'+s+'" data-ex="'+s+'" aria-expanded="true" aria-label="Collapse '+nm0+' column">Collapse</button>')+'</div>'+
-      '<div class="cl'+(mk?' mk':'')+'" id="cl-'+s+'">'+(n?'':'<div class="emp">No tasks</div>')+sh.map((t,r)=>card(t,ix,r)).join('')+(er.length?'<button class="eb" id="er" aria-expanded="'+earlier+'">'+(earlier?'Hide earlier':'Earlier ('+er.length+')')+ic('chev',12)+'</button>':'')+'</div></div>'}});
-  $('cols').style.setProperty('--gc',cols.map(c=>c.z?'48px':'minmax(var(--mc),1fr)').join(' '));
-  $('fr0').hidden=all.length>0;$('bc').textContent=all.filter(t=>t.status!=='done').length+' active';
-  put('cols',all.length?cols.map(c=>c.h).join(''):'');
-  put('bf',(pf?'<span class="bg info ft">Showing '+esc(pf)+'<button id="pfx" aria-label="Show all tasks">'+ic('x',12)+'</button></span>':'')+(filter?'<span class="bg info ft">Highlighting: '+({needs:'Needs you',failing:'Failing',stale:'Stale agents',running:'Running'})[filter]+'<button id="cf" aria-label="Clear filter">'+ic('x',12)+'</button></span>':''));
-  const done=all.filter(t=>t.status==='done').sort((a,b)=>b.end_at-a.end_at),R={today:t=>dayIdx(t.end_at)===0,yesterday:t=>dayIdx(t.end_at)===-1,week:t=>dayIdx(t.end_at)>=-6};
-  const hs=done.filter(R[hist]);$('dc').textContent=done.filter(R.today).length;
-  put('hpt',[['today','Today'],['yesterday','Yesterday'],['week','7 days']].map(([k,l])=>'<button id="h-'+k+'" data-h="'+k+'" aria-pressed="'+(hist===k)+'">'+l+' '+done.filter(R[k]).length+'</button>').join(''));
-  const gr=[];for(const t of hs){const lb=dayLab(t.end_at);let g=gr.find(x=>x.l===lb);if(!g)gr.push(g={l:lb,i:[]});g.i.push(t)}
-  const di=hist==='today'?0:hist==='yesterday'?-1:null,hk=new Set(hs.map(t=>t.key));
-  const chg=di===null?[]:all.filter(t=>t.status!=='done'&&!hk.has(t.key)&&dayIdx(act(t))===di).map(t=>t.key).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-  put('b-today',(gr.map(g=>'<div class="dg">'+(hist==='week'?'<div class="dl"><span>'+g.l+'</span><span>'+g.i.length+' done</span></div>':'')+g.i.map(t=>{const m=safeUrl(t.mr_url);
-    return'<div class="rw dn" id="d-'+esc(t.key)+'" role="button" tabindex="0" data-k="'+esc(t.key)+'">'+G('check','c-ok')+'<span class="k">'+esc(t.key)+'</span><span class="col2"><span class="t1">'+esc(t.title)+'</span><span class="sm" style="font-variant-numeric:tabular-nums">Done '+(hist==='week'?when(t.end_at):hm(t.end_at))+(t.created_at?' · took '+dur(t.end_at-t.created_at):'')+pch(t)+'</span></span>'+(m?mrc(m):'<span></span>')+'</div>'}).join('')+'</div>').join('')||
-    '<div class="mt0">'+({today:'Nothing finished yet today.',yesterday:'Nothing finished yesterday.',week:'Nothing finished in the last 7 days.'})[hist]+'</div>')+
-    (hist==='week'&&done.some(t=>dayIdx(t.end_at)<-6)?'<div class="chg">Older tasks: search by key or title.</div>':'')+
-    (chg.length?'<div class="chg"><span>Also changed '+(hist==='today'?'today':'yesterday')+':</span>'+chg.map(k=>'<button id="ck-'+esc(k)+'" data-k="'+esc(k)+'">'+esc(k)+'</button>').join('')+'</div>':''));
-  put('fts',[['all','All'],['failures','Failures'],['unlinked','Unlinked']].map(([k,l])=>'<button id="ft-'+k+'" data-f="'+k+'" aria-pressed="'+(feedMode===k)+'">'+l+'</button>').join(''));
-  const keys=Object.keys(tasks).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),fs=$('flt'),fo='<option value="">All tasks</option>'+keys.map(k=>'<option value="'+esc(k)+'">'+esc(k)+'</option>').join('');
-  if(cache.flt!==fo){cache.flt=fo;fs.innerHTML=fo}fs.value=keys.includes(feedTask)?feedTask:'';feedTask=fs.value;
-  let es=events.filter(e=>(feedMode==='all'||feedMode==='failures'&&e.kind==='PostToolUseFailure'||feedMode==='unlinked'&&!e.task_key)&&(!feedTask||e.task_key===feedTask));
-  const hid=allK?0:es.filter(noisy).length;if(!allK)es=es.filter(e=>!noisy(e));
-  put('fd',es.map(e=>evr(norm(e))).join('')||'<div class="mt0">'+(feedMode==='failures'?'No failures in this view.':events.length?'No events match this filter.':'No events yet. Hooks report here as soon as a session starts.')+'</div>');
-  const cf=es.filter(cmdFail).length;
-  $('ff').textContent=(hid?es.length+' shown · '+hid+' prompt/tool events hidden':es.length+' events · last 100 kept')+(cf?' · '+cf+(cf===1?' command failed':' commands failed'):'');
-  if(ft>0)fd.scrollTop=ft+(fd.scrollHeight-fh);
-  const tb=document.body.dataset.tab;
-  put('tabs',[['now','Now',need.length,'var(--br)'],['board','Board',0],['today','Today',0],['feed','Feed',0]].map(([k,l,b,c])=>'<button id="tb-'+k+'" data-tb="'+k+'"'+(tb===k?' aria-current="page"':'')+'>'+l+(b?'<i style="background:'+c+'">'+b+'</i>':'')+'</button>').join(''));
-  for(const id in sc)if($(id))$(id).scrollTop=sc[id];
-  alerts(need,A);sres();
-  if(fid&&$(fid)&&document.activeElement!==$(fid)){const f=$(fid);f.focus({preventScroll:true});if(typeof ss==='number'&&f.setSelectionRange)try{f.setSelectionRange(ss,se)}catch(x){}}
+const sc={};document.querySelectorAll('.cl').forEach(e=>sc[e.id]=e.scrollTop);
+const fd=$('fd'),ft=fd.scrollTop,fh=fd.scrollHeight,ae=document.activeElement,fid=ae&&ae.id||'',ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
+const all=Object.values(tasks),A=Object.values(agents).filter(a=>!a.task_key||tasks[a.task_key]);
+if(pf&&!tasks[pf]){pf='';ls('pf','')}
+const vis=pf?all.filter(t=>t.key===pf||t.parent===pf):all;
+const need=all.filter(t=>t.needs_you&&!kidsOf(t)),run=A.filter(a=>ast(a)==='running').sort((a,b)=>b.started_at-a.started_at),stl=A.filter(a=>ast(a)==='stale').sort((a,b)=>b.started_at-a.started_at);
+const fl=events.filter(e=>cmdFail(e)&&e.ts>now()-86400),nc=fl.length,ags={};
+const nf=A.filter(a=>a.status==='failed'&&(a.ended_at||a.last_event_at||a.started_at)>now()-86400).length;
+for(const a of A)if(a.task_key)(ags[a.task_key]||(ags[a.task_key]=[])).push(a);
+for(const k in ags)ags[k].sort((a,b)=>b.started_at-a.started_at);
+document.title=(need.length?'('+need.length+') ':'')+T;
+document.body.classList.toggle('cmp',dens==='compact');
+document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dens));
+const ac=(k,n,text,tone,tip,m)=>'<button class="bg'+(n?' '+tone:'')+'" id="at-'+k+'" data-at="'+k+'" aria-pressed="'+(filter===k)+'"'+(n?'':' disabled')+' title="'+tip+'">'+(n?m:'')+'<span>'+text+'</span></button>';
+put('attn',ac('needs',need.length,need.length?need.length+(need.length===1?' needs you':' need you'):'Nothing needs you','hot','Tasks waiting on you. Click to highlight.',G('dot','c-w'))+
+ac('failing',nf,nf+' failed today','bad','Agent runs that failed in the last 24 h. A failed command inside a run is not counted.',G('x','c-bad'))+
+ac('stale',stl.length,stl.length+' stale','warn','Agents silent for 2 h or more',G('ring','c-warn'))+
+ac('running',run.length,run.length+' running','info','Agents running now',G('dot','c-info p')));
+$('nc').textContent=need.length;$('s-needs').classList.toggle('e',!need.length);
+put('b-need',need.sort((a,b)=>act(b)-act(a)).map(t=>{const k=esc(t.key),sm=(t.brief?briefSum(t.brief):t.next)||(t.brief?'Review ready':'No next step set');
+return'<div class="rw nd" id="n-'+k+'" data-k="'+k+'"><span class="bg kc">'+k+'</span><div class="col2"><span class="tt">'+esc(t.title)+'</span><span class="sm">'+pch(t)+esc(sm)+'</span></div>'+tm0('waiting ',wt(t))+
+'<button class="bt p" id="rv-'+k+'" data-needs data-k="'+k+'">'+(t.brief?'Open review':'Open task')+'</button></div>'}).join('')||
+(all.length?'<div class="mt0 e0"><span>'+ic('check')+'</span>Nothing needs you. Agents will flag the next decision here.</div>':''));
+$('rc').textContent=run.length+(stl.length?' + '+stl.length+' stale':'');
+put('b-run',run.concat(stl.slice(0,5)).map(a=>arow(a,1)).join('')+(stl.length>5?'<div class="mt0">+'+(stl.length-5)+' more stale</div>':'')||'<div class="mt0">No agents running.</div>');
+$('fc').textContent=nc;
+$('rtn').textContent=nc;$('rtn').hidden=!nc;
+put('b-fail',fl.slice(0,12).map(e=>{const n=norm(e),d=dj(e),cm=d.cmd||n.s.replace(/^\S+ failed: /,''),er=errLine(d,n);
+return'<div class="rw fx" id="f-'+e.id+'" role="button" tabindex="0" data-fd="'+e.id+'" aria-label="Failed command '+esc(cm)+'. Show details"><span class="tm">'+hm(e.ts)+'</span><span class="k">'+esc(e.task_key||'-')+'</span><span class="col2" style="gap:2px"><span class="cm" title="'+esc(cm)+'">'+esc(cm)+'</span>'+(er?'<span class="ee">'+esc(er)+'</span>':'')+'</span></div>'}).join('')+(fl.length>12?'<div class="mt0">+'+(fl.length-12)+' more in the feed</div>':'')||'<div class="mt0">No failed commands today.</div>');
+const match=t=>{if(!filter)return true;const g=ags[t.key]||[];return filter==='needs'?t.needs_you:filter==='failing'?g.some(a=>a.status==='failed'):filter==='stale'?g.some(a=>ast(a)==='stale'):g.some(a=>ast(a)==='running')};
+const pcard=(t,c,r)=>{const p=t.progress,n=t.needs_you,kids=t.children.map(k=>tasks[k]).filter(Boolean),kn=kids.filter(x=>x.needs_you).length,kf=kids.filter(x=>x.status!=='done'&&(ags[x.key]||[]).some(a=>a.status==='failed')).length;
+return'<div class="cd pc s-'+t.status+(n?' nd':'')+(sel===t.key?' sel':'')+(match(t)?'':' dim')+'" id="t-'+esc(t.key)+'" role="button" tabindex="0" data-k="'+esc(t.key)+'" data-col="'+c+'" data-row="'+r+'" aria-label="'+esc(t.key+' '+t.title+', '+p.done+' of '+p.total+' done'+(n?', needs you':''))+'">'+
+'<div class="top"><span class="k">'+esc(t.key)+'</span><span class="sp"></span><span class="bg">'+p.done+' / '+p.total+' done</span></div><span class="ttl">'+esc(t.title)+'</span>'+
+'<div class="pbar" role="img" aria-label="'+p.done+' of '+p.total+' done">'+['done'].concat(S.filter(s=>s!=='done')).map(s=>p.by_status[s]?'<i class="s-'+s+'" style="flex:'+p.by_status[s]+'" title="'+p.by_status[s]+' '+ST[s][0]+'"></i>':'').join('')+'</div>'+
+((kn||kf)?'<div class="cc" style="gap:4px">'+(kn?'<span class="bg hot">'+G('dot','c-w')+kn+' need you</span>':'')+(kf?'<span class="bg bad">'+G('x','c-bad')+kf+' failing</span>':'')+'</div>':'')+
+kids.filter(x=>x.status!=='done').slice(0,3).map(x=>'<div class="kr">'+gl(x.status)+'<span class="k">'+esc(x.key)+'</span><span class="kt">'+esc(x.title)+'</span></div>').join('')+
+'<button class="lk" data-pf="'+esc(t.key)+'">'+(pf===t.key?'Show all tasks':'Show only these')+'</button>'+
+(t.created_at?'<span class="tl">'+(t.end_at?(t.status==='done'?'Done ':'Dropped ')+when(t.end_at)+' · took '+dur(t.end_at-t.created_at):'Started '+when(t.created_at)+' · '+tm('running ',t.created_at))+'</span>':'')+'</div>'};
+const card=(t,c,r)=>{if(kidsOf(t))return pcard(t,c,r);const g=ags[t.key]||[],m=safeUrl(t.mr_url),ch=[],dn=g.filter(a=>a.status==='done').length,fa=g.filter(a=>a.status==='failed').length,n=t.needs_you;
+for(const a of g){const s=ast(a);
+if(s==='running')ch.push('<span class="bg info" title="'+esc(nm(a))+' running">'+G('dot','c-info p')+tm('',a.started_at,0,1)+'</span>');
+else if(s==='stale')ch.push('<span class="bg warn" title="'+esc(nm(a))+' stale: silent since '+hm(a.last_event_at||a.started_at)+'">'+G('ring','c-warn')+tm('idle ',a.last_event_at||a.started_at,0,1)+'</span>')}
+if(dn)ch.push('<span class="bg ok">'+G('check','c-ok')+dn+' done</span>');
+if(fa)ch.push('<span class="bg bad">'+G('x','c-bad')+fa+' agent failed</span>');
+if(n&&t.brief&&!dpend(t))ch.unshift('<span class="bg info">'+G('diamond','c-info')+'Review ready</span>');
+if(t.parent)ch.unshift(pch(t));
+const w=wl(t);
+return'<div class="cd s-'+t.status+(n?' nd':'')+(sel===t.key?' sel':'')+(match(t)?'':' dim')+'" id="t-'+esc(t.key)+'" role="button" tabindex="0" data-k="'+esc(t.key)+'" data-col="'+c+'" data-row="'+r+'" aria-label="'+esc(t.key+' '+t.title+', '+ST[t.status][0]+(n?', needs you':''))+'">'+
+'<div class="top"><span class="k">'+esc(t.key)+'</span><span class="sp"></span>'+(n?nwb():w?'<span class="bg">waiting: '+esc(w)+'</span>':'')+'</div>'+
+'<span class="ttl">'+esc(t.title)+'</span>'+((t.project||t.branch)?'<span class="mt">'+esc([t.project,t.branch].filter(Boolean).join(' · '))+'</span>':'')+
+(m||ch.length?'<div class="cc" style="gap:4px">'+(m?mrc(m):'')+ch.join('')+'</div>':'')+
+(t.next&&!ended(t)?'<span class="nx"><span class="mu">Next: </span>'+esc(t.next)+'</span>':'')+
+(t.created_at?'<span class="tl">'+(t.end_at?(t.status==='done'?'Done ':'Dropped ')+when(t.end_at)+' · took '+dur(t.end_at-t.created_at):'Started '+when(t.created_at)+' · '+(n?tm('waiting ',wt(t)):tm('running ',t.created_at)))+'</span>':'')+'</div>'};
+let ci=0;const cols=S.map(s=>{let l=vis.filter(t=>t.status===s),er=[];
+if(s==='done'){l.sort((a,b)=>b.end_at-a.end_at);er=l.filter(t=>dayIdx(t.end_at)<-1);l=l.filter(t=>dayIdx(t.end_at)>=-1)}
+else if(s==='dropped'){l.sort((a,b)=>b.end_at-a.end_at);l=l.filter(t=>dayIdx(t.end_at)>=-1)}
+else l.sort((a,b)=>(b.needs_you-a.needs_you)||((a.created_at||0)-(b.created_at||0)));
+const n=l.length+er.length,nm0=ST[s][0];
+if(s==='dropped'&&!n)return;
+if(!n&&!ex[s])return{z:1,h:'<button class="rl s-'+s+'" id="rl-'+s+'" data-ex="'+s+'" aria-expanded="false" aria-label="'+nm0+', 0 tasks" title="'+nm0+'">'+gl(s)+'<span class="bg cnt" aria-hidden="true">0</span></button>'};
+const sh=earlier?l.concat(er):l,ix=ci++,mk=sh.length>5;
+return{h:'<div class="col" role="region" aria-label="'+nm0+', '+n+' tasks"><div class="chd s-'+s+'">'+gl(s)+'<h3>'+nm0+'</h3><span class="bg cnt">'+n+'</span><span class="sp"></span>'+(n?'':'<button class="lk" id="cx-'+s+'" data-ex="'+s+'" aria-expanded="true" aria-label="Collapse '+nm0+' column">Collapse</button>')+'</div>'+
+'<div class="cl'+(mk?' mk':'')+'" id="cl-'+s+'">'+(n?'':'<div class="emp">No tasks</div>')+sh.map((t,r)=>card(t,ix,r)).join('')+(er.length?'<button class="eb" id="er" aria-expanded="'+earlier+'">'+(earlier?'Hide earlier':'Earlier ('+er.length+')')+ic('chev',12)+'</button>':'')+'</div></div>'}}).filter(Boolean);
+$('cols').style.setProperty('--gc',cols.map(c=>c.z?'48px':'minmax(var(--mc),1fr)').join(' '));
+$('fr0').hidden=all.length>0;$('bc').textContent=all.filter(t=>!ended(t)).length+' active';
+put('cols',all.length?cols.map(c=>c.h).join(''):'');
+put('bf',(pf?'<span class="bg info ft">Showing '+esc(pf)+'<button id="pfx" aria-label="Show all tasks">'+ic('x',12)+'</button></span>':'')+(filter?'<span class="bg info ft">Highlighting: '+({needs:'Needs you',failing:'Failing',stale:'Stale agents',running:'Running'})[filter]+'<button id="cf" aria-label="Clear filter">'+ic('x',12)+'</button></span>':''));
+const done=all.filter(t=>t.status==='done').sort((a,b)=>b.end_at-a.end_at),R={today:t=>dayIdx(t.end_at)===0,yesterday:t=>dayIdx(t.end_at)===-1,week:t=>dayIdx(t.end_at)>=-6};
+const hs=done.filter(R[hist]);$('dc').textContent=done.filter(R.today).length;
+put('hpt',[['today','Today'],['yesterday','Yesterday'],['week','7 days']].map(([k,l])=>'<button id="h-'+k+'" data-h="'+k+'" aria-pressed="'+(hist===k)+'">'+l+' '+done.filter(R[k]).length+'</button>').join(''));
+const gr=[];for(const t of hs){const lb=dayLab(t.end_at);let g=gr.find(x=>x.l===lb);if(!g)gr.push(g={l:lb,i:[]});g.i.push(t)}
+const di=hist==='today'?0:hist==='yesterday'?-1:null,hk=new Set(hs.map(t=>t.key));
+const chg=di===null?[]:all.filter(t=>!ended(t)&&!hk.has(t.key)&&dayIdx(act(t))===di).map(t=>t.key).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+put('b-today',(gr.map(g=>'<div class="dg">'+(hist==='week'?'<div class="dl"><span>'+g.l+'</span><span>'+g.i.length+' done</span></div>':'')+g.i.map(t=>{const m=safeUrl(t.mr_url);
+return'<div class="rw dn" id="d-'+esc(t.key)+'" role="button" tabindex="0" data-k="'+esc(t.key)+'">'+G('check','c-ok')+'<span class="k">'+esc(t.key)+'</span><span class="col2"><span class="t1">'+esc(t.title)+'</span><span class="sm" style="font-variant-numeric:tabular-nums">Done '+(hist==='week'?when(t.end_at):hm(t.end_at))+(t.created_at?' · took '+dur(t.end_at-t.created_at):'')+pch(t)+'</span></span>'+(m?mrc(m):'<span></span>')+'</div>'}).join('')+'</div>').join('')||
+'<div class="mt0">'+({today:'Nothing finished yet today.',yesterday:'Nothing finished yesterday.',week:'Nothing finished in the last 7 days.'})[hist]+'</div>')+
+(hist==='week'&&done.some(t=>dayIdx(t.end_at)<-6)?'<div class="chg">Older tasks: search by key or title.</div>':'')+
+(chg.length?'<div class="chg"><span>Also changed '+(hist==='today'?'today':'yesterday')+':</span>'+chg.map(k=>'<button id="ck-'+esc(k)+'" data-k="'+esc(k)+'">'+esc(k)+'</button>').join('')+'</div>':''));
+put('fts',[['all','All'],['failures','Failures'],['unlinked','Unlinked']].map(([k,l])=>'<button id="ft-'+k+'" data-f="'+k+'" aria-pressed="'+(feedMode===k)+'">'+l+'</button>').join(''));
+const keys=Object.keys(tasks).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),fs=$('flt'),fo='<option value="">All tasks</option>'+keys.map(k=>'<option value="'+esc(k)+'">'+esc(k)+'</option>').join('');
+if(cache.flt!==fo){cache.flt=fo;fs.innerHTML=fo}fs.value=keys.includes(feedTask)?feedTask:'';feedTask=fs.value;
+let es=events.filter(e=>(feedMode==='all'||feedMode==='failures'&&e.kind==='PostToolUseFailure'||feedMode==='unlinked'&&!e.task_key)&&(!feedTask||e.task_key===feedTask));
+const hid=allK?0:es.filter(noisy).length;if(!allK)es=es.filter(e=>!noisy(e));
+put('fd',es.map(e=>evr(norm(e))).join('')||'<div class="mt0">'+(feedMode==='failures'?'No failures in this view.':events.length?'No events match this filter.':'No events yet. Hooks report here as soon as a session starts.')+'</div>');
+const cf=es.filter(cmdFail).length;
+$('ff').textContent=(hid?es.length+' shown · '+hid+' prompt/tool events hidden':es.length+' events · last 100 kept')+(cf?' · '+cf+(cf===1?' command failed':' commands failed'):'');
+if(ft>0)fd.scrollTop=ft+(fd.scrollHeight-fh);
+const tb=document.body.dataset.tab;
+put('tabs',[['now','Now',need.length,'var(--br)'],['board','Board',0],['today','Today',0],['feed','Feed',0]].map(([k,l,b,c])=>'<button id="tb-'+k+'" data-tb="'+k+'"'+(tb===k?' aria-current="page"':'')+'>'+l+(b?'<i style="background:'+c+'">'+b+'</i>':'')+'</button>').join(''));
+for(const id in sc)if($(id))$(id).scrollTop=sc[id];
+alerts(need,A);sres();
+if(fid&&$(fid)&&document.activeElement!==$(fid)){const f=$(fid);f.focus({preventScroll:true});if(typeof ss==='number'&&f.setSelectionRange)try{f.setSelectionRange(ss,se)}catch(x){}}
 }
 function tick(){document.querySelectorAll('.el[data-s]').forEach(e=>{const t=e.dataset.p+dur((e.dataset.e?+e.dataset.e:now())-(+e.dataset.s),e.dataset.x);if(e.textContent!==t)e.textContent=t})}
 setInterval(()=>{if(!document.hidden)tick()},1000);
 const alOn=()=>{try{return ls('alerts')==='1'&&Notification.permission==='granted'}catch(e){return false}};
 function alBtn(){const o=alOn(),b=$('al');b.setAttribute('aria-pressed',o);b.querySelector('span').textContent='Alerts '+(o?'on':'off');b.title=o?'Desktop alerts for new needs-you tasks and failures':'Turn on desktop alerts'}
 function alerts(need,A){
-  const n=new Set(need.map(t=>t.key)),f=new Set(A.filter(a=>a.status==='failed').map(a=>a.id));
-  if(alOn()){if(prevNeed)for(const t of need)if(!prevNeed.has(t.key))try{new Notification(t.key+' needs you',{body:t.title+(t.next?' - '+t.next:'')})}catch(e){}
-    if(prevFail)for(const a of A)if(f.has(a.id)&&!prevFail.has(a.id))try{new Notification((a.task_key||'Agent')+' agent failed',{body:nm(a)})}catch(e){}}
-  prevNeed=n;prevFail=f;
+const n=new Set(need.map(t=>t.key)),f=new Set(A.filter(a=>a.status==='failed').map(a=>a.id));
+if(alOn()){if(prevNeed)for(const t of need)if(!prevNeed.has(t.key))try{new Notification(t.key+' needs you',{body:t.title+(t.next?' - '+t.next:'')})}catch(e){}
+if(prevFail)for(const a of A)if(f.has(a.id)&&!prevFail.has(a.id))try{new Notification((a.task_key||'Agent')+' agent failed',{body:nm(a)})}catch(e){}}
+prevNeed=n;prevFail=f;
 }
 if(typeof Notification!=='undefined'){$('al').hidden=false;alBtn()}
 $('al').onclick=async()=>{try{if(ls('alerts')==='1'){ls('alerts','0');toast('Alerts off')}else if(Notification.permission==='granted'||await Notification.requestPermission()==='granted'){ls('alerts','1');toast('Alerts on.')}else toast('Alerts are blocked in this browser.',1)}catch(e){}alBtn()};
@@ -550,36 +552,36 @@ $('ts').onclick=e=>{const b=e.target.closest('[data-tx]');if(b){toasts=toasts.fi
 async function clipText(text){try{await navigator.clipboard.writeText(text);return true}catch(x){const p=document.activeElement;try{const a=document.createElement('textarea');a.value=text;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();const r=document.execCommand('copy');a.remove();if(p&&p.focus)p.focus({preventScroll:true});return!!r}catch(y){return false}}}
 async function copy(text,msg){if(await clipText(text))toast(msg);else toast('Could not copy. Select the text and press Ctrl+C.',1)}
 async function decide(k,body,label){
-  if(dec.has(k))return;dec.add(k);
-  const line='Task '+k.replace(/^T(?=\d+$)/,'')+': '+(body.action==='approve'?'merge':body.action==='reply'?body.text.replace(/\s*\n\s*/g,' '):label),cp=clipText(line);
-  let o;try{o=tasks[k]=await api('/api/task/'+encodeURIComponent(k)+'/decision',body)}
-  catch(e){dec.delete(k);toast('Could not record the decision: '+e.message,1);return}
-  dec.delete(k);if(body.action==='reply')pr={open:0};
-  const ok=await Promise.race([cp,new Promise(r=>setTimeout(r,700,false))]); //the copy is a backup: a stuck clipboard must not stall the card
-  if(o.waiter)toast('Sent to the agent');
-  else if(dpend(o))toast('Saved - the agent gets it when it next checks in'+(ok?'. Copied as a backup':''),0,6000);
-  else if(ok)toast('Copied - paste it in the terminal');
-  else toast('Copy failed. Select and copy: '+line,1,20000);
-  render();if(sel===k){paint();$('pc').focus();if(queue.includes(k))setTimeout(()=>{if(sel!==k)return;const q=queue,n=q.slice(q.indexOf(k)+1).find(x=>tasks[x]&&tasks[x].brief&&!decided(tasks[x]));if(n)openPanel(n,q);else{closePanel();toast('All reviews done')}},1200)}loop()}
+if(dec.has(k))return;dec.add(k);
+const line='Task '+k.replace(/^T(?=\d+$)/,'')+': '+(body.action==='approve'?'merge':body.action==='reply'?body.text.replace(/\s*\n\s*/g,' '):label),cp=clipText(line);
+let o;try{o=tasks[k]=await api('/api/task/'+encodeURIComponent(k)+'/decision',body)}
+catch(e){dec.delete(k);toast('Could not record the decision: '+e.message,1);return}
+dec.delete(k);if(body.action==='reply')pr={open:0};
+const ok=await Promise.race([cp,new Promise(r=>setTimeout(r,700,false))]);
+if(o.waiter)toast('Sent to the agent');
+else if(dpend(o))toast('Saved - the agent gets it when it next checks in'+(ok?'. Copied as a backup':''),0,6000);
+else if(ok)toast('Copied - paste it in the terminal');
+else toast('Copy failed. Select and copy: '+line,1,20000);
+render();if(sel===k){paint();$('pc').focus();if(queue.includes(k))setTimeout(()=>{if(sel!==k)return;const q=queue,n=q.slice(q.indexOf(k)+1).find(x=>tasks[x]&&tasks[x].brief&&!decided(tasks[x]));if(n)openPanel(n,q);else{closePanel();toast('All reviews done')}},1200)}loop()}
 const decided=t=>t.decision&&t.decision.created_at>=(t.brief_at||0)?t.decision:null;
 function openDlg(o){const a=document.activeElement;dback=dopen?dback:(a&&a.id)||'';dopen=true;const d=$('dlg');d.style.setProperty('--w',(o.w||400)+'px');
-  d.innerHTML='<h2 id="d-title">'+o.title+'</h2>'+(o.body?'<p>'+o.body+'</p>':'')+(o.html||'')+'<div class="da"><button class="bt" id="dx">'+(o.cancel||'Cancel')+'</button>'+(o.ok?'<button class="bt '+(o.ok.c||'p')+'" id="dok">'+o.ok.label+'</button>':'')+'</div>';
-  $('dx').onclick=closeDlg;if(o.ok)$('dok').onclick=o.ok.fn;$('dbd').hidden=d.hidden=false;$('dbd').onclick=closeDlg;($(o.focus||(o.ok?'dok':'dx'))).focus()}
+d.innerHTML='<h2 id="d-title">'+o.title+'</h2>'+(o.body?'<p>'+o.body+'</p>':'')+(o.html||'')+'<div class="da"><button class="bt" id="dx">'+(o.cancel||'Cancel')+'</button>'+(o.ok?'<button class="bt '+(o.ok.c||'p')+'" id="dok">'+o.ok.label+'</button>':'')+'</div>';
+$('dx').onclick=closeDlg;if(o.ok)$('dok').onclick=o.ok.fn;$('dbd').hidden=d.hidden=false;$('dbd').onclick=closeDlg;($(o.focus||(o.ok?'dok':'dx'))).focus()}
 function closeDlg(){if(!dopen)return;dopen=false;$('dbd').hidden=$('dlg').hidden=true;const o=$(dback)||(sel&&$('pc'));if(o)o.focus({preventScroll:true})}
 const trap=(e,box)=>{if(e.key!=='Tab')return;const f=[...box.querySelectorAll('button,a[href],input,select,textarea,pre[tabindex]')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;
-  if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}};
+if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}};
 $('dlg').onkeydown=e=>trap(e,$('dlg'));$('panel').onkeydown=e=>trap(e,$('panel'));
 async function standup(){
-  openDlg({title:'Standup summary',body:'Plain text, ready to paste.',html:'<textarea id="sut" readonly rows="9" aria-label="Standup text">Loading...</textarea>',cancel:'Close',w:560,
-    ok:{label:'Copy to clipboard',fn:()=>{const t=$('sut');if(!t.dataset.l)return;copy(t.value,'Standup copied');closeDlg()}}});
-  try{const t=(await api('/api/standup?off='+-new Date().getTimezoneOffset()*60)).text,a=$('sut');if(a){a.value=t;a.dataset.l=1}}catch(x){const a=$('sut');if(a)a.value='Could not load the standup: '+x.message}
+openDlg({title:'Standup summary',body:'Plain text, ready to paste.',html:'<textarea id="sut" readonly rows="9" aria-label="Standup text">Loading...</textarea>',cancel:'Close',w:560,
+ok:{label:'Copy to clipboard',fn:()=>{const t=$('sut');if(!t.dataset.l)return;copy(t.value,'Standup copied');closeDlg()}}});
+try{const t=(await api('/api/standup?off='+-new Date().getTimezoneOffset()*60)).text,a=$('sut');if(a){a.value=t;a.dataset.l=1}}catch(x){const a=$('sut');if(a)a.value='Could not load the standup: '+x.message}
 }
 function help(){openDlg({title:'Keyboard shortcuts',cancel:'Close',w:420,html:'<div class="kg">'+[[['/'],'Search tasks'],[['j','k'],'Next / previous card (or ↓ ↑ on a card)'],[['h','l'],'Previous / next column (or ← →)'],[['Enter'],'Open the focused item'],[['Esc'],'Close the review, reply box or search'],[['n'],'Jump to Needs you'],[['1-5'],'In a review: choose option'],[['R'],'In a review: reply (Ctrl+Enter sends)'],[['J','K'],'Next / previous review'],[['←','→'],'Switch sidebar tab'],[[']'],'Toggle the sidebar'],[['?'],'Show this list']]
-  .map(([k,l])=>'<span>'+k.map(x=>'<kbd>'+x+'</kbd>').join('')+'</span><span>'+l+'</span>').join('')+'</div><p><a href="/architecture"'+RL+'>How sheepdog works</a></p>'})}
+.map(([k,l])=>'<span>'+k.map(x=>'<kbd>'+x+'</kbd>').join('')+'</span><span>'+l+'</span>').join('')+'</div><p><a href="/architecture"'+RL+'>How sheepdog works</a></p>'})}
 function sres(){const q=qv.trim().toLowerCase().replace(/^task\s*/,'');
-  qres=q?Object.values(tasks).filter(t=>(t.key+' '+t.title+' '+t.branch+' '+t.project+' '+t.next).toLowerCase().includes(q)).sort((a,b)=>(a.key.toLowerCase()==='t'+q?0:1)-(b.key.toLowerCase()==='t'+q?0:1)||act(b)-act(a)).slice(0,8):[];
-  qi=Math.min(qi,Math.max(0,qres.length-1));const r=$('res');r.hidden=!(qf&&qv.trim());
-  r.innerHTML=qres.map((t,i)=>'<div role="option" class="ro" aria-selected="'+(i===qi)+'" data-q="'+esc(t.key)+'">'+gl(t.status)+'<span class="k">'+esc(t.key)+'</span><span class="rt">'+esc(t.title)+'</span><span class="mu">'+(t.parent?esc(t.parent)+' · ':'')+ST[t.status][0]+'</span></div>').join('')||'<div class="ne">No task matches "'+esc(qv.trim())+'".</div>'}
+qres=q?Object.values(tasks).filter(t=>(t.key+' '+t.title+' '+t.branch+' '+t.project+' '+t.next).toLowerCase().includes(q)).sort((a,b)=>(a.key.toLowerCase()==='t'+q?0:1)-(b.key.toLowerCase()==='t'+q?0:1)||act(b)-act(a)).slice(0,8):[];
+qi=Math.min(qi,Math.max(0,qres.length-1));const r=$('res');r.hidden=!(qf&&qv.trim());
+r.innerHTML=qres.map((t,i)=>'<div role="option" class="ro" aria-selected="'+(i===qi)+'" data-q="'+esc(t.key)+'">'+gl(t.status)+'<span class="k">'+esc(t.key)+'</span><span class="rt">'+esc(t.title)+'</span><span class="mu">'+(t.parent?esc(t.parent)+' · ':'')+ST[t.status][0]+'</span></div>').join('')||'<div class="ne">No task matches "'+esc(qv.trim())+'".</div>'}
 function pick(k){opener='';qv='';$('q').value='';qf=false;$('q').blur();document.body.classList.remove('so');sres();openPanel(k)}
 $('q').oninput=e=>{qv=e.target.value;qi=0;sres()};$('q').onfocus=()=>{qf=true;sres()};$('q').onblur=()=>setTimeout(()=>{qf=false;sres()},120);
 $('q').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();qi=Math.max(0,Math.min(qres.length-1,qi+(e.key==='ArrowDown'?1:-1)));sres()}else if(e.key==='Enter'&&qres[qi]){e.preventDefault();pick(qres[qi].key)}};
@@ -591,43 +593,45 @@ $('hp').onclick=help;$('sb').onclick=standup;
 $('fsf').onclick=()=>{feedMode='failures';setTab('feed');render()};
 $('flt').onchange=e=>{feedTask=e.target.value;render()};$('fall').onchange=e=>{allK=e.target.checked;render()};
 function setTab(k){document.body.dataset.tab=k;scrollTo(0,0);render()}
+let md0=null;$('app').addEventListener('mousedown',e=>{const x=e.button===0&&e.target.closest('[data-k]');md0=x?{k:x.dataset.k,n:x}:null});
+$('app').addEventListener('mouseup',e=>{const d=md0;md0=null;if(!d||d.n.isConnected)return;const x=e.target.closest('[data-k]');if(x&&x.dataset.k===d.k)x.click()});
 $('app').addEventListener('click',e=>{const t=e.target;if(t.closest('a'))return;let x;
-  if(x=t.closest('[data-fd]'))openDrawer(x.dataset.fd);
-  else if(x=t.closest('[data-pf]')){pf=pf===x.dataset.pf?'':x.dataset.pf;ls('pf',pf);render()}
-  else if(t.closest('#pfx')){pf='';ls('pf','');render()}
-  else if(x=t.closest('[data-ex]')){const s=x.dataset.ex;if(ex[s])delete ex[s];else ex[s]=1;ls('ex',JSON.stringify(ex));render();const o=$((ex[s]?'cx-':'rl-')+s);if(o)o.focus({preventScroll:true})}
-  else if(x=t.closest('.rtl button'))rtab(x.dataset.rt,1);
-  else if(t.closest('#sbt'))toggleSb();
-  else if(x=t.closest('[data-k]')){const nd=x.closest('.nd');openPanel(x.dataset.k,nd?Object.values(tasks).filter(y=>y.needs_you&&y.brief).sort((a,b)=>act(b)-act(a)).map(y=>y.key):[],nd?'rv-'+x.dataset.k:'')}
-  else if(x=t.closest('[data-at]')){const k=x.dataset.at;filter=filter===k?null:k;if(filter&&matchMedia('(max-width:699px)').matches)document.body.dataset.tab='board';render()}
-  else if(t.closest('#cf')){filter=null;render()}
-  else if(t.closest('#er')){earlier=!earlier;render()}
-  else if(x=t.closest('[data-h]')){hist=x.dataset.h;render()}
-  else if(x=t.closest('[data-f]')){feedMode=x.dataset.f;render()}
-  else if(x=t.closest('[data-d]')){dens=x.dataset.d;ls('dens',dens);render()}
-  else if(x=t.closest('[data-tb]'))setTab(x.dataset.tb)});
+if(x=t.closest('[data-fd]'))openDrawer(x.dataset.fd);
+else if(x=t.closest('[data-pf]')){pf=pf===x.dataset.pf?'':x.dataset.pf;ls('pf',pf);render()}
+else if(t.closest('#pfx')){pf='';ls('pf','');render()}
+else if(x=t.closest('[data-ex]')){const s=x.dataset.ex;if(ex[s])delete ex[s];else ex[s]=1;ls('ex',JSON.stringify(ex));render();const o=$((ex[s]?'cx-':'rl-')+s);if(o)o.focus({preventScroll:true})}
+else if(x=t.closest('.rtl button'))rtab(x.dataset.rt,1);
+else if(t.closest('#sbt'))toggleSb();
+else if(x=t.closest('[data-k]')){const nd=x.closest('.nd');openPanel(x.dataset.k,nd?Object.values(tasks).filter(y=>y.needs_you&&y.brief).sort((a,b)=>act(b)-act(a)).map(y=>y.key):[],nd?'rv-'+x.dataset.k:'')}
+else if(x=t.closest('[data-at]')){const k=x.dataset.at;filter=filter===k?null:k;if(filter&&matchMedia('(max-width:699px)').matches)document.body.dataset.tab='board';render()}
+else if(t.closest('#cf')){filter=null;render()}
+else if(t.closest('#er')){earlier=!earlier;render()}
+else if(x=t.closest('[data-h]')){hist=x.dataset.h;render()}
+else if(x=t.closest('[data-f]')){feedMode=x.dataset.f;render()}
+else if(x=t.closest('[data-d]')){dens=x.dataset.d;ls('dens',dens);render()}
+else if(x=t.closest('[data-tb]'))setTab(x.dataset.tb)});
 $('app').addEventListener('keydown',e=>{const r=e.target,d=r.dataset||{};
-  if((e.key==='Enter'||e.key===' ')&&r.getAttribute('role')==='button'&&(d.k||d.fd)){e.preventDefault();d.fd?openDrawer(d.fd):openPanel(d.k)}
-  else if(r.getAttribute('role')==='tab'&&/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)){e.preventDefault();rtab(e.key==='Home'?'ov':e.key==='End'?'ac':rt==='ov'?'ac':'ov',1)}});
+if((e.key==='Enter'||e.key===' ')&&r.getAttribute('role')==='button'&&(d.k||d.fd)){e.preventDefault();d.fd?openDrawer(d.fd):openPanel(d.k)}
+else if(r.getAttribute('role')==='tab'&&/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)){e.preventDefault();rtab(e.key==='Home'?'ov':e.key==='End'?'ac':rt==='ov'?'ac':'ov',1)}});
 document.addEventListener('keydown',e=>{
-  const typing=/TEXTAREA|SELECT/.test(e.target.tagName)||e.target.tagName==='INPUT'&&e.target.type!=='checkbox';
-  if(e.key==='Escape'){if(dopen){e.preventDefault();closeDlg()}else if(xid!==null){e.preventDefault();closeDrawer()}else if(sel&&pr.open){e.preventDefault();pr.open=0;paint();const f=$('rv-rb');if(f)f.focus()}else if(sel){e.preventDefault();closePanel()}else if(qf||document.body.classList.contains('so')||qv)clearSearch();else if(filter||pf){if(filter)filter=null;else{pf='';ls('pf','')}render()}return}
-  if(typing||e.metaKey||e.ctrlKey||e.altKey||dopen)return;
-  if(e.key==='/'){e.preventDefault();openSearch();return}
-  if(e.key==='?'){e.preventDefault();help();return}
-  if(sel){const t=tasks[sel],k=e.key.toLowerCase(),b=t&&t.brief&&ptab==='rv'?$('rv-opts').querySelectorAll('button'):[];
-    if(k==='j'||k==='k')qnav(k==='j'?1:-1);
-    else if(b.length&&/^[1-5r]$/.test(k)){const x=k==='r'?$('rv-rb'):b[+k-1];if(x&&!x.disabled&&(k==='r'||x.dataset.opt)){e.preventDefault();x.click()}}
-    return}
-  if(xid!==null)return;
-  if(e.key===']'){if(matchMedia('(min-width:1100px)').matches){e.preventDefault();toggleSb()}return}
-  if(e.key==='n'){if(matchMedia('(max-width:699px)').matches&&document.body.dataset.tab!=='now')setTab('now');const r=document.querySelector('[data-needs]');if(r){e.preventDefault();r.focus()}else toast('Nothing needs you.');return}
-  const mv={j:1,k:-1,ArrowDown:1,ArrowUp:-1,h:'L',ArrowLeft:'L',l:'R',ArrowRight:'R'};if(!(e.key in mv))return;
-  const cs=[...document.querySelectorAll('[data-col]')].filter(x=>x.offsetParent),cu=cs.indexOf(document.activeElement),d=mv[e.key];
-  if(!cs.length||(cu<0&&e.key.length>1))return;e.preventDefault();if(cu<0){cs[0].focus();return}
-  if(typeof d==='number'){(cs[cu+d]||cs[cu]).focus();return}
-  const c=+cs[cu].dataset.col,r=+cs[cu].dataset.row,ks=[...new Set(cs.map(x=>+x.dataset.col))],ci=ks.indexOf(c)+(d==='R'?1:-1);
-  if(ci<0||ci>=ks.length)return;const tg=cs.filter(x=>+x.dataset.col===ks[ci]);tg[Math.min(r,tg.length-1)].focus()},true);
+const typing=/TEXTAREA|SELECT/.test(e.target.tagName)||e.target.tagName==='INPUT'&&e.target.type!=='checkbox';
+if(e.key==='Escape'){if(dopen){e.preventDefault();closeDlg()}else if(xid!==null){e.preventDefault();closeDrawer()}else if(sel&&pr.open){e.preventDefault();pr.open=0;paint();const f=$('rv-rb');if(f)f.focus()}else if(sel){e.preventDefault();closePanel()}else if(qf||document.body.classList.contains('so')||qv)clearSearch();else if(filter||pf){if(filter)filter=null;else{pf='';ls('pf','')}render()}return}
+if(typing||e.metaKey||e.ctrlKey||e.altKey||dopen)return;
+if(e.key==='/'){e.preventDefault();openSearch();return}
+if(e.key==='?'){e.preventDefault();help();return}
+if(sel){const t=tasks[sel],k=e.key.toLowerCase(),b=t&&t.brief&&ptab==='rv'?$('rv-opts').querySelectorAll('button'):[];
+if(k==='j'||k==='k')qnav(k==='j'?1:-1);
+else if(b.length&&/^[1-5r]$/.test(k)){const x=k==='r'?$('rv-rb'):b[+k-1];if(x&&!x.disabled&&(k==='r'||x.dataset.opt)){e.preventDefault();x.click()}}
+return}
+if(xid!==null)return;
+if(e.key===']'){if(matchMedia('(min-width:1100px)').matches){e.preventDefault();toggleSb()}return}
+if(e.key==='n'){if(matchMedia('(max-width:699px)').matches&&document.body.dataset.tab!=='now')setTab('now');const r=document.querySelector('[data-needs]');if(r){e.preventDefault();r.focus()}else toast('Nothing needs you.');return}
+const mv={j:1,k:-1,ArrowDown:1,ArrowUp:-1,h:'L',ArrowLeft:'L',l:'R',ArrowRight:'R'};if(!(e.key in mv))return;
+const cs=[...document.querySelectorAll('[data-col]')].filter(x=>x.offsetParent),cu=cs.indexOf(document.activeElement),d=mv[e.key];
+if(!cs.length||(cu<0&&e.key.length>1))return;e.preventDefault();if(cu<0){cs[0].focus();return}
+if(typeof d==='number'){(cs[cu+d]||cs[cu]).focus();return}
+const c=+cs[cu].dataset.col,r=+cs[cu].dataset.row,ks=[...new Set(cs.map(x=>+x.dataset.col))],ci=ks.indexOf(c)+(d==='R'?1:-1);
+if(ci<0||ci>=ks.length)return;const tg=cs.filter(x=>+x.dataset.col===ks[ci]);tg[Math.min(r,tg.length-1)].focus()},true);
 const dirty=()=>{const t=tasks[sel];return!!(t&&dr&&(dr.status!==t.status||dr.waiting!==t.waiting||dr.next!==t.next))};
 function edit(){const d=dirty();$('psv').disabled=!d||saving;$('psv').classList.toggle('p',d);$('psv').textContent=saving?'Saving…':'Save';$('pdc').hidden=!d;$('phn').textContent=d?'Unsaved changes':'';$('pnb').disabled=!$('pn').value.trim()}
 function setEdit(){for(const [id,v] of [['pst',dr.status],['pw',dr.waiting],['pnx',dr.next]])if(document.activeElement!==$(id))$(id).value=v;edit()}
@@ -636,17 +640,17 @@ $('pw').innerHTML=['me','agent','qc','po','none',''].map(w=>'<option value="'+w+
 $('pst').onchange=e=>{dr.status=e.target.value;edit()};$('pw').onchange=e=>{dr.waiting=e.target.value;edit()};$('pnx').oninput=e=>{dr.next=e.target.value;edit()};
 $('pdc').onclick=()=>{const t=tasks[sel];dr={status:t.status,waiting:t.waiting,next:t.next};setEdit();$('pst').focus()};
 $('psv').onclick=async()=>{const t=tasks[sel],k=sel,b={key:k};if(!t||!dirty())return;for(const f of['status','waiting','next'])if(dr[f]!==t[f])b[f]=dr[f];saving=true;edit();
-  try{const o=await api('/api/task',b);tasks[k]=o;toast(k+' saved')}catch(e){toast('Could not save: '+e.message,1)}saving=false;edit();loop()};
+try{const o=await api('/api/task',b);tasks[k]=o;toast(k+' saved')}catch(e){toast('Could not save: '+e.message,1)}saving=false;edit();loop()};
 const addNote=async()=>{const v=$('pn').value.trim();if(!v)return;try{await api('/api/task',{key:sel,note:v});$('pn').value='';edit();toast('Note added');loop()}catch(e){toast('Could not add the note: '+e.message,1)}};
 $('pnb').onclick=addNote;$('pn').oninput=edit;$('pn').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();addNote()}};
 $('par').onclick=()=>openDlg({title:'Archive '+esc(sel)+'?',body:'It leaves the board and search. Its agents, events and notes are kept.',cancel:'Cancel',focus:'dx',
-  ok:{label:'Archive',c:'d',fn:async()=>{const k=sel;try{await api('/api/archive',{key:k});closeDlg();closePanel();toast(k+' archived');loop()}catch(e){closeDlg();toast('Could not archive: '+e.message,1)}}}});
+ok:{label:'Archive',c:'d',fn:async()=>{const k=sel;try{await api('/api/archive',{key:k});closeDlg();closePanel();toast(k+' archived');loop()}catch(e){closeDlg();toast('Could not archive: '+e.message,1)}}}});
 $('tlb').onclick=()=>{tlAll=!tlAll;paint()};
 $('pdb').onclick=e=>{if(!tasks[sel])return;let x;
-  if(x=e.target.closest('[data-opt]'))decide(sel,{action:'option',option:x.dataset.opt},x.dataset.lb);
-  else if(e.target.closest('#rv-rb')){pr.open=1;paint();$('rv-rt').focus()}
-  else if(e.target.closest('#rv-rs')){const v=$('rv-rt').value.trim();if(!v)toast('Write a reply first.',1);else if(v.length>20000)toast('Too long: '+v.length+' / 20000 characters',1);else decide(sel,{action:'reply',text:v})}
-  else if(e.target.closest('#rv-rx')){pr.open=0;paint();$('rv-rb').focus()}};
+if(x=e.target.closest('[data-opt]'))decide(sel,{action:'option',option:x.dataset.opt},x.dataset.lb);
+else if(e.target.closest('#rv-rb')){pr.open=1;paint();$('rv-rt').focus()}
+else if(e.target.closest('#rv-rs')){const v=$('rv-rt').value.trim();if(!v)toast('Write a reply first.',1);else if(v.length>20000)toast('Too long: '+v.length+' / 20000 characters',1);else decide(sel,{action:'reply',text:v})}
+else if(e.target.closest('#rv-rx')){pr.open=0;paint();$('rv-rb').focus()}};
 $('pdb').oninput=e=>{if(e.target.id==='rv-rt'){const n=e.target.value.trim().length;$('rv-cc').textContent=n>18000?n+' / 20000':'';$('rv-cc').style.color=n>20000?'var(--dnt)':''}};
 $('pdb').onkeydown=e=>{if(e.target.id==='rv-rt'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('rv-rs').click()}};
 $('rv-md').onchange=e=>{if(e.target.type!=='checkbox')return;ls('ck:'+curCk,JSON.stringify([...$('rv-md').querySelectorAll('input')].map(x=>x.checked)));ckCount()};
@@ -654,68 +658,68 @@ function ckCount(){const a=[...$('rv-md').querySelectorAll('input')],n=$('ckn');
 $('pl').onclick=e=>{if(e.target.closest('#cwt')&&tasks[sel])copy(tasks[sel].worktree,'Path copied')};
 const kidsOf=t=>t&&t.children&&t.children.length;
 function ptabApply(){const t=tasks[sel],b=!!(t&&t.brief),c=!!kidsOf(t);if(ptab==='rv'&&!b||ptab==='st'&&!c)ptab=c?'st':'dt';$('ptb').hidden=!(b||c);$('ptab-rv').hidden=!b;$('ptab-st').hidden=!c;
-  document.querySelectorAll('#ptb [role=tab]').forEach(x=>{const on=x.dataset.pt===ptab;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1});$('pv-rev').hidden=ptab!=='rv';$('pv-st').hidden=ptab!=='st';$('pv-det').hidden=ptab!=='dt';$('pdb').hidden=!(b&&ptab==='rv')}
+document.querySelectorAll('#ptb [role=tab]').forEach(x=>{const on=x.dataset.pt===ptab;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1});$('pv-rev').hidden=ptab!=='rv';$('pv-st').hidden=ptab!=='st';$('pv-det').hidden=ptab!=='dt';$('pdb').hidden=!(b&&ptab==='rv')}
 $('ptb').onclick=e=>{const x=e.target.closest('[data-pt]');if(x){ptab=x.dataset.pt;ptabApply();$('pbody').scrollTop=0}};
 $('ptb').onkeydown=e=>{if(/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)){e.preventDefault();const v=[...document.querySelectorAll('#ptb [role=tab]')].filter(x=>!x.hidden).map(x=>x.dataset.pt),i=v.indexOf(ptab);
-  ptab=v[e.key==='Home'?0:e.key==='End'?v.length-1:(i+(e.key==='ArrowRight'?1:-1)+v.length)%v.length];ptabApply();$('pbody').scrollTop=0;$('ptab-'+ptab).focus()}};
+ptab=v[e.key==='Home'?0:e.key==='End'?v.length-1:(i+(e.key==='ArrowRight'?1:-1)+v.length)%v.length];ptabApply();$('pbody').scrollTop=0;$('ptab-'+ptab).focus()}};
 $('pv-st').onclick=e=>{const b=e.target.closest('[data-k],[data-pf]');if(!b)return;
-  if(b.dataset.pf){const was=pf===b.dataset.pf;pf=was?'':b.dataset.pf;ls('pf',pf);if(was){paint();render()}else closePanel()}else openPanel(b.dataset.k,[],'')};
+if(b.dataset.pf){const was=pf===b.dataset.pf;pf=was?'':b.dataset.pf;ls('pf',pf);if(was){paint();render()}else closePanel()}else openPanel(b.dataset.k,[],'')};
 function qnav(d){const i=queue.indexOf(sel),n=queue[i+d];if(i>=0&&n&&tasks[n])openPanel(n,queue)}
 $('pqp').onclick=()=>qnav(-1);$('pqx').onclick=()=>qnav(1);
 $('pc').onclick=()=>closePanel();$('bd').onclick=()=>xid!==null?closeDrawer():closePanel();
 function openPanel(k,q,op,deepLink){const t=tasks[k];if(!t)return;if(xid!==null)closeDrawer(1);
-  if(!sel){const a=document.activeElement;opener=op||(a&&a.id&&a!==document.body?a.id:'t-'+k);document.body.classList.add('dlg-open');if(!deepLink){history.pushState(null,'','#'+encodeURIComponent(k));pushed=true}}
-  else history.replaceState(null,'','#'+encodeURIComponent(k));
-  sel=k;queue=q||[];pr={open:0};ptab=kidsOf(t)?'st':t.brief?'rv':'dt';dr={status:t.status,waiting:t.waiting,next:t.next};tlAll=false;pev=[];$('pn').value='';$('pbody').scrollTop=0;
-  $('panel').hidden=$('bd').hidden=false;setEdit();paint();loadPanel();render();setTimeout(()=>$('pc').focus(),30)}
+if(!sel){const a=document.activeElement;opener=op||(a&&a.id&&a!==document.body?a.id:'t-'+k);document.body.classList.add('dlg-open');if(!deepLink){history.pushState(null,'','#'+encodeURIComponent(k));pushed=true}}
+else history.replaceState(null,'','#'+encodeURIComponent(k));
+sel=k;queue=q||[];pr={open:0};ptab=kidsOf(t)?'st':t.brief?'rv':'dt';dr={status:t.status,waiting:t.waiting,next:t.next};tlAll=false;pev=[];$('pn').value='';$('pbody').scrollTop=0;
+$('panel').hidden=$('bd').hidden=false;setEdit();paint();loadPanel();render();setTimeout(()=>$('pc').focus(),30)}
 function hide(){const k=sel;sel=null;queue=[];$('panel').hidden=$('bd').hidden=true;document.body.classList.remove('dlg-open');render();const o=$(opener)||$('t-'+k);if(o)o.focus({preventScroll:true})}
 function closePanel(){if(!sel)return;if(pushed){pushed=false;history.back()}else{history.replaceState(null,'',location.pathname+location.search);hide()}}
 onpopstate=()=>{pushed=false;if(sel)hide()};
 async function loadPanel(){const k=sel;if(!k||!tasks[k])return;try{pev=await api('/api/task/'+encodeURIComponent(k)+'/events')}catch(e){}if(sel===k)paint()}
 function paint(){const k=sel,t=tasks[k];if(!t)return;
-  if(!dirty()){dr={status:t.status,waiting:t.waiting,next:t.next};setEdit()}else edit();
-  const m=safeUrl(t.mr_url),w=wl(t);
-  $('pk').textContent=t.key;$('p-title').textContent=t.title;
-  put('pp',pill(t.status)+(t.needs_you?nwb()+tm0('for ',wt(t)):w?'<span class="bg">waiting: '+esc(w)+'</span>':''));
-  if(kidsOf(t)){const kids=t.children.map(x=>tasks[x]).filter(Boolean);
-    put('stl','<div class="ar stf"><span class="sm">'+t.progress.done+' of '+t.progress.total+' done</span><span class="sp"></span><button class="bt" data-pf="'+esc(k)+'">'+(pf===k?'Show all tasks':'Show only these')+'</button></div>'+
-      kids.map(x=>{const xm=safeUrl(x.mr_url),xw=wl(x);
-        return'<div class="stk"><div class="col2"><div class="cc"><span class="bg kc">'+esc(x.key)+'</span>'+pill(x.status)+(x.needs_you?nwb():xw?'<span class="bg">waiting: '+esc(xw)+'</span>':'')+(xm?mrc(xm):'')+'</div><span class="tt2">'+esc(x.title)+'</span>'+(x.next?'<span class="sm">Next: '+esc(x.next)+'</span>':'')+'</div>'+
-        '<button class="bt'+(x.needs_you?' p':'')+'" data-k="'+esc(x.key)+'">'+(x.brief?'Open review':'Open task')+'</button></div>'}).join(''))}
-  put('pl',pch(t)+(m?mrc(m):'')+(t.branch?'<span class="bg br" title="Branch">'+esc(t.branch)+'</span>':'')+(t.worktree?'<button class="bt" id="cwt">'+ic('copy',14)+'Copy worktree path</button>':''));
-  const pq=queue.indexOf(k);$('pqw').hidden=!(pq>=0&&queue.length>1);$('pq').textContent='Review '+(pq+1)+' of '+queue.length;
-  if(t.brief){const op=(t.brief_options||[]).slice().sort((a,b)=>!!b.primary-!!a.primary),d=decided(t);
-    const ckk=k+':'+t.brief_at;if(ckk!==curCk){curCk=ckk;try{ck0=JSON.parse(ls('ck:'+ckk)||'[]')}catch(e){ck0=[]}}
-    $('rv-at').textContent='Review posted '+when(t.brief_at);put('rv-md',md(t.brief,ck0));ckCount();
-    put('rv-opts',d?'':op.map((o,i)=>'<button class="bt ob'+(o.primary?' p':'')+'" data-opt="'+esc(o.id)+'" data-lb="'+esc(o.label)+'"><span class="kh">'+(i+1)+'</span><span class="ol"><span>'+esc(o.label)+'</span>'+(o.hint?'<small>'+esc(o.hint)+'</small>':'')+'</span></button>').join('')+
-      (pr.open?'':'<button class="bt ob" id="rv-rb"><span class="kh">R</span>Reply</button>'));
-    put('rv-reply',pr.open&&!d?'<textarea id="rv-rt" rows="3" aria-label="Reply to the agent" placeholder="Reply. Ctrl+Enter sends, Esc cancels."></textarea><div class="ar"><button class="bt p" id="rv-rs">Send reply</button><button class="bt g0" id="rv-rx">Cancel</button><span class="sm" id="rv-cc" role="status"></span></div>':'');
-    const dtx=d&&d.label+(d.text?' - '+d.text:'');
-    put('rv-st',d?'<span title="'+esc(dtx)+'">Decided: '+esc(dtx.length>80?dtx.slice(0,80)+'…':dtx)+'</span> · '+hm(d.created_at)+' · '+({pending:'sent, waiting for the agent',delivered:'sent, the agent has it',done:'Done'})[d.status]:'')}
-  ptabApply();
-  const u=urls(t).filter(x=>x!==m),v=x=>x||'<span class="mu">-</span>';
-  put('pm','<span>Next</span><div><span>'+(t.next?esc(t.next):'No next step set')+'</span>'+(u.length?'<div class="cc">'+u.map(lc).join('')+'</div>':'')+'</div>'+
-    '<span>Waiting on</span><span>'+(t.waiting?WT[t.waiting]:'Unset (by status)')+'</span><span>Project</span><span>'+v(esc(t.project))+'</span><span>Branch</span><span class="mo">'+v(esc(t.branch))+'</span>'+
-    '<span>Worktree</span><span class="mo">'+v(esc(t.worktree))+'</span>'+
-    '<span>Merge req.</span><span>'+(m?'<a class="mo" style="font-weight:600" href="'+esc(m)+'"'+RL+'>'+esc(lab(m))+'</a>':'<span class="mu">None yet</span>')+'</span>'+
-    '<span>Started</span><span style="font-variant-numeric:tabular-nums">'+(t.created_at?dayLab(t.created_at)+' '+hm(t.created_at):'-')+'</span>'+
-    '<span>Total</span><span style="font-variant-numeric:tabular-nums">'+(t.created_at?(t.end_at?'took '+dur(t.end_at-t.created_at):tm('running ',t.created_at)):'-')+'</span>');
-  const as=Object.values(agents).filter(a=>a.task_key===k).sort((a,b)=>b.started_at-a.started_at),c={};for(const a of as){const s=ast(a);c[s]=(c[s]||0)+1}
-  $('pas').textContent=['running','stale','done','failed'].filter(s=>c[s]).map(s=>c[s]+' '+s).join(' · ');
-  put('pa',as.map(a=>arow(a,0)).join('')||'<span class="mu">No agents have run on this task.</span>');
-  const it=pev.filter(e=>tlAll||!noisy(e)).map(norm).concat((t.notes||[]).map(n=>({ts:n.ts,k:'note',s:n.text,x:''}))).sort((a,b)=>b.ts-a.ts),sh=tlAll?it:it.slice(0,8);
-  $('tlb').hidden=it.length<=8&&!tlAll;$('tlb').textContent=tlAll?'Show recent':'Show all ('+(pev.length+(t.notes||[]).length)+')';
-  let dl='',h='';for(const e of sh){const d=dayLab(e.ts);if(d!==dl){dl=d;h+='<div class="dh">'+esc(d)+'</div>'}h+=evr(e,1)}
-  put('ptl',h||'<span class="mu">Nothing yet.</span>');tick()}
+if(!dirty()){dr={status:t.status,waiting:t.waiting,next:t.next};setEdit()}else edit();
+const m=safeUrl(t.mr_url),w=wl(t);
+$('pk').textContent=t.key;$('p-title').textContent=t.title;
+put('pp',pill(t.status)+(t.needs_you?nwb()+tm0('for ',wt(t)):w?'<span class="bg">waiting: '+esc(w)+'</span>':''));
+if(kidsOf(t)){const kids=t.children.map(x=>tasks[x]).filter(Boolean);
+put('stl','<div class="ar stf"><span class="sm">'+t.progress.done+' of '+t.progress.total+' done</span><span class="sp"></span><button class="bt" data-pf="'+esc(k)+'">'+(pf===k?'Show all tasks':'Show only these')+'</button></div>'+
+kids.map(x=>{const xm=safeUrl(x.mr_url),xw=wl(x);
+return'<div class="stk"><div class="col2"><div class="cc"><span class="bg kc">'+esc(x.key)+'</span>'+pill(x.status)+(x.needs_you?nwb():xw?'<span class="bg">waiting: '+esc(xw)+'</span>':'')+(xm?mrc(xm):'')+'</div><span class="tt2">'+esc(x.title)+'</span>'+(x.next?'<span class="sm">Next: '+esc(x.next)+'</span>':'')+'</div>'+
+'<button class="bt'+(x.needs_you?' p':'')+'" data-k="'+esc(x.key)+'">'+(x.brief?'Open review':'Open task')+'</button></div>'}).join(''))}
+put('pl',pch(t)+(m?mrc(m):'')+(t.branch?'<span class="bg br" title="Branch">'+esc(t.branch)+'</span>':'')+(t.worktree?'<button class="bt" id="cwt">'+ic('copy',14)+'Copy worktree path</button>':''));
+const pq=queue.indexOf(k);$('pqw').hidden=!(pq>=0&&queue.length>1);$('pq').textContent='Review '+(pq+1)+' of '+queue.length;
+if(t.brief){const op=(t.brief_options||[]).slice().sort((a,b)=>!!b.primary-!!a.primary),d=decided(t);
+const ckk=k+':'+t.brief_at;if(ckk!==curCk){curCk=ckk;try{ck0=JSON.parse(ls('ck:'+ckk)||'[]')}catch(e){ck0=[]}}
+$('rv-at').textContent='Review posted '+when(t.brief_at);put('rv-md',md(t.brief,ck0));ckCount();
+put('rv-opts',d?'':op.map((o,i)=>'<button class="bt ob'+(o.primary?' p':'')+'" data-opt="'+esc(o.id)+'" data-lb="'+esc(o.label)+'"><span class="kh">'+(i+1)+'</span><span class="ol"><span>'+esc(o.label)+'</span>'+(o.hint?'<small>'+esc(o.hint)+'</small>':'')+'</span></button>').join('')+
+(pr.open?'':'<button class="bt ob" id="rv-rb"><span class="kh">R</span>Reply</button>'));
+put('rv-reply',pr.open&&!d?'<textarea id="rv-rt" rows="3" aria-label="Reply to the agent" placeholder="Reply. Ctrl+Enter sends, Esc cancels."></textarea><div class="ar"><button class="bt p" id="rv-rs">Send reply</button><button class="bt g0" id="rv-rx">Cancel</button><span class="sm" id="rv-cc" role="status"></span></div>':'');
+const dtx=d&&d.label+(d.text?' - '+d.text:'');
+put('rv-st',d?'<span title="'+esc(dtx)+'">Decided: '+esc(dtx.length>80?dtx.slice(0,80)+'…':dtx)+'</span> · '+hm(d.created_at)+' · '+({pending:'sent, waiting for the agent',delivered:'sent, the agent has it',done:'Done'})[d.status]:'')}
+ptabApply();
+const u=urls(t).filter(x=>x!==m),v=x=>x||'<span class="mu">-</span>';
+put('pm','<span>Next</span><div><span>'+(t.next?esc(t.next):'No next step set')+'</span>'+(u.length?'<div class="cc">'+u.map(lc).join('')+'</div>':'')+'</div>'+
+'<span>Waiting on</span><span>'+(t.waiting?WT[t.waiting]:'Unset (by status)')+'</span><span>Project</span><span>'+v(esc(t.project))+'</span><span>Branch</span><span class="mo">'+v(esc(t.branch))+'</span>'+
+'<span>Worktree</span><span class="mo">'+v(esc(t.worktree))+'</span>'+
+'<span>Merge req.</span><span>'+(m?'<a class="mo" style="font-weight:600" href="'+esc(m)+'"'+RL+'>'+esc(lab(m))+'</a>':'<span class="mu">None yet</span>')+'</span>'+
+'<span>Started</span><span style="font-variant-numeric:tabular-nums">'+(t.created_at?dayLab(t.created_at)+' '+hm(t.created_at):'-')+'</span>'+
+'<span>Total</span><span style="font-variant-numeric:tabular-nums">'+(t.created_at?(t.end_at?'took '+dur(t.end_at-t.created_at):tm('running ',t.created_at)):'-')+'</span>');
+const as=Object.values(agents).filter(a=>a.task_key===k).sort((a,b)=>b.started_at-a.started_at),c={};for(const a of as){const s=ast(a);c[s]=(c[s]||0)+1}
+$('pas').textContent=['running','stale','done','failed'].filter(s=>c[s]).map(s=>c[s]+' '+s).join(' · ');
+put('pa',as.map(a=>arow(a,0)).join('')||'<span class="mu">No agents have run on this task.</span>');
+const it=pev.filter(e=>tlAll||!noisy(e)).map(norm).concat((t.notes||[]).map(n=>({ts:n.ts,k:'note',s:n.text,x:''}))).sort((a,b)=>b.ts-a.ts),sh=tlAll?it:it.slice(0,8);
+$('tlb').hidden=it.length<=8&&!tlAll;$('tlb').textContent=tlAll?'Show recent':'Show all ('+(pev.length+(t.notes||[]).length)+')';
+let dl='',h='';for(const e of sh){const d=dayLab(e.ts);if(d!==dl){dl=d;h+='<div class="dh">'+esc(d)+'</div>'}h+=evr(e,1)}
+put('ptl',h||'<span class="mu">Nothing yet.</span>');tick()}
 function openDrawer(id){const e=events.find(x=>String(x.id)===String(id));if(!e)return;const d=dj(e),n=norm(e);
-  if(xid===null){const a=document.activeElement;fback=a&&a.id?a.id:'f-'+id}
-  xid=e.id;const cm=d.cmd||n.s.replace(/^\S+ failed: /,''),ol=d.out?d.out.split('\n').length:0;
-  $('xk').textContent=e.task_key||'unlinked';$('xt').textContent=dayLab(e.ts)+' '+hms(e.ts);$('xcm').textContent=cm;
-  $('xkv').innerHTML='<span>Exit code</span><span class="mo">'+(d.exit!=null?esc(d.exit):'-')+'</span><span>Duration</span><span class="mo">'+(d.dur_ms!=null?(d.dur_ms<1000?d.dur_ms+' ms':dur(d.dur_ms/1000,1)):'-')+'</span><span>Tool</span><span class="mo">'+esc(d.tool||'-')+'</span>';
-  $('xoh').textContent=ol?'Output (last '+ol+(ol===1?' line)':' lines)'):'Output';$('xo').textContent=d.out||'No output was captured for this failure.';
-  $('xcp').disabled=!d.out;$('xcp').onclick=()=>copy('$ '+cm+'\n'+d.out,'Output copied');
-  $('xop').hidden=!e.task_key;$('xop').onclick=()=>openPanel(e.task_key);
-  $('xo').scrollTop=0;$('xd').hidden=$('bd').hidden=false;setTimeout(()=>$('xc').focus(),30)}
+if(xid===null){const a=document.activeElement;fback=a&&a.id?a.id:'f-'+id}
+xid=e.id;const cm=d.cmd||n.s.replace(/^\S+ failed: /,''),ol=d.out?d.out.split('\n').length:0;
+$('xk').textContent=e.task_key||'unlinked';$('xt').textContent=dayLab(e.ts)+' '+hms(e.ts);$('xcm').textContent=cm;
+$('xkv').innerHTML='<span>Exit code</span><span class="mo">'+(d.exit!=null?esc(d.exit):'-')+'</span><span>Duration</span><span class="mo">'+(d.dur_ms!=null?(d.dur_ms<1000?d.dur_ms+' ms':dur(d.dur_ms/1000,1)):'-')+'</span><span>Tool</span><span class="mo">'+esc(d.tool||'-')+'</span>';
+$('xoh').textContent=ol?'Output (last '+ol+(ol===1?' line)':' lines)'):'Output';$('xo').textContent=d.out||'No output was captured for this failure.';
+$('xcp').disabled=!d.out;$('xcp').onclick=()=>copy('$ '+cm+'\n'+d.out,'Output copied');
+$('xop').hidden=!e.task_key;$('xop').onclick=()=>openPanel(e.task_key);
+$('xo').scrollTop=0;$('xd').hidden=$('bd').hidden=false;setTimeout(()=>$('xc').focus(),30)}
 function closeDrawer(skip){if(xid===null)return;const id=xid;xid=null;$('xd').hidden=true;if(!sel)$('bd').hidden=true;if(skip)return;const o=$(fback)||$('f-'+id);if(o)o.focus({preventScroll:true})}
 $('xc').onclick=()=>closeDrawer();$('xd').onkeydown=e=>trap(e,$('xd'));
 function rtab(k,f){rt=k;ls('rt',k);$('rail').dataset.rt=k;document.querySelectorAll('.rtl [role=tab]').forEach(b=>{const on=b.dataset.rt===k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&f)b.focus()})}
@@ -723,7 +727,7 @@ function sbApply(){document.body.classList.toggle('sbc',sbc);const b=$('sbt'),t=
 function toggleSb(){sbc=!sbc;ls('sbc',sbc?'1':'0');sbApply()}
 const THS=['system','light','dark'];let th='system';
 function themeApply(){const b=$('thm');setTheme(th);
-  b.innerHTML=ic(th==='dark'?'moon':th==='light'?'sun':'sys');b.setAttribute('aria-label','Theme: '+th+'. Switch to '+THS[(THS.indexOf(th)+1)%3]);b.title='Theme: '+th}
+b.innerHTML=ic(th==='dark'?'moon':th==='light'?'sun':'sys');b.setAttribute('aria-label','Theme: '+th+'. Switch to '+THS[(THS.indexOf(th)+1)%3]);b.title='Theme: '+th}
 $('thm').onclick=()=>{th=THS[(THS.indexOf(th)+1)%3];ls('theme',th);themeApply()};
 document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=ic(e.dataset.i,+e.dataset.z));
 dens=ls('dens')==='compact'?'compact':'comfortable';pf=ls('pf')||'';

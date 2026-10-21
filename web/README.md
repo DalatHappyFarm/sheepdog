@@ -65,7 +65,11 @@ Details that decide the bytes:
   `board.html` signs in by itself: it keeps the session in `localStorage["sheepdog_session"]`, clears a `#ticket=` (and exchanges it) or a `#token=` (and only clears it: no link signs in with the token) from the address first, and sends every call with `Authorization: Bearer <session>` and `credentials: "omit"`.
   A board that asks for a token is known by its Sign out link (`id=so`): without a session and without a ticket the page shows the sign-in view at once.
 - The filled board page must stay under 90,000 bytes: for the plain board and for a typical named one with a home link and a token (the Go and Python tests check both).
+- The markdown renderer knows paragraphs, headings, lists, task lists, tables, code blocks and quote blocks (`> ` lines).
 - The board page's markdown renderer escapes all text; links and pictures come from http and https addresses only, a picture is loaded only from the board's own origin or a loopback host (any other stays a link), and no raw HTML ever reaches `innerHTML`.
+- A poll that changes any card replaces the whole column HTML.
+  A press that began on the old card then ends on a new node and the browser sends no click, so `board.html` finishes such a press as a click on the card with the same key.
+- `dropped` (a task that ended without shipping) has its own grey column with a cross, shown only while it holds a task from the last 2 days; it never needs the farmer and is not in Finished or the standup.
 - The board page's script keeps the title the server wrote (`document.title`) and puts the count of waiting tasks in front of it (`(2) NAME - sheepdog`).
 
 - `PATH` is the route's pattern with each named group `(?P<key>[^/]+)` written as `<key>`, then escaped, so it reads `/api/task/&lt;key&gt;/events`.

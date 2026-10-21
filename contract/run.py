@@ -215,6 +215,9 @@ def scenario(r):
     r.post("task-update-same-status", "/api/task", {"key": "N1", "status": "building", "title": "Renamed"})
     r.post("task-done", "/api/task", {"key": "N1", "status": "done", "note": "token=abc123secret all good"})
     r.post("task-reopen", "/api/task", {"key": "N1", "status": "testing"})
+    r.post("task-dropped-create", "/api/task", {"key": "N4", "title": "Dropped job", "status": "dropped", "waiting": "me"})  # over, never needs you, has an end
+    r.post("task-drop-running", "/api/task", {"key": "N5", "title": "Dropped later", "status": "building", "waiting": "me"})
+    r.post("task-drop-running-then", "/api/task", {"key": "N5", "status": "dropped"})
     r.post("task-secrets-redacted", "/api/task", {"key": "N1", "next": "use Authorization: Bearer abcdefghijkl123 and password=hunter22", "note": "AKIA" + "ABCDEFGHIJKLMNOP key"})
     r.post("task-minimal", "/api/task", {"key": "N2"})
     r.post("task-title-clip-500", "/api/task", {"key": "N3", "title": "t" * 600})
@@ -256,6 +259,7 @@ def scenario(r):
     r.post("brief-ok", "/api/task/N1/brief", {"brief": "# Review N1\n\nAll good, token=zzzzzzzz1\n", "cwd": "/work/n1",
                                               "options": [{"id": "merge", "label": "Approve and merge", "hint": "ships it", "primary": True}, {"id": "hold", "label": "Hold"}]})
     r.post("brief-on-done-task-keeps-status", "/api/task/F6/brief", {"brief": "late card"})
+    r.post("brief-on-dropped-task-keeps-status", "/api/task/N4/brief", {"brief": "late card"})
     r.post("brief-empty", "/api/task/N1/brief", {"brief": "   "})
     r.post("brief-too-many-options", "/api/task/N1/brief", {"brief": "x", "options": [{"id": "o%d" % i, "label": "L"} for i in range(6)]})
     r.post("brief-options-not-list", "/api/task/N1/brief", {"brief": "x", "options": "merge"})
@@ -1033,9 +1037,11 @@ def privacy_stage(cmd, tmp, cli_cmd):
         r.cli("task", ["task", "P1", "--title", "fix %s/x.go for jdoe" % a, "--project", "jdoes-mbp", "--branch", "jdoe/fix", "--worktree", a + "/wt",
                        "--next", "ask jdoe@example.com about %s/.ssh" % home, "--note", "ran in %s/run1 on jdoes-mbp.local" % tmpd])
         r.cli("agent", ["agent", "ag-1", "--task", "P1", "--name", "jdoe's helper in " + a, "--model", "model-jdoe"])
-        md = r.md("## Review %s/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and %s/out.txt\n" % (a, tmpd))
+        card = "## Review %s/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and %s/out.txt" % (a, tmpd)
+        md = r.md(card + "\n")
         r.cli("brief", ["brief", "P1", "--file", md, "--option", "go|Go for jdoe|%s/hint" % home, "--cwd", a + "/web"])
-        r.post("decision-reply", "/api/task/P1/decision", {"action": "reply", "text": "use %s/other and ask jdoe" % a})
+        reply = "use %s/other and ask jdoe" % a
+        r.post("decision-reply", "/api/task/P1/decision", {"action": "reply", "text": reply})
         for name, extra in (("SessionStart", {"source": "startup in /Users/jdoe", "model": "m-jdoe"}), ("SessionEnd", {"reason": "done at /Users/jdoe/x"}), ("Stop", {}),
                             ("UserPromptSubmit", {"prompt": "look at %s/z.go, jdoe@example.com, token=abc123secret, %s/f" % (a, tmpd)}),
                             ("Notification", {"message": "jdoe needs %s/perm" % a, "notification_type": "permission_prompt"}),
@@ -1067,7 +1073,14 @@ def privacy_stage(cmd, tmp, cli_cmd):
     out = {"steps": r.http_steps + r.cli_steps, "db": dump_db(db)}
     answers = [{k: v for k, v in s.items() if k not in ("request", "args", "stdin")} for s in out["steps"]]  # what the server and the CLI said, not what was sent
     blob = json.dumps([answers, out["db"]])
+    # what is written for a person to read and run is stored as written: the card, its option and the reply (the lines derived from them are rewritten and checked below)
+    written = [json.dumps(x)[1:-1] for x in (card, "Go for jdoe", home + "/hint", reply)]
+    kept = [w for w in written if w in blob]
+    for w in written:
+        blob = blob.replace(w, "")
     found = [m for m in LEAKS if m in blob]
+    if len(kept) != len(written):
+        found.append("a card, option or reply that was not stored as written")
     return out, r.page_diffs + (["privacy: %s found in the recorded privacy stage" % found] if found else [])
 
 

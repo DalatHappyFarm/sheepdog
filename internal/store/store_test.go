@@ -527,12 +527,13 @@ func TestRewriteMatchesPython(t *testing.T) {
 
 func TestScrubRowsRewritesOldRowsAndIsIdempotent(t *testing.T) {
 	db := open(t)
-	db.SetScrub(NewScrubber(nil, ScrubConfig{})) // rows are written the way an old server wrote them: raw
-	up(t, db, map[string]any{"key": "T1", "title": "t", "worktree": "/Users/jdoe/dev/alpha/wt", "note": "from /Users/jdoe/x"})
-	if _, err := db.SetBrief("T1", map[string]any{"brief": "see /tmp/a/b/c.txt by jdoe", "cwd": "/Users/jdoe/dev/alpha", "options": []any{map[string]any{"id": "go", "label": "Go jdoe", "hint": "/Users/jdoe/h"}}}); err != nil {
+	db.SetScrub(NewScrubber(nil, ScrubConfig{}))                            // rows are written the way an old server wrote them: raw
+	const card = "run git -C /Users/jdoe/p pull /Users/jdoe/dev/alpha main" // a card is stored as written, then and now
+	up(t, db, map[string]any{"key": "T1", "title": "t", "worktree": "/Users/jdoe/dev/alpha/wt", "note": "from /Users/jdoe/x and /tmp/a/b/c.txt by jdoe"})
+	if _, err := db.SetBrief("T1", map[string]any{"brief": card, "cwd": "/Users/jdoe/dev/alpha", "options": []any{map[string]any{"id": "go", "label": "Go", "hint": "h"}}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Decide("T1", map[string]any{"action": "reply", "text": "ok /home/jdoe/z"}); err != nil {
+	if _, err := db.Decide("T1", map[string]any{"action": "reply", "text": "ok"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Ingest(map[string]any{"hook_event_name": "PostToolUse", "session_id": "s", "cwd": "/Users/jdoe/dev/alpha/web", "agent_id": "a", "tool_name": "Bash", "tool_input": map[string]any{"command": "ls /Users/jdoe/dev/alpha/web jdoes-mbp"}}); err != nil {
@@ -573,7 +574,7 @@ func TestScrubRowsRewritesOldRowsAndIsIdempotent(t *testing.T) {
 	}
 	after := snap()
 	for _, bad := range []string{"jdoe", "jdoes-mbp", "/Users/", "/home/", "/tmp/"} {
-		if strings.Contains(after, bad) {
+		if strings.Contains(strings.ReplaceAll(after, card, ""), bad) {
 			t.Errorf("%q survived the scrub", bad)
 		}
 	}
@@ -585,6 +586,9 @@ func TestScrubRowsRewritesOldRowsAndIsIdempotent(t *testing.T) {
 	}
 	if snap() != after {
 		t.Error("a second scrub changed the data")
+	}
+	if tk := db.getTask("T1"); rs(tk, "brief") != card {
+		t.Errorf("the scrub rewrote a card, which is stored as written: %q", rs(tk, "brief"))
 	}
 	if !strings.Contains(after, "alpha:web") || !strings.Contains(after, "tmp\\u003e/c.txt") {
 		t.Errorf("the rewritten forms must be there: %s", after)
