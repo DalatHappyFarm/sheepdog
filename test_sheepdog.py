@@ -2123,6 +2123,25 @@ class SessionsTest(unittest.TestCase):
             self.ticket(srv)
         self.assertEqual(self.call(srv, "POST", "/api/session", "", json.dumps({"ticket": first}))[0], 401)
 
+    def test_one_ticket_redeemed_by_many_at_once_signs_in_once(self):
+        """a ticket is good once, even when many redeem it at the same moment: exactly one gets a session, the rest a 401 (never a 429: tickets are not throttled)"""
+        srv = self.start()
+        rounds, racers = 5, 40
+        for rnd in range(rounds):
+            body = json.dumps({"ticket": self.ticket(srv)})
+            gate, got = threading.Barrier(racers), []
+
+            def redeem():
+                gate.wait()
+                got.append(self.call(srv, "POST", "/api/session", "", body)[0])
+            threads = [threading.Thread(target=redeem) for _ in range(racers)]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+            self.assertEqual(sorted(got), [200] + [401] * (racers - 1), rnd)
+        self.assertEqual(len(srv.db.q("SELECT hash FROM sessions")), rounds)
+
     def test_session_route_takes_a_ticket_or_the_token_and_nothing_else(self):
         srv = self.start()
         for body in ('{"token":"tok-1"}', json.dumps({"ticket": self.ticket(srv)})):

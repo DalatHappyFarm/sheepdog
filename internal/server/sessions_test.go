@@ -12,6 +12,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -518,5 +520,40 @@ func TestEveryAnswerSaysWhoMayFrameTheBoard(t *testing.T) {
 		if got := h.Values("Content-Security-Policy"); st != want || len(got) != 1 || got[0] != "frame-ancestors 'self'" {
 			t.Errorf("%s on another host: %d (want %d), Content-Security-Policy %q", method, st, want, got)
 		}
+	}
+}
+
+// A ticket is good once, even when many redeem it at the same moment: exactly one of them gets a session, the rest a 401 (never a 429: tickets are not throttled).
+func TestOneTicketRedeemedByManyAtOnceSignsInOnce(t *testing.T) {
+	b := startBoard(t, "tok-1", server.Board{})
+	const rounds, racers = 5, 40
+	for round := 0; round < rounds; round++ {
+		body := `{"ticket":"` + b.ticket(t) + `"}`
+		var won, lost atomic.Int32
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for i := 0; i < racers; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				switch st, _, _ := b.call(t, "POST", "/api/session", "", body); st {
+				case 200:
+					won.Add(1)
+				case 401:
+					lost.Add(1)
+				default:
+					t.Errorf("round %d: %d, want 200 or 401", round+1, st)
+				}
+			}()
+		}
+		close(start)
+		wg.Wait()
+		if won.Load() != 1 || lost.Load() != racers-1 {
+			t.Errorf("round %d: %d sessions from one ticket and %d refusals out of %d, want 1 and %d", round+1, won.Load(), lost.Load(), racers, racers-1)
+		}
+	}
+	if rows := b.db.Q("SELECT hash FROM sessions"); len(rows) != rounds {
+		t.Errorf("%d sessions stored for %d tickets", len(rows), rounds)
 	}
 }
