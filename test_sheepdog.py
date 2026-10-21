@@ -2407,8 +2407,8 @@ class PageSmokeTest(unittest.TestCase):
         card = lambda k: re.search(r'id="t-%s".*?(?=id="t-|\Z)' % k, dom, re.S).group(0)
         self.assertIn('data-p="waiting "', card("S1"))  # a card waiting on the farmer counts how long it has waited ...
         self.assertIn('data-p="running "', card("S2"))  # ... one that is only working says running
-        self.assertIn("1 failed</span>", card("S2"))  # an active task keeps its failed-commands chip
-        self.assertNotIn("failed</span>", card("S3"))  # a done task shows none (the header counter is unchanged)
+        self.assertNotIn("failed</span>", card("S2"))  # a failed command inside a run is not a failed task: no alarm chip on the card
+        self.assertNotIn("failed</span>", card("S3"))
         self.assertNotIn('data-opt="merge"', dom)  # no option buttons in the dock
         self.assertNotIn('id="ap-S1"', dom)  # no Approve & merge
         self.assertRegex(dom, r'<div id="panel"[^>]*hidden')  # closed until opened
@@ -2831,25 +2831,31 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(r["busy"], [False, "block"])  # with tasks waiting, Needs you keeps its accent border and its dot ...
         self.assertEqual(r["calm"], [True, "none"])  # ... and with none it looks like any other panel
 
-    def test_failed_today_counts_what_the_panel_lists(self):
+    def test_failed_commands_are_not_failures(self):
         read = """const t=s=>d.querySelector(s);return{chip:t('#at-failing').textContent,off:t('#at-failing').disabled,badge:t('#fc').textContent,rows:d.querySelectorAll('#b-fail .rw').length,
-            panel:t('#b-fail').textContent.slice(0,19),cards:[...d.querySelectorAll('.cd .bg.bad')].map(x=>x.textContent).join()}"""
+            panel:t('#b-fail').textContent.slice(0,25),title:t('#h-fail').textContent,cards:[...d.querySelectorAll('.cd .bg.bad')].map(x=>x.textContent).join(),
+            feed:t('#ff').textContent,tab:t('#tb-feed').textContent}"""
 
         def scrolled_out(url, cli):  # more events than the page keeps (100) arrive after the failures
             for i in range(110):
                 urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps({
                     "hook_event_name": "PostToolUse", "session_id": "s", "cwd": "/x", "tool_name": "Bash", "tool_input": {"command": "ls %d" % i}}).encode(), {"Content-Type": "application/json"})).read()
         r = self.probe(read, seed=scrolled_out)
-        self.assertEqual(r, {"chip": "0 failed today", "off": True, "badge": "0", "rows": 0, "panel": "No failures today.", "cards": ""})  # the page does not claim failures it cannot list
-        r = self.probe(read)  # the two failed commands of the seed (one on an active task, one on a done task) are in the list
-        self.assertEqual((r["chip"], r["badge"], r["rows"], r["cards"]), ("2 failed today", "2", 2, "1 failed"))
+        self.assertEqual((r["chip"], r["badge"], r["rows"], r["panel"]), ("1 failed today", "0", 0, "No failed commands today."))  # the seed has one failed agent run; the page does not claim commands it cannot list
+        r = self.probe(read)  # the two failed commands of the seed: listed quietly, none of them a failure
+        self.assertEqual((r["chip"], r["off"], r["badge"], r["rows"], r["cards"], r["title"], r["tab"]), ("1 failed today", False, "2", 2, "", "Failed commands", "Feed"))
+        self.assertTrue(r["feed"].endswith(" · 2 commands failed"), r["feed"])  # the count is labelled for what it is, in the feed's summary
+
+    def test_needs_you_card_has_one_bottom_edge(self):  # its blue border plus a grey drop shadow read as a doubled bottom border
+        r = self.probe("return w.getComputedStyle(d.querySelector('.cd.nd')).boxShadow")
+        self.assertEqual(r, "none")
 
     def test_board_page_names_no_vendor(self):
         self.assertNotIn("Claude", sheepdog.PAGE)  # "Sent to Claude", "Reply to Claude": the board serves any agent
 
     def test_catches_const_reassign(self):  # proves the smoke test has teeth
         with self.assertRaises(AssertionError):
-            self.check(self.dom(lambda h: h.replace("let F={}", "const F={}")))
+            self.check(self.dom(lambda h: h.replace("let cur=0,", "const cur=0,")))
 
 
 if __name__ == "__main__":

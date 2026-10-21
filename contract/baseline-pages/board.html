@@ -104,7 +104,7 @@ main,aside.rail,.grp{display:flex;flex-direction:column;gap:16px;min-width:0}
 .rw{display:grid;align-items:center;gap:6px 12px;padding:8px 16px;cursor:pointer}.rw+.rw,.dg .rw,.fr+.fr{border-top:1px solid var(--bd)}.rw:hover,.rl:hover,.eb:hover{background:var(--hov)}
 .rw.nd{grid-template-columns:52px minmax(0,1fr) auto auto;gap:6px 16px;padding:12px 16px}
 .nd .tt{font-weight:500;font-size:14px}.nd .sm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nd .sm .pc{margin-right:8px;vertical-align:middle}
-#s-needs,.cd.nd{border-color:var(--br)}#s-needs .sh,#s-needs.e{border-color:var(--bd)}#s-needs .el{color:var(--br)}
+#s-needs,.cd.nd{border-color:var(--br)}.cd.nd{box-shadow:none}#s-needs .sh,#s-needs.e{border-color:var(--bd)}#s-needs .el{color:var(--br)}
 .e0{display:flex;align-items:center;gap:8px;padding:16px;font-size:14px}.e0 span{display:grid;color:var(--okic)}
 .rw.ag,.rw.dn{grid-template-columns:12px 52px minmax(0,1fr) auto}.rw.ag:not([data-k]){grid-template-columns:12px minmax(0,1fr) auto}.rw.fx{grid-template-columns:38px 38px minmax(0,1fr);align-items:start}
 .rw.ag .bg,.rw.nd>.bg{justify-self:start;max-width:52px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:22px;padding:0 6px}
@@ -113,7 +113,7 @@ main,aside.rail,.grp{display:flex;flex-direction:column;gap:16px;min-width:0}
 .col2{min-width:0;display:flex;flex-direction:column}
 .cc{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .el{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.rw .el{text-align:right}.rw.stale .el{color:var(--t2)}
-.ee{font:11px/16px var(--mono);color:var(--dnt);overflow-wrap:anywhere}.rw .ee,.ttl,.nx,.ob small,.nd .tt,.dn .t1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ee{font:11px/16px var(--mono);color:var(--mu);overflow-wrap:anywhere}.rw .ee,.ttl,.nx,.ob small,.nd .tt,.dn .t1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bh{display:flex;align-items:center;gap:8px;min-height:32px;flex-wrap:wrap;margin-bottom:10px}
 .ft{padding-right:3px}
 .ft button{width:18px;height:18px;display:grid;place-items:center;border:0;background:transparent;color:inherit;border-radius:50%}
@@ -154,8 +154,8 @@ main,aside.rail,.grp{display:flex;flex-direction:column;gap:16px;min-width:0}
 .tr{padding:4px 0;font-size:13px}
 .tm{font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums;line-height:20px}
 .kb{justify-self:start;margin-top:1px;display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:var(--neu);color:var(--tx);font-size:11px;font-weight:500;white-space:nowrap}
-.k-fail{background:var(--dnbg);color:var(--dntx)}.k-status,.k-agent-start,.k-brief{background:var(--inbg);color:var(--intx)}.k-agent-stop,.k-decision{background:var(--okbg);color:var(--oktx)}.k-note,.k-notify{background:var(--wnbg);color:var(--wntx)}
-.fs{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;overflow-wrap:anywhere}.fs .ee{background:var(--dnbg);color:var(--dntx);padding:2px 8px;border-radius:4px}
+.k-fail{background:var(--hov);color:var(--t2)}.k-status,.k-agent-start,.k-brief{background:var(--inbg);color:var(--intx)}.k-agent-stop,.k-decision{background:var(--okbg);color:var(--oktx)}.k-note,.k-notify{background:var(--wnbg);color:var(--wntx)}
+.fs{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;overflow-wrap:anywhere}.fs .ee{background:var(--hov);color:var(--t2);padding:2px 8px;border-radius:4px}
 .ff{padding:8px 16px;border-top:1px solid var(--bd);font-size:12px;color:var(--mu)}
 #bd,#dbd{position:fixed;inset:0;background:var(--ov);animation:fade .16s ease-out}#bd{z-index:40}#dbd{z-index:50}
 #panel,#xd{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(820px,calc(100% - 32px));max-height:92vh;background:var(--ovl);border-radius:12px;display:flex;flex-direction:column;box-shadow:var(--sh2);animation:fade .16s ease-out;overflow:hidden}
@@ -261,13 +261,13 @@ body[data-tab=now] [data-t=now],body[data-tab=board] [data-t=board],body[data-ta
 </section>
 </main>
 <aside class=rail id=rail data-rt=ov>
-<div class=rtl role=tablist aria-label=Sidebar><button role=tab id=tab-ov data-rt=ov aria-selected=true aria-controls=rg-ov>Overview</button><button role=tab id=tab-ac data-rt=ac aria-selected=false tabindex=-1 aria-controls=rg-ac>Activity<span class="bg cnt bad" id=rtn hidden>0</span></button></div>
+<div class=rtl role=tablist aria-label=Sidebar><button role=tab id=tab-ov data-rt=ov aria-selected=true aria-controls=rg-ov>Overview</button><button role=tab id=tab-ac data-rt=ac aria-selected=false tabindex=-1 aria-controls=rg-ac>Activity<span class="bg cnt" id=rtn hidden>0</span></button></div>
 <div class="grp g1" id=rg-ov role=tabpanel aria-labelledby=tab-ov>
 <section class=sc id=s-run data-t=now aria-labelledby=h-run><div class=sh><h2 id=h-run>Running now</h2><span class="bg cnt" id=rc>0</span></div><div id=b-run></div></section>
 <section class=sc id=s-today data-t=today aria-labelledby=h-today><div class=sh style=padding-right:8px><h2 id=h-today>Finished</h2><span class="bg cnt" id=dc>0</span><span class=sp></span><button class=bt id=sb><i data-i=copy data-z=14></i>Copy standup</button></div><div class=hp role=group aria-label="Finished range" id=hpt></div><div id=b-today></div></section>
 </div>
 <div class="grp g2" id=rg-ac role=tabpanel aria-labelledby=tab-ac>
-<section class=sc id=s-fail data-t=now aria-labelledby=h-fail><div class=sh><h2 id=h-fail>Failed today</h2><span class="bg cnt" id=fc>0</span><span class=sp></span><button class=lk id=fsf>Show in feed</button></div><div id=b-fail></div></section>
+<section class=sc id=s-fail data-t=now aria-labelledby=h-fail><div class=sh><h2 id=h-fail>Failed commands</h2><span class="bg cnt" id=fc>0</span><span class=sp></span><button class=lk id=fsf>Show in feed</button></div><div id=b-fail></div></section>
 <section class=sc id=s-feed data-t=feed aria-labelledby=h-feed><div class=fh><h2 id=h-feed>Live feed</h2><span class=sp></span><div class=sg role=group aria-label="Feed filter" id=fts></div><select id=flt aria-label="Filter by task"></select><label><input type=checkbox id=fall>All kinds</label></div><div id=fd></div><div class=ff id=ff></div></section>
 </div>
 </aside>
@@ -318,7 +318,6 @@ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 
 warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
 archive:'<rect x="3.5" y="4" width="17" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5"/><path d="M10 12.5h4"/>',chev:'<path d="M6 9l6 6 6-6"/>',chr:'<path d="M9 6l6 6-6 6"/>',chl:'<path d="M15 6l-6 6 6 6"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',sys:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'};
 const ic=(n,z)=>'<svg class="ic" width="'+(z||16)+'" height="'+(z||16)+'" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>';
-let F={};
 let cur=0,tasks={},agents={},events=[],sel=null,pev=[],timer=null,lastOk=0,ok=true,filter=null,feedMode='all',feedTask='',allK=false,hist='today',earlier=false,
   dens=null,tlAll=false,prevNeed=null,prevFail=null,first=true,opener='',dr=null,fresh={},maxId=0,qv='',qf=false,qi=0,qres=[],saving=false,toasts=[],tid=0,dopen=false,dback='',cache={},
   dec=new Set(),xid=null,fback='',ex={},rt='ov',sbc=false,pr={open:0},queue=[],ptab='rv',pushed=false,ck0=[],curCk='',pf='',out=false,tk=0,deep='';
@@ -448,7 +447,8 @@ function render(){
   if(pf&&!tasks[pf]){pf='';ls('pf','')}
   const vis=pf?all.filter(t=>t.key===pf||t.parent===pf):all;
   const need=all.filter(t=>t.needs_you&&!kidsOf(t)),run=A.filter(a=>ast(a)==='running').sort((a,b)=>b.started_at-a.started_at),stl=A.filter(a=>ast(a)==='stale').sort((a,b)=>b.started_at-a.started_at);
-  const fl=events.filter(e=>cmdFail(e)&&e.ts>now()-86400),nf=fl.length,ags={};F={};for(const e of fl)F[e.task_key||'']=(F[e.task_key||'']||0)+1;
+  const fl=events.filter(e=>cmdFail(e)&&e.ts>now()-86400),nc=fl.length,ags={};
+  const nf=A.filter(a=>a.status==='failed'&&(a.ended_at||a.last_event_at||a.started_at)>now()-86400).length;
   for(const a of A)if(a.task_key)(ags[a.task_key]||(ags[a.task_key]=[])).push(a);
   for(const k in ags)ags[k].sort((a,b)=>b.started_at-a.started_at);
   document.title=(need.length?'('+need.length+') ':'')+T;
@@ -456,7 +456,7 @@ function render(){
   document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dens));
   const ac=(k,n,text,tone,tip,m)=>'<button class="bg'+(n?' '+tone:'')+'" id="at-'+k+'" data-at="'+k+'" aria-pressed="'+(filter===k)+'"'+(n?'':' disabled')+' title="'+tip+'">'+(n?m:'')+'<span>'+text+'</span></button>';
   put('attn',ac('needs',need.length,need.length?need.length+(need.length===1?' needs you':' need you'):'Nothing needs you','hot','Tasks waiting on you. Click to highlight.',G('dot','c-w'))+
-    ac('failing',nf,nf+' failed today','bad','Failed commands (24 h) and failed agents',G('x','c-bad'))+
+    ac('failing',nf,nf+' failed today','bad','Agent runs that failed in the last 24 h. A failed command inside a run is not counted.',G('x','c-bad'))+
     ac('stale',stl.length,stl.length+' stale','warn','Agents silent for 2 h or more',G('ring','c-warn'))+
     ac('running',run.length,run.length+' running','info','Agents running now',G('dot','c-info p')));
   $('nc').textContent=need.length;$('s-needs').classList.toggle('e',!need.length);
@@ -466,12 +466,12 @@ function render(){
     (all.length?'<div class="mt0 e0"><span>'+ic('check')+'</span>Nothing needs you. Agents will flag the next decision here.</div>':''));
   $('rc').textContent=run.length+(stl.length?' + '+stl.length+' stale':'');
   put('b-run',run.concat(stl.slice(0,5)).map(a=>arow(a,1)).join('')+(stl.length>5?'<div class="mt0">+'+(stl.length-5)+' more stale</div>':'')||'<div class="mt0">No agents running.</div>');
-  $('fc').textContent=nf;
-  $('rtn').textContent=nf;$('rtn').hidden=!nf;
+  $('fc').textContent=nc;
+  $('rtn').textContent=nc;$('rtn').hidden=!nc;
   put('b-fail',fl.slice(0,12).map(e=>{const n=norm(e),d=dj(e),cm=d.cmd||n.s.replace(/^\S+ failed: /,''),er=errLine(d,n);
-    return'<div class="rw fx" id="f-'+e.id+'" role="button" tabindex="0" data-fd="'+e.id+'" aria-label="Failed command '+esc(cm)+'. Show details"><span class="tm">'+hm(e.ts)+'</span><span class="k">'+esc(e.task_key||'-')+'</span><span class="col2" style="gap:2px"><span class="cm" title="'+esc(cm)+'">'+esc(cm)+'</span>'+(er?'<span class="ee">'+esc(er)+'</span>':'')+'</span></div>'}).join('')+(fl.length>12?'<div class="mt0">+'+(fl.length-12)+' more in the feed</div>':'')||'<div class="mt0">No failures today.</div>');
-  const match=t=>{if(!filter)return true;const g=ags[t.key]||[];return filter==='needs'?t.needs_you:filter==='failing'?(F[t.key]>0||g.some(a=>a.status==='failed')):filter==='stale'?g.some(a=>ast(a)==='stale'):g.some(a=>ast(a)==='running')};
-  const pcard=(t,c,r)=>{const p=t.progress,n=t.needs_you,kids=t.children.map(k=>tasks[k]).filter(Boolean),kn=kids.filter(x=>x.needs_you).length,kf=kids.filter(x=>x.status!=='done'&&F[x.key]>0).length;
+    return'<div class="rw fx" id="f-'+e.id+'" role="button" tabindex="0" data-fd="'+e.id+'" aria-label="Failed command '+esc(cm)+'. Show details"><span class="tm">'+hm(e.ts)+'</span><span class="k">'+esc(e.task_key||'-')+'</span><span class="col2" style="gap:2px"><span class="cm" title="'+esc(cm)+'">'+esc(cm)+'</span>'+(er?'<span class="ee">'+esc(er)+'</span>':'')+'</span></div>'}).join('')+(fl.length>12?'<div class="mt0">+'+(fl.length-12)+' more in the feed</div>':'')||'<div class="mt0">No failed commands today.</div>');
+  const match=t=>{if(!filter)return true;const g=ags[t.key]||[];return filter==='needs'?t.needs_you:filter==='failing'?g.some(a=>a.status==='failed'):filter==='stale'?g.some(a=>ast(a)==='stale'):g.some(a=>ast(a)==='running')};
+  const pcard=(t,c,r)=>{const p=t.progress,n=t.needs_you,kids=t.children.map(k=>tasks[k]).filter(Boolean),kn=kids.filter(x=>x.needs_you).length,kf=kids.filter(x=>x.status!=='done'&&(ags[x.key]||[]).some(a=>a.status==='failed')).length;
     return'<div class="cd pc s-'+t.status+(n?' nd':'')+(sel===t.key?' sel':'')+(match(t)?'':' dim')+'" id="t-'+esc(t.key)+'" role="button" tabindex="0" data-k="'+esc(t.key)+'" data-col="'+c+'" data-row="'+r+'" aria-label="'+esc(t.key+' '+t.title+', '+p.done+' of '+p.total+' done'+(n?', needs you':''))+'">'+
     '<div class="top"><span class="k">'+esc(t.key)+'</span><span class="sp"></span><span class="bg">'+p.done+' / '+p.total+' done</span></div><span class="ttl">'+esc(t.title)+'</span>'+
     '<div class="pbar" role="img" aria-label="'+p.done+' of '+p.total+' done">'+['done'].concat(S.filter(s=>s!=='done')).map(s=>p.by_status[s]?'<i class="s-'+s+'" style="flex:'+p.by_status[s]+'" title="'+p.by_status[s]+' '+ST[s][0]+'"></i>':'').join('')+'</div>'+
@@ -485,7 +485,6 @@ function render(){
       else if(s==='stale')ch.push('<span class="bg warn" title="'+esc(nm(a))+' stale: silent since '+hm(a.last_event_at||a.started_at)+'">'+G('ring','c-warn')+tm('idle ',a.last_event_at||a.started_at,0,1)+'</span>')}
     if(dn)ch.push('<span class="bg ok">'+G('check','c-ok')+dn+' done</span>');
     if(fa)ch.push('<span class="bg bad">'+G('x','c-bad')+fa+' agent failed</span>');
-    if(F[t.key]&&t.status!=='done')ch.push('<span class="bg bad" title="failed commands in the last 24 h">'+G('x','c-bad')+F[t.key]+' failed</span>');
     if(n&&t.brief&&!dpend(t))ch.unshift('<span class="bg info">'+G('diamond','c-info')+'Review ready</span>');
     if(t.parent)ch.unshift(pch(t));
     const w=wl(t);
@@ -524,10 +523,11 @@ function render(){
   let es=events.filter(e=>(feedMode==='all'||feedMode==='failures'&&e.kind==='PostToolUseFailure'||feedMode==='unlinked'&&!e.task_key)&&(!feedTask||e.task_key===feedTask));
   const hid=allK?0:es.filter(noisy).length;if(!allK)es=es.filter(e=>!noisy(e));
   put('fd',es.map(e=>evr(norm(e))).join('')||'<div class="mt0">'+(feedMode==='failures'?'No failures in this view.':events.length?'No events match this filter.':'No events yet. Hooks report here as soon as a session starts.')+'</div>');
-  $('ff').textContent=hid?es.length+' shown · '+hid+' prompt/tool events hidden':es.length+' events · last 100 kept';
+  const cf=es.filter(cmdFail).length;
+  $('ff').textContent=(hid?es.length+' shown · '+hid+' prompt/tool events hidden':es.length+' events · last 100 kept')+(cf?' · '+cf+(cf===1?' command failed':' commands failed'):'');
   if(ft>0)fd.scrollTop=ft+(fd.scrollHeight-fh);
   const tb=document.body.dataset.tab;
-  put('tabs',[['now','Now',need.length,'var(--br)'],['board','Board',0],['today','Today',0],['feed','Feed',nf,'var(--dng)']].map(([k,l,b,c])=>'<button id="tb-'+k+'" data-tb="'+k+'"'+(tb===k?' aria-current="page"':'')+'>'+l+(b?'<i style="background:'+c+'">'+b+'</i>':'')+'</button>').join(''));
+  put('tabs',[['now','Now',need.length,'var(--br)'],['board','Board',0],['today','Today',0],['feed','Feed',0]].map(([k,l,b,c])=>'<button id="tb-'+k+'" data-tb="'+k+'"'+(tb===k?' aria-current="page"':'')+'>'+l+(b?'<i style="background:'+c+'">'+b+'</i>':'')+'</button>').join(''));
   for(const id in sc)if($(id))$(id).scrollTop=sc[id];
   alerts(need,A);sres();
   if(fid&&$(fid)&&document.activeElement!==$(fid)){const f=$(fid);f.focus({preventScroll:true});if(typeof ss==='number'&&f.setSelectionRange)try{f.setSelectionRange(ss,se)}catch(x){}}
