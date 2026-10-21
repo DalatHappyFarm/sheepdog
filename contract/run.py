@@ -161,7 +161,7 @@ def scenario(r):
     r.get("state-no-token", "/api/state", auth=False)
     r.get("state-bad-token", "/api/state", token="nope")
     r.get("standup-lowercase-bearer", "/api/standup?off=0", auth=False, hdr={"Authorization": "bearer " + TOKEN})
-    r.get("token-query-gives-a-ticket", "/?token=" + TOKEN, auth=False)  # an old link: a one-time ticket in the fragment, never a cookie
+    r.get("token-query-right-token-goes-to-the-front-page", "/?token=" + TOKEN, auth=False)  # an old link: the front page whatever the token, never compared: no ticket, no cookie, the same answer as a wrong one
     r.get("token-query-wrong", "/?token=wrong", auth=False)  # to the front page; it never counts against the throttle at the end
     r.get("token-query-wrong-html", "/?token=wrong", auth=False, hdr={"Accept": "text/html"})
     r.get("cookie-signs-nobody-in", "/api/standup?off=0", auth=False, hdr={"Cookie": "other=1; %s=%s" % (r.cookie, urllib.parse.quote(TOKEN))})  # no cookie authenticates anything; the old one is deleted
@@ -374,7 +374,7 @@ def scenario(r):
         r.post("session-wrong-token-%d-of-5" % n, "/api/session", {"token": "wrong"}, auth=False)
     r.post("session-sixth-wrong-token-throttled", "/api/session", {"token": "wrong"}, auth=False)
     r.post("session-right-token-also-throttled", "/api/session", {"token": TOKEN}, auth=False)
-    r.get("token-query-right-token-is-not-throttled", "/?token=" + TOKEN, auth=False)  # the old link is not the form: a ticket, throttle or not
+    r.get("token-query-right-token-is-not-throttled", "/?token=" + TOKEN, auth=False)  # the old link is not the form: the front page, throttle or not
     r.post("session-ticket-is-not-throttled", "/api/session", {"ticket": r.post("ticket-while-throttled", "/api/tickets")[1]["ticket"]}, auth=False)
     r.post("session-wrong-ticket-is-not-throttled", "/api/session", {"ticket": "0" * 64}, auth=False)  # a 401, not a 429
     r.post("session-bad-body-is-not-throttled", "/api/session", {}, auth=False)  # a 400: it is no guess
@@ -539,7 +539,7 @@ def hook_token_stage(cmd, tmp, cli_cmd):
                                  ("decision", "/api/task/K1/decision", {"action": "option", "option": "ship"}), ("done", "/api/decision/1/done", {}),
                                  ("agent", "/api/agent", {"id": "a1"}), ("archive", "/api/archive", {"key": "K1"})):
             r.post(name + "-with-hook-token-401", path, body, token=HOOK_TOKEN)
-        r.get("token-query-with-hook-token-does-not-sign-in", "/?token=" + HOOK_TOKEN, auth=False)  # to the front page: no ticket
+        r.get("token-query-with-hook-token-does-not-sign-in", "/?token=" + HOOK_TOKEN, auth=False)  # to the front page, like any token
         r.post("session-with-hook-token-does-not-sign-in", "/api/session", {"token": HOOK_TOKEN}, auth=False)
         for name, cookie in (("cookie-never-carries-the-hook-token", r.cookie), ("old-cookie-name-never-carries-the-hook-token", "board_token")):
             r.post(name, "/api/hook", hook(hook_event_name="Stop"), auth=False, hdr={"Cookie": cookie + "=" + HOOK_TOKEN})
@@ -610,7 +610,7 @@ def boards_stage(cmd, tmp, cli_cmd):
         page = r.get("named-board-page", "/", auth=False)[1]  # the same page with or without a token
         r.note("named-board-page-facts", under_90000_bytes=len(page) < 90000, **page_facts(page))  # the budget holds for a board with a name and a link, not only for the plain page
         r.note("named-sign-in-view", view=sign_in_view(page))
-        r.get("named-token-query-gives-a-ticket", "/?token=" + TOKEN, auth=False)
+        r.get("named-token-query-goes-to-the-front-page", "/?token=" + TOKEN, auth=False)
         r.get("named-cookie-signs-nobody-in", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=" + signed})  # and it is deleted
         r.get("named-old-cookie-name-is-deleted-too", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=" + signed})
         r.get("named-old-cookie-name-wrong-value-is-deleted-too", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=wrong"})
@@ -686,7 +686,7 @@ def canonical_stage(cmd, tmp, cli_cmd):
         r.get("canonical-host-board-page", "/", hdr=here)
         r.get("canonical-host-over-ipv6", "/", hdr=here, addr="::1")  # localhost has two addresses and the board holds both: a program on [::1]:<port> cannot be its origin
         r.get("canonical-host-api-over-ipv6", "/api/state", hdr=here, addr="::1")
-        r.get("canonical-host-token-query-gives-a-ticket", "/?token=" + TOKEN, auth=False, hdr=here)
+        r.get("canonical-host-token-query-goes-to-the-front-page", "/?token=" + TOKEN, auth=False, hdr=here)
         r.get("canonical-host-written-in-capitals", "/api/standup?off=0", hdr={"Host": "LOCALHOST:%d" % port})
         r.get("other-host-double-slash-is-one-slash", "//x?y=1", auth=False, hdr=other)  # the redirect never starts with //
         for label, host in (("other-host", other), ("no-port", {"Host": "localhost"}), ("other-name", {"Host": "evil.example:%d" % port})):

@@ -1277,7 +1277,7 @@ class Handler(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         qs = urllib.parse.parse_qs(u.query)
         if u.path == "/" and self.server.token is not None and "token" in qs:
-            return self.token_link(qs["token"][0])
+            return self.token_link()
         if u.path.startswith("/brand/"):
             return self.r_brand(qs, name=urllib.parse.unquote(u.path[7:]))
         fn, g = self.find("GET", u.path)
@@ -1287,10 +1287,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, {"error": "not found"})
         fn(qs, **g)
 
-    def token_link(self, tok):
-        """an old link, /?token=<main token>: a one-time ticket in the fragment (the page exchanges it, and it is never in the address); a wrong token goes to the front page. It never counts against
-        the throttle and is never held back by it: any page can make a GET, so counting them would let a page lock the farmer out of the sign-in."""
-        self.send(302, b"", "text/plain", [("Location", "/#ticket=" + self.server.mint_ticket() if _eq(tok, self.server.token) else "/")])
+    def token_link(self):
+        """an old link, /?token=<anything>: a redirect to the front page, whatever the token. It never compares it (so the answer and its timing say nothing about a guess: any page can make
+        a GET, and a GET that tells a right token from a wrong one would be a guessing oracle that nothing throttles), never mints a ticket and never counts. Old bookmarks land on the
+        sign-in view: the form, or `sheepdog open`."""
+        self.send(302, b"", "text/plain", [("Location", "/")])
 
     def find(self, method, path):
         """the ROUTES table is the only router: (handler, named groups) or (None, None)."""

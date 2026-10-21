@@ -30,12 +30,12 @@
   "headers": {
    "Cache-Control": "no-store",
    "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "/#ticket=<64 hex>",
+   "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /?token=contract-token-0123456789",
   "status": 302,
-  "step": "004-named-token-query-gives-a-ticket"
+  "step": "004-named-token-query-goes-to-the-front-page"
  },
  {
   "body": {
@@ -219,7 +219,7 @@
   "headers": {
    "Cache-Control": "no-store",
    "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "/#ticket=<64 hex>",
+   "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /?token=board-one-token-0123456789",
@@ -247,7 +247,7 @@
   "headers": {
    "Cache-Control": "no-store",
    "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "/#ticket=<64 hex>",
+   "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /?token=board-two-token-9876543210",

@@ -330,7 +330,7 @@ func TestOldCookiesAreDeletedAndSignNobodyIn(t *testing.T) {
 			t.Errorf("%s, POST with the token: %d %q", name, st, h.Values("Set-Cookie"))
 		}
 	}
-	if st, _, h := b.get("/?token=tok-a", map[string]string{"Cookie": "board_token=old"}); st != 302 || !strings.HasPrefix(h.Get("Location"), "/#ticket=") || strings.Join(h.Values("Set-Cookie"), "|") != del("board_token") {
+	if st, _, h := b.get("/?token=tok-a", map[string]string{"Cookie": "board_token=old"}); st != 302 || h.Get("Location") != "/" || strings.Join(h.Values("Set-Cookie"), "|") != del("board_token") {
 		t.Errorf("an old link that brings an old cookie: %d %q %q", st, h.Get("Location"), h.Values("Set-Cookie"))
 	}
 	// the board that still names its cookie board_token clears it once; the default name is the one from the port

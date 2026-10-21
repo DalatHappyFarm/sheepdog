@@ -69,18 +69,19 @@ class BoardTest(unittest.TestCase):
         c = http.client.HTTPConnection("127.0.0.1", self.port)  # POST without token is refused
         c.request("POST", "/api/task", b"{}", {"Content-Type": "application/json"})
         self.assertEqual(c.getresponse().status, 401)
-        # an old link, /?token=: a one-time ticket in the fragment, never a cookie, and the token is not in the answer
-        st, body, r = self.get("/?token=" + TOKEN, token=None)
-        loc = r.getheader("Location")
-        self.assertEqual((st, body, r.getheader("Set-Cookie")), (302, b"", None))
-        self.assertRegex(loc, r"^/#ticket=[0-9a-f]{64}$")
-        self.assertNotIn(TOKEN, str(r.headers))
-        st, out = self.post("/api/session", {"ticket": loc.split("=", 1)[1]}, token=None)
+        # an old link, /?token=: the front page, whatever the token. It is never compared, so a right token gets no ticket and no other answer than a wrong one (a GET that told them apart
+        # would be a guessing oracle that nothing throttles), no cookie, and the token is not in the answer
+        answers = []
+        for tok in (TOKEN, "wrong", TOKEN[:-1], TOKEN + "x"):
+            st, body, r = self.get("/?token=" + tok, token=None)
+            self.assertEqual((st, body, r.getheader("Location"), r.getheader("Set-Cookie")), (302, b"", "/", None), tok)
+            self.assertNotIn(TOKEN, str(r.headers))
+            answers.append((r.getheader("Content-Length"), r.getheader("Content-Type")))
+        self.assertEqual(len(set(answers)), 1)
+        self.assertEqual(self.srv.tickets, {})  # and none was made
+        st, out = self.post("/api/session", {"ticket": self.post("/api/tickets", {})[1]["ticket"]}, token=None)
         self.assertEqual(st, 200)
         self.assertRegex(out["session"], r"^[0-9a-f]{64}$")
-        self.assertEqual(self.post("/api/session", {"ticket": loc.split("=", 1)[1]}, token=None)[0], 401)  # a ticket is good once
-        st, _, r = self.get("/?token=wrong", token=None)  # a wrong token goes to the front page and signs nobody in
-        self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie")), (302, "/", None))
         for cookie in ("board_token=" + TOKEN, "board_token_1=" + TOKEN, "session=" + TOKEN, "sheepdog_session=" + TOKEN):  # a cookie authenticates nothing
             c = http.client.HTTPConnection("127.0.0.1", self.port)
             c.request("GET", "/api/state", headers={"Cookie": cookie})
@@ -93,7 +94,7 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(codes, [401] * 5 + [429])
         self.assertEqual(self.post("/api/session", {"token": TOKEN}, token=None)[0], 429)  # the right token is refused too
         st, _, r = self.get("/?token=" + TOKEN, token=None)
-        self.assertEqual((st, r.getheader("Location").startswith("/#ticket=")), (302, True))  # the old link is not the form: no count, no throttle
+        self.assertEqual((st, r.getheader("Location")), (302, "/"))  # the old link is not the form: no count, no throttle, no ticket
         self.srv.fails.clear()
         self.assertEqual(self.post("/login", {}, token=None)[0], 401)  # /login is gone: no such route, and no token
         self.assertEqual(self.post("/login", {})[0], 404)
@@ -1445,7 +1446,7 @@ class BoardsTest(unittest.TestCase):
             st, _, r = self.call(port, "POST", "/api/task", '{"key":"T1"}', dict(hdr, Authorization="Bearer tok-a"))
             self.assertEqual((st, r.getheader("Set-Cookie")), (200, want), what)
         st, _, r = self.get(port, "/?token=tok-a", {"Cookie": "board_token=old"})
-        self.assertEqual((st, r.getheader("Location").startswith("/#ticket="), r.getheader("Set-Cookie")), (302, True, gone("board_token")))  # an old link that brings an old cookie
+        self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie")), (302, "/", gone("board_token")))  # an old link that brings an old cookie
         _, old_port = self.start("tok-2", cookie="board_token")  # the board that still names its cookie board_token clears it once
         self.assertEqual(self.get(old_port, "/", {"Cookie": "board_token=x"})[2].getheader("Set-Cookie"), gone("board_token"))
         srv, port = self.start("tok-3")  # the default name is the one from the port
@@ -1545,7 +1546,7 @@ class CanonicalTest(unittest.TestCase):
         for host in ("localhost:8770", "LOCALHOST:8770", " localhost:8770 "):  # the canonical host answers as always, however it is written
             self.assertEqual(self.ask(port, "GET", "/", host, headers=auth)[0], 200, host)
         st, _, r = self.ask(port, "GET", "/?token=tok", "localhost:8770")
-        self.assertEqual((st, r.getheader("Location").startswith("/#ticket="), r.getheader("Set-Cookie")), (302, True, None))  # sign-in still works there: a ticket, never a cookie
+        self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie")), (302, "/", None))  # the old link lands on the front page there too: no ticket, no cookie
         st, _, r = self.ask(port, "GET", "/?x=1", "127.0.0.1", headers={"Cookie": "board_token=old; other=1"})  # an old sign-in cookie held for the wrong host is deleted there too, by the redirect
         self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie")), (302, "http://localhost:8770/?x=1", "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"))
         for host in ("127.0.0.1:%d" % port, "127.0.0.1", "localhost", "localhost:8771", "evil.example:8770", "localhost.:8770", "[::1]:8770", ""):
@@ -2478,12 +2479,12 @@ class PageSmokeTest(unittest.TestCase):
                 srv.shutdown()
                 srv.server_close()
 
-    def test_an_old_link_signs_in_and_leaves_nothing_in_the_address(self):
-        sessions = []
-        r = self.run_js("""return{href:location.href,session:(localStorage.getItem('sheepdog_session')||'').length,cookie:document.cookie,si:document.body.classList.contains('si'),
-            live:document.getElementById('upd').textContent.slice(0,4),state:history.state}""", token="tok", link="/?token=tok", empty=True, check=lambda srv: sessions.append(srv.db.q("SELECT COUNT(*) n FROM sessions")[0]["n"]))
-        self.assertTrue(r["href"].endswith("/") and not re.search(r"[?#]|token|ticket", r["href"]), r["href"])  # /?token= became /#ticket=, which the page removed at once
-        self.assertEqual((r["session"], r["cookie"], r["si"], r["live"], sessions), (64, "", False, "Live", [1]))  # the session is in the page's storage; no cookie; one session on the board
+    def test_an_old_token_link_lands_on_the_sign_in_view(self):
+        tickets, sessions = [], []
+        r = self.run_js("""return{href:location.href,session:(localStorage.getItem('sheepdog_session')||'').length,cookie:document.cookie,si:document.body.classList.contains('si'),field:!!document.getElementById('tk')}""",
+                        token="tok", link="/?token=tok", empty=True, check=lambda srv: (tickets.append(len(srv.tickets)), sessions.append(srv.db.q("SELECT COUNT(*) n FROM sessions")[0]["n"])))
+        self.assertTrue(r["href"].endswith("/") and not re.search(r"[?#]|token|ticket", r["href"]), r["href"])  # the bookmark was sent to the front page
+        self.assertEqual((r["session"], r["cookie"], r["si"], r["field"], tickets, sessions), (0, "", True, True, [0], [0]))  # nobody is signed in, no ticket was made: the form (or `sheepdog open`) is the way in
 
     def test_a_ticket_in_the_address_opens_the_board_at_a_task_and_is_used_up(self):
         left = []

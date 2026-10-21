@@ -59,8 +59,8 @@ func TestAnotherHostIsSentToTheCanonicalOne(t *testing.T) {
 		}
 	}
 	st, _, h := b.ask("GET", "/?token=tok", "localhost:8770", "", nil)
-	if st != 302 || !strings.HasPrefix(h.Get("Location"), "/#ticket=") || len(h.Values("Set-Cookie")) != 0 { // signing in still works there: a ticket, never a cookie
-		t.Errorf("sign-in on the canonical host: %d %q %q", st, h.Get("Location"), h.Values("Set-Cookie"))
+	if st != 302 || h.Get("Location") != "/" || len(h.Values("Set-Cookie")) != 0 { // the old link lands on the front page there too: no ticket, no cookie
+		t.Errorf("the old link on the canonical host: %d %q %q", st, h.Get("Location"), h.Values("Set-Cookie"))
 	}
 	for _, host := range []string{b.ts.Listener.Addr().String(), "127.0.0.1", "localhost", "localhost:8771", "evil.example:8770", "localhost.:8770", "[::1]:8770"} {
 		for _, path := range []string{"/", "/?token=tok&x=a%20b", "/api/state?since=3", "/brand/icon-64.png", "/architecture", "/nope//x", "/signout"} {

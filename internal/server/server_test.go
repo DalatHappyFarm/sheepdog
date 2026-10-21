@@ -123,6 +123,16 @@ func (e *env) state(since int) obj {
 	return v.(obj)
 }
 
+// mintFor asks a route that makes tickets (with the main token) for one.
+func (e *env) mintFor(path string) string {
+	e.t.Helper()
+	st, out := e.post(path, obj{})
+	if st != 200 {
+		e.t.Fatalf("%s: %d", path, st)
+	}
+	return out["ticket"].(string)
+}
+
 func (e *env) hook(p obj) {
 	e.t.Helper()
 	if st, b := e.rawJSON("/api/hook", p, token); st != 200 {
@@ -206,27 +216,31 @@ func TestAuth(t *testing.T) {
 	if st, _ := e.raw("/api/task", []byte("{}"), ""); st != 401 {
 		t.Errorf("POST without token: %d", st)
 	}
-	// an old link, /?token=: a one-time ticket in the fragment, never a cookie, and the token is not in the answer
+	// an old link, /?token=: the front page, whatever the token. Never compared, so a right token gets no ticket, no cookie and no other answer than a wrong one (it would be a guessing
+	// oracle that nothing throttles), and the token is not in the answer
 	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, _ := noRedirect.Get(e.ts.URL + "/?token=" + token)
-	body, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
-	loc := resp.Header.Get("Location")
-	if resp.StatusCode != 302 || !regexp.MustCompile(`^/#ticket=[0-9a-f]{64}$`).MatchString(loc) || len(resp.Header.Values("Set-Cookie")) != 0 || len(body) != 0 || strings.Contains(fmt.Sprint(resp.Header), token) {
-		t.Fatalf("token query: %d %q %q %q", resp.StatusCode, loc, resp.Header.Values("Set-Cookie"), body)
+	var answers []string
+	for _, tok := range []string{token, "wrong", token[:len(token)-1], token + "x"} {
+		resp, _ := noRedirect.Get(e.ts.URL + "/?token=" + tok)
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		answers = append(answers, fmt.Sprint(resp.StatusCode, resp.Header.Get("Location"), resp.Header.Values("Set-Cookie"), string(body), resp.Header.Get("Content-Length")))
+		if resp.StatusCode != 302 || resp.Header.Get("Location") != "/" || len(resp.Header.Values("Set-Cookie")) != 0 || len(body) != 0 || strings.Contains(fmt.Sprint(resp.Header), token) {
+			t.Fatalf("token query %q: %d %q %q %q", tok, resp.StatusCode, resp.Header.Get("Location"), resp.Header.Values("Set-Cookie"), body)
+		}
 	}
-	ticket := strings.TrimPrefix(loc, "/#ticket=")
+	for _, a := range answers[1:] {
+		if a != answers[0] {
+			t.Errorf("a right token and a wrong one are answered differently: %q and %q", answers[0], a)
+		}
+	}
+	ticket := e.mintFor("/api/tickets")
 	st, out := e.postTok("/api/session", obj{"ticket": ticket}, "")
 	if sess, _ := out["session"].(string); st != 200 || !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(sess) {
-		t.Fatalf("the ticket of the link: %d %v", st, out)
+		t.Fatalf("a ticket: %d %v", st, out)
 	}
 	if st, _ := e.postTok("/api/session", obj{"ticket": ticket}, ""); st != 401 {
 		t.Errorf("the ticket is good once: %d", st)
-	}
-	resp, _ = noRedirect.Get(e.ts.URL + "/?token=wrong") // a wrong token goes to the front page, signs nobody in
-	resp.Body.Close()
-	if resp.StatusCode != 302 || resp.Header.Get("Location") != "/" || len(resp.Header.Values("Set-Cookie")) != 0 {
-		t.Errorf("wrong token query: %d %q %q", resp.StatusCode, resp.Header.Get("Location"), resp.Header.Values("Set-Cookie"))
 	}
 	// a cookie authenticates nothing, whatever its name and value
 	for _, c := range []string{"board_token=" + token, "board_token_1=" + token, "session=" + token, "sheepdog_session=" + token} {
@@ -251,7 +265,7 @@ func TestWrongTokensAreThrottled(t *testing.T) {
 	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, _ := noRedirect.Get(e.ts.URL + "/?token=" + token)
 	resp.Body.Close()
-	if loc := resp.Header.Get("Location"); resp.StatusCode != 302 || !strings.HasPrefix(loc, "/#ticket=") { // the old link is not the form: no count, no throttle
+	if loc := resp.Header.Get("Location"); resp.StatusCode != 302 || loc != "/" { // the old link is not the form: no count, no throttle, no ticket
 		t.Errorf("the old link while the token is throttled: %d %q", resp.StatusCode, loc)
 	}
 	if st, _ := e.raw("/login", []byte("token="+token), ""); st != 401 { // /login is gone

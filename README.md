@@ -60,8 +60,8 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
   It reads `SHEEPDOG_URL` and `SHEEPDOG_TOKEN` like the other commands (the token is read the way `serve` reads it), asks the running board for a one-time ticket (`POST /api/tickets`, no redirect followed) and opens `<url>/#ticket=<ticket>` with `open` (macOS) or `xdg-open`; `--print` prints that address instead.
   The ticket is good once and for 60 seconds, so it may be in a command line and in a browser's history, and the token may not: no link signs in with `#token=` any more (a browser keeps every fragment it has seen in its History database, and `open "...#token=$(cat file)"` puts the token in argv).
   The page clears a `#token=` from the address bar and does nothing else with it.
-  An old link, `http://127.0.0.1:8787/?token=<token>`, still works: the board answers it with a redirect to `/#ticket=<one-time ticket>`, never with the token.
-  The token was in that request's address, though, so prefer `sheepdog open` or the form.
+  An old link or bookmark, `http://127.0.0.1:8787/?token=<token>`, no longer signs in: the board answers every `/?token=` with a redirect to `/` without looking at the token, so it lands on the sign-in view (use the form or `sheepdog open`).
+  Why: a GET that answered differently for a right token would be a guessing oracle that nothing can throttle (any page can make a GET), and the token in an address ends up in history and logs.
 - A board a farm runs is opened from the farm map: the farm asks the board for a one-time ticket (`POST /api/tickets`, with the board's token) and sends the browser to `<board>/#ticket=<ticket>` (and `&task=<key>` to open a task).
   A ticket is good once and for 60 seconds, the board keeps only its hash, in memory (a restart forgets it), and at most 1000 are outstanding.
   A farm board has no token form: a browser without a session is told to open the board from the farm map.
@@ -82,7 +82,7 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
   A wrong token at `POST /api/session` is counted per address: five a minute, then 429 with `Retry-After` (the right token is refused too while throttled).
   Nothing else is counted or throttled.
   A ticket is 256 random bits, good once and for 60 seconds, so there is nothing to guess, and a page that could use up the throttle with tickets would lock the farmer out.
-  The old `/?token=` link is left alone for the same reason (any page can make a GET), which makes it a way to test a guess at full speed: use a long random token (the farm's are 256 bits).
+  A GET `/?token=` is never compared and never counted: it always answers a redirect to `/` (see the old link above).
 - Why no cookies: a browser sends the cookies of a host name to every port on it, and any program on the machine (a plot, say) can listen on a port of its own and send the browser to `localhost:<port>`.
   The browser would then hand that page the board's cookie, and a board that accepts a POST on its cookie can be made to decide.
   The `localStorage` of `http://127.0.0.1:8787` is readable only by pages of that origin.
@@ -112,7 +112,7 @@ Four settings name a board and keep it apart from the others; each is a flag wit
   It adds an "All boards" link under the name.
   On a phone the "All boards" link is a 44 px tall tap target and the header is no taller for it.
   A farmer opens such a board from the farm map, which signs them in with a ticket, so the board page tells a browser that has no session so in plain words ("To see this board, open it from the farm map.") with a button to the map, and has no token form and no talk of tokens.
-  `/?token=...` still works (as a redirect to a ticket), for the farm map and for scripts.
+  `/?token=...` is only a redirect to the front page now; the farm map opens a board with a ticket (`POST /api/tickets`).
   A board with no home URL is a standalone one and keeps the token form.
   Every board that asks for a token has a "Sign out" link under its name (next to "All boards" on a farm board): it ends the session and shows the sign-in view.
   `GET /signout` is only an old link now: it goes to the front page.
@@ -122,7 +122,7 @@ Four settings name a board and keep it apart from the others; each is a flag wit
 - `--canonical-url URL` (`SHEEPDOG_CANONICAL_URL`) is the one address the board answers at, for example `http://127.0.0.1:8770`.
   An absolute `http` or `https` URL, checked like `--home-url`; only its scheme, host and port count (a path, a query or a user name in it are ignored), and the default port (80 or 443) may be left out of the `Host` header.
   Before anything else, even before a sign-in, a request whose `Host` header is not that host and port is sent there.
-  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so an old bookmark such as `http://127.0.0.1:8770/?token=...` still lands on the board (when the canonical URL is a name, say `localhost`, and that is where the farmer is sent).
+  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so an old bookmark such as `http://127.0.0.1:8770/?token=...` still reaches the board (at its sign-in view) (when the canonical URL is a name, say `localhost`, and that is where the farmer is sent).
   Any other method gets 421, with the address in the message, because a client that posts to the wrong host is set up wrong, not following a link.
   Why: the page keeps its session in the storage of its origin, so a board reached by two host names would need two sign-ins, and a page on a host name that is not the farmer's must not reach the board at all (a name that resolves to the board is the usual DNS rebinding trick).
   The redirect also carries the deletion of an old sign-in cookie that the browser holds for the wrong host.

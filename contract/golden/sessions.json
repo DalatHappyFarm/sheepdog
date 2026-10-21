@@ -1357,7 +1357,7 @@
    "headers": {
     "Cache-Control": "no-store",
     "Content-Security-Policy": "frame-ancestors 'self'",
-    "Location": "/#ticket=<64 hex>",
+    "Location": "/",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /?token=contract-token-0123456789",

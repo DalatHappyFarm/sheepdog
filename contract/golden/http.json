@@ -107,12 +107,12 @@
   "headers": {
    "Cache-Control": "no-store",
    "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "/#ticket=<64 hex>",
+   "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /?token=contract-token-0123456789",
   "status": 302,
-  "step": "008-token-query-gives-a-ticket"
+  "step": "008-token-query-right-token-goes-to-the-front-page"
  },
  {
   "body": "",
@@ -15847,7 +15847,7 @@
   "headers": {
    "Cache-Control": "no-store",
    "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "/#ticket=<64 hex>",
+   "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /?token=contract-token-0123456789",

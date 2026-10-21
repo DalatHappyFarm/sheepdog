@@ -495,7 +495,7 @@ func (q *req) get() {
 	q.qs = parseQS(rawq)
 	s := q.s
 	if path == "/" && s.Token != nil && len(q.qs["token"]) > 0 {
-		q.tokenLink(q.qs["token"][0])
+		q.tokenLink()
 		return
 	}
 	if strings.HasPrefix(path, "/brand/") {
@@ -557,14 +557,11 @@ func (q *req) get() {
 	}
 }
 
-// tokenLink answers an old link, /?token=<main token>: a one-time ticket in the fragment (the page exchanges it, and it is never in the address); a wrong token goes to the front
-// page. It never counts against the throttle and is never held back by it: any page can make a GET, so counting them would let a page lock the farmer out of the sign-in.
-func (q *req) tokenLink(tok string) {
-	to := "/"
-	if eq(tok, *q.s.Token) {
-		to = "/#ticket=" + q.s.mintTicket()
-	}
-	q.send(302, []byte{}, "text/plain", [2]string{"Location", to})
+// tokenLink answers an old link, /?token=<anything>: a redirect to the front page, whatever the token. It never compares it (so the answer and its timing say nothing about a guess:
+// any page can make a GET, and a GET that tells a right token from a wrong one would be a guessing oracle that nothing throttles), never mints a ticket and never counts. Old
+// bookmarks land on the sign-in view: the form, or `sheepdog open`.
+func (q *req) tokenLink() {
+	q.send(302, []byte{}, "text/plain", [2]string{"Location", "/"})
 }
 
 func isDigits(s string) bool {
