@@ -141,7 +141,7 @@ func ipv6(t *testing.T) int {
 }
 
 // Chrome tries [::1] first for localhost: a board addressed as localhost must hold every loopback address that name has, or a program on [::1]:<port> becomes its origin.
-func TestLocalhostCanonicalListensOnEveryLoopbackAddress(t *testing.T) {
+func TestLocalhostCanonicalListensOnAllLoopback(t *testing.T) {
 	port := ipv6(t)
 	lns, err := listenAll("127.0.0.1", port, fmt.Sprintf("http://localhost:%d", port))
 	if err != nil {
@@ -169,7 +169,7 @@ func TestLocalhostCanonicalListensOnEveryLoopbackAddress(t *testing.T) {
 	}
 }
 
-func TestLocalhostCanonicalRefusesWhenAnAddressIsTaken(t *testing.T) {
+func TestLocalhostCanonicalRefusesATakenAddress(t *testing.T) {
 	port := ipv6(t)
 	held, err := net.Listen("tcp", fmt.Sprintf("[::1]:%d", port)) // a program on [::1]:<port>
 	if err != nil {

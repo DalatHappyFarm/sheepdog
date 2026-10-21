@@ -168,7 +168,7 @@ func TestSessionRouteTakesATicketOrTheToken(t *testing.T) {
 	}
 }
 
-func TestASessionWorksOnTheRoutesThePageUsesAndNoOthers(t *testing.T) {
+func TestASessionWorksOnThePageRoutesOnly(t *testing.T) {
 	b := startBoard(t, "tok-1", server.Board{})
 	sess := b.session(t)
 	b.call(t, "POST", "/api/task", b.tok, `{"key":"T1","title":"x"}`)
@@ -222,7 +222,7 @@ func TestASessionWorksOnTheRoutesThePageUsesAndNoOthers(t *testing.T) {
 }
 
 // A UserPromptSubmit with a cwd claims the pending decisions of that folder (the reason `wait` refuses sessions): only the main token may send it.
-func TestASessionCannotClaimADecisionThroughTheHookRoute(t *testing.T) {
+func TestASessionCannotClaimThroughTheHook(t *testing.T) {
 	b := startBoard(t, "tok-1", server.Board{})
 	sess := b.session(t)
 	b.call(t, "POST", "/api/task", b.tok, `{"key":"T1","title":"x"}`)
