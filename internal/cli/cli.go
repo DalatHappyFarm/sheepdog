@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -47,7 +49,8 @@ func hookToken() string {
 	return os.Getenv("SHEEPDOG_HOOK_TOKEN")
 }
 
-// call posts JSON to the server and returns the reply body; an HTTP error or an unreachable server ends the command.
+// call posts JSON to the server and returns the reply body; an HTTP error, a redirect (never followed: the token goes to the address given and nowhere else) or an unreachable
+// server ends the command.
 func call(path string, payload any, timeout time.Duration) ([]byte, error) {
 	b, _ := json.Marshal(payload)
 	u := baseURL() + path
@@ -59,13 +62,13 @@ func call(path string, payload any, timeout time.Duration) ([]byte, error) {
 	if t := token(); t != "" {
 		req.Header.Set("Authorization", "Bearer "+t)
 	}
-	resp, err := (&http.Client{Timeout: timeout}).Do(req)
+	resp, err := (&http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
 	if err != nil {
 		return nil, fail(fmt.Sprintf("cannot reach %s: %v", u, err))
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		var e struct {
 			Error string `json:"error"`
 		}
@@ -91,7 +94,7 @@ func printJSON(raw []byte) {
 // ---------------------------------------------------------------- arguments (argparse-like: flags may come after the positionals)
 
 type spec struct {
-	flags   map[string]bool // flag name -> takes a value
+	flags   map[string]bool // flag name -> takes a value (false: it stands alone, like --print)
 	choices map[string][]string
 }
 
@@ -125,6 +128,13 @@ func parseArgs(args []string, sp spec) (parsed, error) {
 		name, val, hasVal := strings.Cut(a[2:], "=")
 		if _, known := sp.flags[name]; !known {
 			return p, usage("unrecognized arguments: " + a)
+		}
+		if !sp.flags[name] {
+			if hasVal {
+				return p, usage("argument --" + name + ": ignored explicit argument '" + val + "'")
+			}
+			p.opts[name] = append(p.opts[name], "")
+			continue
 		}
 		if !hasVal {
 			if i+1 >= len(args) {
@@ -277,8 +287,47 @@ func run(args []string) error {
 			return usage(fmt.Sprintf("argument id: invalid int value: '%s'", p.pos[0]))
 		}
 		return postAndPrint(fmt.Sprintf("/api/decision/%d/done", id), map[string]any{})
+	case "open":
+		p, err := parseArgs(rest, spec{flags: map[string]bool{"print": false}})
+		if err != nil {
+			return err
+		}
+		if err := need(p, 0, ""); err != nil {
+			return err
+		}
+		_, printOnly := p.get("print")
+		return open(printOnly)
 	default:
-		return usage(fmt.Sprintf("argument cmd: invalid choice: '%s' (choose from 'serve', 'task', 'agent', 'archive', 'hook', 'brief', 'wait', 'done')", args[0]))
+		return usage(fmt.Sprintf("argument cmd: invalid choice: '%s' (choose from 'serve', 'task', 'agent', 'archive', 'hook', 'brief', 'wait', 'done', 'open')", args[0]))
+	}
+	return nil
+}
+
+// open signs the farmer's browser in: it asks the running board for a one-time ticket (the main token, read like serve reads it, and no redirect followed) and opens
+// <url>/#ticket=<ticket> with `open` (macOS) or `xdg-open`, or prints that address (printOnly). The ticket is good once, for 60 s: a fragment holding the token itself would stay in the
+// browser's history, and `open` would put it in argv.
+func open(printOnly bool) error {
+	out, err := call("/api/tickets", map[string]any{}, 10*time.Second)
+	if err != nil {
+		return err
+	}
+	var t struct {
+		Ticket string `json:"ticket"`
+	}
+	if json.Unmarshal(out, &t) != nil || t.Ticket == "" {
+		return fail("the board gave no ticket")
+	}
+	link := baseURL() + "/#ticket=" + t.Ticket
+	if printOnly {
+		fmt.Println(link)
+		return nil
+	}
+	opener := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		opener = "open"
+	}
+	if err := exec.Command(opener, link).Run(); err != nil {
+		return fail(fmt.Sprintf("cannot open the browser with %s (%v); run it with --print and open the address yourself", opener, err))
 	}
 	return nil
 }

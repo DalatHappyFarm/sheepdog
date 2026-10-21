@@ -392,7 +392,7 @@ const SK='sheepdog_session',uq=s=>{try{return decodeURIComponent(s)}catch(e){ret
 const sess=()=>{try{return localStorage.getItem(SK)||mem}catch(e){return mem}};
 const setSess=v=>{mem=v;try{v?localStorage.setItem(SK,v):localStorage.removeItem(SK)}catch(e){}};
 const frag=()=>{const m=location.hash.slice(1).match(/^(ticket|token)=([^&]*)(?:&task=(.*))?$/);deep=uq(m?m[3]||'':location.hash.slice(1));
-  if(m){history.replaceState(null,'','/'+(deep?'#'+encodeURIComponent(deep):''));return{[m[1]]:uq(m[2])}}};
+  if(m){history.replaceState(null,'','/'+(deep?'#'+encodeURIComponent(deep):''));if(m[1]=='ticket')return{ticket:uq(m[2])}}};
 tk=frag();
 const gate=on=>{out=on;document.body.classList.toggle('si',on);if(on){const f=$('tk');if(f)f.focus()}else loop()};
 const err=x=>{const e=$('se');if(e)e.textContent='Sign-in failed: '+x.message};

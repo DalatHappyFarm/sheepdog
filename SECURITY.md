@@ -54,9 +54,11 @@ We aim to acknowledge a report within 7 days.
   A page of another origin can send `text/plain` and form posts without asking the board first, and everything on the machine is one address; without this rule such posts could count as wrong attempts and lock the farmer out of `POST /api/session`.
   A JSON post makes the browser send a preflight first, and the board refuses it (it sets no `Access-Control-*` header).
   A 415 never counts against the throttle.
-- A link carries a ticket or a token in its fragment (`/#ticket=<t>` or `/#token=<t>`, optionally `&task=<key>`), which a browser never sends to a server.
+- A link carries a ticket in its fragment (`/#ticket=<t>`, optionally `&task=<key>`), which a browser never sends to a server.
   The page removes it from the address bar and the history entry before it does anything else, then exchanges it, and stores the session (and ends the one it had).
-  An old link, `/?token=<main token>`, is answered with a redirect to `/#ticket=<a new ticket>`, or to `/` when the token is wrong; the token itself never appears in an answer, but it was in that request's address (history, logs), so the documented way is the fragment or the form.
+  The ways in are the form (the page posts the token by script, never in a URL) and `sheepdog open`, which makes a ticket from the running board (main token, no redirect followed) and opens or prints its link.
+  No link signs in with the token (`#token=` is gone): a browser keeps every fragment it has seen in its History database, and `open "...#token=$(cat file)"` puts the token in argv; the page only clears a `#token=` from the address.
+  An old link, `/?token=<main token>`, is answered with a redirect to `/#ticket=<a new ticket>`, or to `/` when the token is wrong; the token itself never appears in an answer, but it was in that request's address (history, logs), so the documented ways are `sheepdog open` and the form.
 - The page does not touch cookies; it sends its calls with `credentials: omit`.
   What the boards before sessions set is deleted whenever a browser still brings it (this board's `--cookie-name`, default `board_token_<port>`, and `board_token`), on whatever the board answers, a redirect to the canonical host included.
 - `GET /signout` is only an old link (it goes to the front page); the page signs out by itself.

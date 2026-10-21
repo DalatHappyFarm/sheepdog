@@ -24,7 +24,7 @@ It watches and takes light edits (status, note, archive); it does not start, sto
 2. Pick a token: `export SHEEPDOG_TOKEN=change-me`.
 3. Start the server for your projects: `SHEEPDOG_ALLOW=~/work/alpha:~/work/beta sheepdog serve`.
 4. Add the hook entries below to `~/.claude/settings.json`, with `SHEEPDOG_URL` and `SHEEPDOG_TOKEN` set in the environment Claude runs in.
-5. Open `http://127.0.0.1:8787/` and paste the token, or run `open "http://127.0.0.1:8787/#token=change-me"` once (see Sign-in).
+5. Run `sheepdog open` to open the board signed in, or open `http://127.0.0.1:8787/` and paste the token (see Sign-in).
 6. Start Claude Code in one of those folders; the session appears on the board.
 
 ## Install
@@ -43,7 +43,7 @@ SHEEPDOG_TOKEN=change-me sheepdog serve                    # http://127.0.0.1:87
 sheepdog serve --no-auth --db /tmp/board.db                # local dev only, no token
 ```
 
-Open `http://127.0.0.1:8787/#token=change-me` once, or open `http://127.0.0.1:8787/` and paste the token (see Sign-in); the browser keeps a session, never the token, and the board sets no cookie.
+Run `sheepdog open` once, or open `http://127.0.0.1:8787/` and paste the token (see Sign-in); the browser keeps a session, never the token, and the board sets no cookie.
 API clients send `Authorization: Bearer <token>`.
 Options: `--db` (or `SHEEPDOG_DB`; default `~/.local/share/sheepdog/board.db`), `--host`, `--port`, `--allow DIR` (repeatable), `--hook-token TOKEN` (see Access), `--session-idle DURATION` and `--session-max DURATION` (see Sign-in), `--name NAME`, `--home-url URL`, `--cookie-name NAME` and `--canonical-url URL` (see Several boards).
 Events older than 30 days and anything beyond 200k rows are pruned on start and hourly.
@@ -56,10 +56,12 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
 
 - A standalone board (no `--home-url`) shows a token form to a browser that has no session: paste the token (`SHEEPDOG_TOKEN`, or what its token file holds) and press Sign in.
   The page posts it to `POST /api/session` by script, so the token is never in a URL.
-- From a shell, `open "http://127.0.0.1:8787/#token=$(cat <token file>)"` (macOS; `xdg-open` elsewhere) opens a tab that is signed in.
-  The page removes the token from the address bar and the history entry first (a fragment is never sent to a server), then exchanges it for a session.
+- From a shell, `sheepdog open [--print]` signs a browser in.
+  It reads `SHEEPDOG_URL` and `SHEEPDOG_TOKEN` like the other commands (the token is read the way `serve` reads it), asks the running board for a one-time ticket (`POST /api/tickets`, no redirect followed) and opens `<url>/#ticket=<ticket>` with `open` (macOS) or `xdg-open`; `--print` prints that address instead.
+  The ticket is good once and for 60 seconds, so it may be in a command line and in a browser's history, and the token may not: no link signs in with `#token=` any more (a browser keeps every fragment it has seen in its History database, and `open "...#token=$(cat file)"` puts the token in argv).
+  The page clears a `#token=` from the address bar and does nothing else with it.
   An old link, `http://127.0.0.1:8787/?token=<token>`, still works: the board answers it with a redirect to `/#ticket=<one-time ticket>`, never with the token.
-  The token was in that request's address, though, so prefer the fragment.
+  The token was in that request's address, though, so prefer `sheepdog open` or the form.
 - A board a farm runs is opened from the farm map: the farm asks the board for a one-time ticket (`POST /api/tickets`, with the board's token) and sends the browser to `<board>/#ticket=<ticket>` (and `&task=<key>` to open a task).
   A ticket is good once and for 60 seconds, the board keeps only its hash, in memory (a restart forgets it), and at most 1000 are outstanding.
   A farm board has no token form: a browser without a session is told to open the board from the farm map.
@@ -83,7 +85,7 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
   The old `/?token=` link is left alone for the same reason (any page can make a GET), which makes it a way to test a guess at full speed: use a long random token (the farm's are 256 bits).
 - Why no cookies: a browser sends the cookies of a host name to every port on it, and any program on the machine (a plot, say) can listen on a port of its own and send the browser to `localhost:<port>`.
   The browser would then hand that page the board's cookie, and a board that accepts a POST on its cookie can be made to decide.
-  The `localStorage` of `http://localhost:8787` is readable only by pages of that origin.
+  The `localStorage` of `http://127.0.0.1:8787` is readable only by pages of that origin.
 - A board still deletes what the versions before sessions set, whenever a browser brings it: the cookie named `board_token_<port>` (or by `--cookie-name`) and `board_token`, on whatever the board answers.
   `--cookie-name` is only that name now.
 - API clients (the CLI, the hooks, the farm) keep sending `Authorization: Bearer <main token>`.
@@ -335,6 +337,7 @@ sheepdog wait --cwd /abs/path       # blocks until you decide on the board, prin
 sheepdog done <decision-id>         # acknowledge it
 sheepdog archive T2
 sheepdog version                    # the release, or the commit a checkout was built from
+sheepdog open [--print]             # sign the browser in: open <SHEEPDOG_URL>/#ticket=<one-time ticket>, or print it
 ```
 
 Statuses: planned, analysing, building, review, testing, done, blocked.
@@ -364,7 +367,7 @@ WantedBy=multi-user.target
 ## Access
 
 The server binds to 127.0.0.1 and speaks plain HTTP; never expose it to the public internet.
-SSH tunnel: `ssh -N -L 8787:127.0.0.1:8787 user@server`, then open `http://127.0.0.1:8787/` and paste the token (or `http://127.0.0.1:8787/#token=...`).
+SSH tunnel: `ssh -N -L 8787:127.0.0.1:8787 user@server`, then run `sheepdog open` (with `SHEEPDOG_URL=http://127.0.0.1:8787`) or open `http://127.0.0.1:8787/` and paste the token.
 Tailscale: run with `--host <tailscale-ip>` (or `--host 0.0.0.0` behind a firewall) and open `http://<tailscale-name>:8787/`; a session lives in the page's own origin, so each address the board is opened by is a sign-in of its own.
 Agents on the server use the default `SHEEPDOG_URL`; agents elsewhere point `SHEEPDOG_URL` at the tunnel or the Tailscale address.
 Optionally set `SHEEPDOG_HOOK_TOKEN` (or `serve --hook-token`) to a second token, different from `SHEEPDOG_TOKEN`, that the server accepts on `POST /api/hook` only.

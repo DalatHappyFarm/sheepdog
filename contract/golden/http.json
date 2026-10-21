@@ -1,8 +1,8 @@
 [
  {
   "body": {
-   "bytes": 89468,
-   "sha256": "d85f4e04eab0e968caf4eaba950750b00b86b3d8521d39f69aa2c738d3d7c58e"
+   "bytes": 89486,
+   "sha256": "5727caa74e45f877f5a1ced2272ce5fc4f3e6809d0f01a2e2a15b2457cf2ac82"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -16,8 +16,8 @@
  },
  {
   "body": {
-   "bytes": 89468,
-   "sha256": "d85f4e04eab0e968caf4eaba950750b00b86b3d8521d39f69aa2c738d3d7c58e"
+   "bytes": 89486,
+   "sha256": "5727caa74e45f877f5a1ced2272ce5fc4f3e6809d0f01a2e2a15b2457cf2ac82"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -31,8 +31,8 @@
  },
  {
   "body": {
-   "bytes": 89468,
-   "sha256": "d85f4e04eab0e968caf4eaba950750b00b86b3d8521d39f69aa2c738d3d7c58e"
+   "bytes": 89486,
+   "sha256": "5727caa74e45f877f5a1ced2272ce5fc4f3e6809d0f01a2e2a15b2457cf2ac82"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -46,8 +46,8 @@
  },
  {
   "body": {
-   "bytes": 89468,
-   "sha256": "d85f4e04eab0e968caf4eaba950750b00b86b3d8521d39f69aa2c738d3d7c58e"
+   "bytes": 89486,
+   "sha256": "5727caa74e45f877f5a1ced2272ce5fc4f3e6809d0f01a2e2a15b2457cf2ac82"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -444,8 +444,8 @@
  },
  {
   "body": {
-   "bytes": 89468,
-   "sha256": "d85f4e04eab0e968caf4eaba950750b00b86b3d8521d39f69aa2c738d3d7c58e"
+   "bytes": 89486,
+   "sha256": "5727caa74e45f877f5a1ced2272ce5fc4f3e6809d0f01a2e2a15b2457cf2ac82"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -459,8 +459,8 @@
  },
  {
   "body": {
-   "bytes": 89468,
-   "sha256": "d85f4e04eab0e968caf4eaba950750b00b86b3d8521d39f69aa2c738d3d7c58e"
+   "bytes": 89486,
+   "sha256": "5727caa74e45f877f5a1ced2272ce5fc4f3e6809d0f01a2e2a15b2457cf2ac82"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -12702,6 +12702,21 @@
  },
  {
   "body": {
+   "expires_in": 2592000,
+   "session": "<64 hex>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 200,
+  "step": "200-open-ticket-signs-in"
+ },
+ {
+  "body": {
    "archived": 0,
    "branch": "",
    "brief": "",
@@ -12738,7 +12753,7 @@
   },
   "request": "POST /api/task",
   "status": 200,
-  "step": "199-cli-hook-task"
+  "step": "201-cli-hook-task"
  },
  {
   "body": {
@@ -12785,7 +12800,7 @@
   },
   "request": "POST /api/task/H1/brief",
   "status": 200,
-  "step": "200-cli-hook-brief"
+  "step": "202-cli-hook-brief"
  },
  {
   "body": {
@@ -12847,7 +12862,7 @@
   },
   "request": "POST /api/task/H1/decision",
   "status": 200,
-  "step": "201-cli-hook-decision"
+  "step": "203-cli-hook-decision"
  },
  {
   "body": {
@@ -15697,7 +15712,7 @@
   },
   "request": "GET /api/state",
   "status": 200,
-  "step": "213-cli-state-end"
+  "step": "215-cli-state-end"
  },
  {
   "body": {
@@ -15711,7 +15726,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "214-session-wrong-ticket-is-not-counted"
+  "step": "216-session-wrong-ticket-is-not-counted"
  },
  {
   "body": "",
@@ -15724,7 +15739,7 @@
   },
   "request": "GET /?token=wrong",
   "status": 302,
-  "step": "215-token-query-wrong-again"
+  "step": "217-token-query-wrong-again"
  },
  {
   "body": {
@@ -15738,7 +15753,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "216-session-wrong-token-1-of-5"
+  "step": "218-session-wrong-token-1-of-5"
  },
  {
   "body": {
@@ -15752,7 +15767,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "217-session-wrong-token-2-of-5"
+  "step": "219-session-wrong-token-2-of-5"
  },
  {
   "body": {
@@ -15766,7 +15781,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "218-session-wrong-token-3-of-5"
+  "step": "220-session-wrong-token-3-of-5"
  },
  {
   "body": {
@@ -15780,7 +15795,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "219-session-wrong-token-4-of-5"
+  "step": "221-session-wrong-token-4-of-5"
  },
  {
   "body": {
@@ -15794,7 +15809,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "220-session-wrong-token-5-of-5"
+  "step": "222-session-wrong-token-5-of-5"
  },
  {
   "body": {
@@ -15809,7 +15824,7 @@
   },
   "request": "POST /api/session",
   "status": 429,
-  "step": "221-session-sixth-wrong-token-throttled"
+  "step": "223-session-sixth-wrong-token-throttled"
  },
  {
   "body": {
@@ -15824,7 +15839,7 @@
   },
   "request": "POST /api/session",
   "status": 429,
-  "step": "222-session-right-token-also-throttled"
+  "step": "224-session-right-token-also-throttled"
  },
  {
   "body": "",
@@ -15837,7 +15852,7 @@
   },
   "request": "GET /?token=contract-token-0123456789",
   "status": 302,
-  "step": "223-token-query-right-token-is-not-throttled"
+  "step": "225-token-query-right-token-is-not-throttled"
  },
  {
   "body": {
@@ -15852,7 +15867,7 @@
   },
   "request": "POST /api/tickets",
   "status": 200,
-  "step": "224-ticket-while-throttled"
+  "step": "226-ticket-while-throttled"
  },
  {
   "body": {
@@ -15867,7 +15882,7 @@
   },
   "request": "POST /api/session",
   "status": 200,
-  "step": "225-session-ticket-is-not-throttled"
+  "step": "227-session-ticket-is-not-throttled"
  },
  {
   "body": {
@@ -15881,7 +15896,7 @@
   },
   "request": "POST /api/session",
   "status": 401,
-  "step": "226-session-wrong-ticket-is-not-throttled"
+  "step": "228-session-wrong-ticket-is-not-throttled"
  },
  {
   "body": {
@@ -15895,6 +15910,6 @@
   },
   "request": "POST /api/session",
   "status": 400,
-  "step": "227-session-bad-body-is-not-throttled"
+  "step": "229-session-bad-body-is-not-throttled"
  }
 ]

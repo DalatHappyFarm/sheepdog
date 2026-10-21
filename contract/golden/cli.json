@@ -417,6 +417,14 @@
   "step": "198-archive-unknown"
  },
  {
+  "args": "open --print",
+  "exit": 0,
+  "stderr": "",
+  "stdin": null,
+  "stdout": "http://127.0.0.1:<port>/#ticket=<64 hex>\n",
+  "step": "199-open-print-gives-a-ticket-address"
+ },
+ {
   "args": "hook",
   "exit": 0,
   "stderr": "",
@@ -427,7 +435,7 @@
     "hookEventName": "UserPromptSubmit"
    }
   },
-  "step": "202-hook-prompt-delivers"
+  "step": "204-hook-prompt-delivers"
  },
  {
   "args": "hook",
@@ -435,7 +443,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"s-cli\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"UserPromptSubm",
   "stdout": "",
-  "step": "203-hook-prompt-second-time-empty"
+  "step": "205-hook-prompt-second-time-empty"
  },
  {
   "args": "hook",
@@ -443,7 +451,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"SessionStar",
   "stdout": "",
-  "step": "204-hook-session-start"
+  "step": "206-hook-session-start"
  },
  {
   "args": "hook",
@@ -451,7 +459,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"PostToolUse",
   "stdout": "",
-  "step": "205-hook-post-bash"
+  "step": "207-hook-post-bash"
  },
  {
   "args": "hook",
@@ -459,7 +467,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"PostToolUse",
   "stdout": "",
-  "step": "206-hook-failure-bash"
+  "step": "208-hook-failure-bash"
  },
  {
   "args": "hook",
@@ -467,7 +475,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"PreToolUse\"",
   "stdout": "",
-  "step": "207-hook-pre-agent"
+  "step": "209-hook-pre-agent"
  },
  {
   "args": "hook",
@@ -475,7 +483,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/hk/h1\", \"hook_event_name\": \"PostToolUse",
   "stdout": "",
-  "step": "208-hook-post-agent"
+  "step": "210-hook-post-agent"
  },
  {
   "args": "hook",
@@ -483,7 +491,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/e2e\", \"hook_event_name\": \"PreToolUse\", ",
   "stdout": "",
-  "step": "209-hook-pre-ordinary-ignored"
+  "step": "211-hook-pre-ordinary-ignored"
  },
  {
   "args": "hook",
@@ -491,7 +499,7 @@
   "stderr": "",
   "stdin": "{\"session_id\": \"sess-e2e\", \"cwd\": \"/work/e2e\", \"hook_event_name\": \"SubagentStop\"",
   "stdout": "",
-  "step": "210-hook-subagent-stop"
+  "step": "212-hook-subagent-stop"
  },
  {
   "args": "hook",
@@ -499,7 +507,7 @@
   "stderr": "",
   "stdin": "not json at all",
   "stdout": "",
-  "step": "211-hook-garbage-stdin-exits-0"
+  "step": "213-hook-garbage-stdin-exits-0"
  },
  {
   "args": "hook",
@@ -507,6 +515,6 @@
   "stderr": "",
   "stdin": "",
   "stdout": "",
-  "step": "212-hook-empty-stdin-exits-0"
+  "step": "214-hook-empty-stdin-exits-0"
  }
 ]

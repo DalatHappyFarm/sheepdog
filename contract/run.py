@@ -135,8 +135,9 @@ class Rec:
         return self.cli_record(name, args, p.returncode, p.stdout, p.stderr, stdin)
 
     def cli_record(self, name, args, code, out, err, stdin=None):
+        shown = re.sub(r"#ticket=[0-9a-f]{64}", "#ticket=<64 hex>", out).replace(":%d" % self.srv.port, ":<port>")  # an address `open --print` gives: the port and the ticket differ on every run
         step = {"step": self.name(name), "args": " ".join(args).replace(self.tmp, "<tmp>"), "stdin": stdin and stdin[:80], "exit": code,
-                "stdout": norm(jsonish(out)) if out.strip() else "", "stderr": err.strip()}
+                "stdout": norm(jsonish(shown)) if shown.strip() else "", "stderr": err.strip()}
         self.cli_steps.append(step)
         return jsonish(out)
 
@@ -417,6 +418,8 @@ def cli_steps(r, wait):
     r.cli("done-unknown", ["done", "99999"])
     r.cli("archive", ["archive", "G2"])
     r.cli("archive-unknown", ["archive", "NOPE"])
+    link = r.cli("open-print-gives-a-ticket-address", ["open", "--print"])  # `open` itself starts a browser: --print is what a contract can run
+    r.post("open-ticket-signs-in", "/api/session", {"ticket": link.strip().split("#ticket=")[1]}, auth=False)
     # the hook command: reduces the payload, posts it, prints the reply only when decisions wait, always exits 0
     r.post("cli-hook-task", "/api/task", {"key": "H1", "title": "Hook CLI task", "worktree": "/work/hk/h1"})
     r.post("cli-hook-brief", "/api/task/H1/brief", {"brief": "## H1\ngo?", "cwd": "/work/hk", "options": [{"id": "yes", "label": "Yes"}]})

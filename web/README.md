@@ -62,7 +62,7 @@ Details that decide the bytes:
   A home URL also turns the sign-in view into the farm one (`SIGNIN` is `signin-farm.html`) and adds All boards to `HOME`.
   A name with braces is refused so that a name can never look like a placeholder to a fill.
 - The page has a sign-in view (`<div id=si>`) that it shows instead of the board when it has no session or the board answers 401.
-  `board.html` signs in by itself: it keeps the session in `localStorage["sheepdog_session"]`, clears a `#ticket=` or `#token=` from the address first, and sends every call with `Authorization: Bearer <session>` and `credentials: "omit"`.
+  `board.html` signs in by itself: it keeps the session in `localStorage["sheepdog_session"]`, clears a `#ticket=` (and exchanges it) or a `#token=` (and only clears it: no link signs in with the token) from the address first, and sends every call with `Authorization: Bearer <session>` and `credentials: "omit"`.
   A board that asks for a token is known by its Sign out link (`id=so`): without a session and without a ticket the page shows the sign-in view at once.
 - The filled board page must stay under 90,000 bytes: for the plain board and for a typical named one with a home link and a token (the Go and Python tests check both).
 - The board page's markdown renderer escapes all text; links and pictures come from http and https addresses only, a picture is loaded only from the board's own origin or a loopback host (any other stays a link), and no raw HTML ever reaches `innerHTML`.

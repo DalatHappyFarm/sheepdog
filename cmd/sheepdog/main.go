@@ -9,6 +9,7 @@
 //	sheepdog done <id>                   acknowledge a board decision
 //	sheepdog purge --outside-allow [--allow DIR ...] [--db PATH] [--dry-run]   drop the stored events and agents of folders outside the allowlist
 //	sheepdog scrub [--db PATH] [--dry-run] [--allow DIR ...]   rewrite the paths and names already stored (stop the server first)
+//	sheepdog open [--print]              sign the browser in: open <SHEEPDOG_URL>/#ticket=<one-time ticket> (--print: print it)
 //	sheepdog hook                        Claude Code hook: JSON on stdin, always exits 0
 //	sheepdog version                     the release this binary is, or the commit it was built from
 package main
@@ -56,7 +57,7 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
-		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL, SHEEPDOG_SESSION_IDLE, SHEEPDOG_SESSION_MAX (server: see serve --name, --home-url, --cookie-name, --canonical-url, --session-idle, --session-max), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)")
+		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,open} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL, SHEEPDOG_SESSION_IDLE, SHEEPDOG_SESSION_MAX (server: see serve --name, --home-url, --cookie-name, --canonical-url, --session-idle, --session-max), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)")
 		return
 	}
 	os.Exit(cli.Run(os.Args[1:]))

@@ -8,6 +8,7 @@
   sheepdog.py brief T2 --file review.md --option 'merge|Approve and merge|ships it' --primary merge [--cwd DIR]
   sheepdog.py wait [--cwd DIR]            block until the developer decides on the board, print it, exit 0
   sheepdog.py done <id>                   acknowledge a board decision
+  sheepdog.py open [--print]              sign the browser in: open <SHEEPDOG_URL>/#ticket=<one-time ticket> (--print: print it)
   sheepdog.py hook                        Claude Code hook: JSON on stdin, always exits 0
 """
 import argparse
@@ -24,6 +25,7 @@ import select
 import socket
 import sqlite3
 import stat
+import subprocess
 import sys
 import threading
 import time
@@ -1620,6 +1622,14 @@ def cmd_serve(a):
 
 
 # ---------------------------------------------------------------- client side (CLI + hook)
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a):  # the token goes to the address given and nowhere else: a redirect is an error
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def call(path, payload, timeout=10):
     url = env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/") + path
     h = {"Content-Type": "application/json"}
@@ -1627,7 +1637,7 @@ def call(path, payload, timeout=10):
         h["Authorization"] = "Bearer " + env("SHEEPDOG_TOKEN", "BOARD_TOKEN")
     req = urllib.request.Request(url, json.dumps(payload).encode(), h)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _OPENER.open(req, timeout=timeout) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         try:
@@ -1637,6 +1647,23 @@ def call(path, payload, timeout=10):
         sys.exit("error %d: %s" % (e.code, msg or e.reason))
     except OSError as e:
         sys.exit("cannot reach %s: %s" % (url, e))
+
+
+def cmd_open(print_only):
+    """sign the farmer's browser in: ask the running board for a one-time ticket (the main token, read like serve reads it, and no redirect followed) and open <url>/#ticket=<ticket> with `open`
+    (macOS) or `xdg-open`, or print that address. The ticket is good once, for 60 s: a fragment holding the token itself would stay in the browser's history, and `open` would put it in argv."""
+    t = call("/api/tickets", {}).get("ticket")
+    if not t:
+        sys.exit("the board gave no ticket")
+    link = "%s/#ticket=%s" % (env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/"), t)
+    if print_only:
+        print(link)
+        return
+    opener = "open" if sys.platform == "darwin" else "xdg-open"
+    try:
+        subprocess.run([opener, link], check=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        sys.exit("cannot open the browser with %s (%s); run it with --print and open the address yourself" % (opener, e))
 
 
 def reduce_hook(p, cut=True):
@@ -1807,6 +1834,8 @@ def main():
     w.add_argument("--cwd", default=os.environ.get("PWD") or os.getcwd())
     dn = sub.add_parser("done", help="acknowledge a board decision")
     dn.add_argument("id", type=int)
+    op = sub.add_parser("open", help="sign the browser in: open <SHEEPDOG_URL>/#ticket=<one-time ticket>")
+    op.add_argument("--print", action="store_true", dest="print_url", help="print the address instead of opening it (good once, for 60 s)")
     a = ap.parse_args()
     if a.cmd == "serve":
         return cmd_serve(a)
@@ -1823,6 +1852,8 @@ def main():
     if a.cmd == "done":
         print(json.dumps(call("/api/decision/%d/done" % a.id, {}), indent=2))
         return
+    if a.cmd == "open":
+        return cmd_open(a.print_url)
     if a.cmd == "task":
         out = call("/api/task", {"key": a.key, "title": a.title, "status": a.status, "project": a.project, "branch": a.branch,
                                  "worktree": a.worktree, "mr_url": a.mr, "note": a.note,

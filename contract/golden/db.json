@@ -2265,6 +2265,11 @@
     "created_at": "<ts>",
     "hash": "<hash>",
     "last_used": "<ts>"
+   },
+   {
+    "created_at": "<ts>",
+    "hash": "<hash>",
+    "last_used": "<ts>"
    }
   ],
   "sqlite_sequence": [

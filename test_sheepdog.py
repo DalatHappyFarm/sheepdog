@@ -1,5 +1,6 @@
 import http.client
 import http.cookiejar
+import http.server
 import json
 import os
 import re
@@ -114,6 +115,78 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.post("/api/session", {"ticket": self.post("/api/tickets", {})[1]["ticket"]}, token=None)[0], 200)
         self.assertEqual(self.post("/api/session", {}, token=None)[0], 400)  # a body that is neither is not a guess
         self.srv.fails.clear()
+
+    def fake_openers(self):
+        """an `open` and an `xdg-open` that write their first argument to a file, in a folder to put alone on PATH: a test never starts a browser"""
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        out = os.path.join(d, "argv")
+        for name in ("open", "xdg-open"):
+            with open(os.path.join(d, name), "w") as f:
+                f.write("#!/bin/sh\nprintf '%%s' \"$1\" > '%s'\n" % out)
+            os.chmod(os.path.join(d, name), 0o755)
+        return d, out
+
+    def test_open_signs_a_browser_in_with_a_one_time_ticket(self):
+        d, argv = self.fake_openers()
+        p = self.cli("open", env=dict(self.env, PATH=d))
+        with open(argv) as f:
+            opened = f.read()
+        m = re.fullmatch(re.escape(self.url) + r"/#ticket=([0-9a-f]{64})", opened)
+        self.assertEqual((p.returncode, p.stdout, p.stderr, bool(m)), (0, "", "", True), opened)
+        self.assertEqual(self.post("/api/session", {"ticket": m.group(1)}, token=None)[0], 200)  # good once
+        self.assertEqual(self.post("/api/session", {"ticket": m.group(1)}, token=None)[0], 401)
+        os.remove(argv)
+        p = self.cli("open", "--print", env=dict(self.env, PATH=d))  # the address on stdout, nothing opened
+        m = re.fullmatch(re.escape(self.url) + r"/#ticket=([0-9a-f]{64})\n", p.stdout)
+        self.assertEqual((p.returncode, p.stderr, bool(m), os.path.exists(argv)), (0, "", True, False), p.stdout)
+        self.assertEqual(self.post("/api/session", {"ticket": m.group(1)}, token=None)[0], 200)
+        self.assertEqual(self.cli("open", "--print=1").returncode, 2)
+        self.assertEqual(self.cli("open", "now").returncode, 2)
+
+    def test_open_fails_in_one_line_and_never_follows_a_redirect(self):
+        d, argv = self.fake_openers()
+        p = self.cli("open", env=dict(self.env, PATH=d, SHEEPDOG_TOKEN="wrong"))
+        self.assertEqual((p.returncode, p.stderr), (1, "error 401: unauthorized\n"))
+        seen = []
+
+        class Other(http.server.BaseHTTPRequestHandler):  # a board that redirects to somewhere else: the token must not follow it
+            def do_POST(self):
+                seen.append(self.headers.get("Authorization"))
+                self.send_response(200)
+                self.end_headers()
+
+            log_message = lambda *a: None
+
+        other = http.server.HTTPServer(("127.0.0.1", 0), Other)
+
+        class Redirect(Other):
+            def do_POST(self):
+                self.send_response(307)
+                self.send_header("Location", "http://127.0.0.1:%d/api/tickets" % other.server_address[1])
+                self.end_headers()
+        redirect = http.server.HTTPServer(("127.0.0.1", 0), Redirect)
+        for srv in (other, redirect):
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            self.addCleanup(srv.server_close)
+            self.addCleanup(srv.shutdown)
+        p = self.cli("open", env=dict(self.env, PATH=d, SHEEPDOG_URL="http://127.0.0.1:%d" % redirect.server_address[1]))
+        self.assertEqual((p.returncode, p.stderr.startswith("error 307:"), seen), (1, True, []))
+        with socket.socket() as s:  # a port nothing listens on
+            s.bind(("127.0.0.1", 0))
+            dead = s.getsockname()[1]
+        p = self.cli("open", env=dict(self.env, PATH=d, SHEEPDOG_URL="http://127.0.0.1:%d" % dead))
+        self.assertEqual((p.returncode, p.stderr.startswith("cannot reach "), p.stderr.count("\n")), (1, True, 1))
+        empty = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, empty)
+        p = self.cli("open", env=dict(self.env, PATH=empty))  # no opener at all
+        self.assertEqual((p.returncode, p.stdout, "cannot open the browser" in p.stderr, "--print" in p.stderr, p.stderr.count("\n")), (1, "", True, True, 1))
+        self.assertFalse(os.path.exists(argv))
+
+    def test_the_page_has_no_token_fragment_sign_in(self):
+        """no link signs in with the token (a browser keeps a fragment in its history): the page only clears a #token= from the address"""
+        self.assertNotIn("return{[m[1]]:", sheepdog.PAGE)
+        self.assertIn("m[1]=='ticket'", sheepdog.PAGE)
 
     def test_the_board_page_is_the_same_for_everyone_and_holds_no_data(self):
         self.post("/api/task", {"key": "SEC1", "title": "zq title marker", "next": "zq next marker"})
@@ -2158,7 +2231,7 @@ class PageSmokeTest(unittest.TestCase):
     """runs the real page JS headless: catches errors no Python test sees (e.g. const reassignment)"""
 
     def dom(self, mangle=None, hash="", seed=None, board=None, empty=False, token=None, check=None, link=None):
-        """the page as the headless browser sees it. With a token the server asks for one, and the browser signs in with #token=<token> (and &task=<hash>) like the farm's link; `link` is
+        """the page as the headless browser sees it. With a token the server asks for one, and the browser signs in with #ticket=<a ticket the server made> (and &task=<hash>) like the farm's link; `link` is
         any other address to open instead. `check` is called with the server before it stops, to look at its database."""
         with tempfile.TemporaryDirectory() as tmp:
             srv = sheepdog.make_server(os.path.join(tmp, "t.db"), "127.0.0.1", 0, token, **(board or {}))
@@ -2176,7 +2249,7 @@ class PageSmokeTest(unittest.TestCase):
                 if link:
                     where = url + (link(srv) if callable(link) else link)
                 elif token:
-                    where = url + "/#token=" + token + ("&task=" + hash if hash else "")
+                    where = url + "/#ticket=" + srv.mint_ticket() + ("&task=" + hash if hash else "")
                 else:
                     where = url + "/" + ("#" + hash if hash else "")
                 out = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--user-data-dir=" + tmp + "/c", "--dump-dom", where], capture_output=True, text=True, timeout=CHROME_TIMEOUT).stdout
@@ -2326,7 +2399,7 @@ class PageSmokeTest(unittest.TestCase):
             db.set_brief("J2", {"brief": "## Letter\n\n![evidence](%s/api/decisions/wait?cwd=%%2Fwork%%2Fcards&timeout=0)" % url, "cwd": "/work/cards/j2", "options": go})
             try:
                 dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--user-data-dir=" + tmp + "/c",
-                                      "--dump-dom", url + "/#token=" + TOKEN + "&task=J2"], capture_output=True, text=True, timeout=CHROME_TIMEOUT).stdout  # signs in, then opens card J2
+                                      "--dump-dom", url + "/#ticket=" + srv.mint_ticket() + "&task=J2"], capture_output=True, text=True, timeout=CHROME_TIMEOUT).stdout  # signs in, then opens card J2
                 self.assertRegex(dom, r'id="upd">Live')  # the board works on its session
                 self.assertIn('<img src="%s/api/decisions/wait?cwd=%%2Fwork%%2Fcards&amp;timeout=0"' % url, dom)  # same origin: the picture is requested
                 self.assertEqual(db.q1("SELECT status FROM decisions WHERE task_key='J1'")["status"], "pending")  # and claims nothing
@@ -2383,11 +2456,20 @@ class PageSmokeTest(unittest.TestCase):
             loop();await new Promise(r=>setTimeout(r,600));return{before:s,si:document.body.classList.contains('si'),session:(localStorage.getItem('sheepdog_session')||'').length}""", token="tok", empty=True)
         self.assertEqual(r, {"before": 64, "si": True, "session": 0})  # the next poll got 401: the stored session is dropped and the sign-in view is shown
 
-    def test_a_token_in_a_hash_only_navigation_signs_in_and_is_cleared(self):
+    def test_a_ticket_in_a_hash_only_navigation_signs_in_and_is_cleared(self):
         kept = []
-        r = self.run_js("""const a=localStorage.getItem('sheepdog_session');location.hash='#token=tok';await new Promise(r=>setTimeout(r,1000));
+        r = self.run_js("""const a=localStorage.getItem('sheepdog_session'),t=(await(await fetch('/api/tickets',{method:'POST',headers:{Authorization:'Bearer tok','Content-Type':'application/json'},body:'{}',credentials:'omit'})).json()).ticket;
+            location.hash='#ticket='+t;await new Promise(r=>setTimeout(r,1000));
             return{hash:location.hash,changed:!!localStorage.getItem('sheepdog_session')&&localStorage.getItem('sheepdog_session')!==a,si:document.body.classList.contains('si')}""", token="tok", empty=True, check=lambda srv: kept.append(srv.db.q("SELECT COUNT(*) n FROM sessions")[0]["n"]))
-        self.assertEqual((r["hash"], r["changed"], r["si"], kept), ("", True, False, [1]))  # a new session replaced the old one, which was ended; the token is not in the address
+        self.assertEqual((r["hash"], r["changed"], r["si"], kept), ("", True, False, [1]))  # a new session replaced the old one, which was ended; the ticket is not in the address
+
+    def test_a_token_in_the_address_signs_nobody_in_and_is_cleared(self):
+        """a fragment ends up in the browser's history database (and `open` puts it in argv): the page no longer signs in with #token=, it only removes it from the address"""
+        kept = []
+        r = self.run_js("""return{href:location.href,session:(localStorage.getItem('sheepdog_session')||'').length,si:document.body.classList.contains('si'),field:!!document.getElementById('tk')}""",
+                        token="tok", link="/#token=tok", empty=True, check=lambda srv: kept.append(srv.db.q("SELECT COUNT(*) n FROM sessions")[0]["n"]))
+        self.assertNotRegex(r["href"], r"[?#]|tok")  # cleared from the address and the history entry
+        self.assertEqual((r["session"], r["si"], r["field"], kept), (0, True, True, [0]))  # and nobody is signed in: the form is shown
 
     def test_answer_toast_says_the_answer_is_saved(self):
         # a card with a folder: the decision is stored for the session to pick up, so the board says so (the clipboard copy is only a backup and may fail)
