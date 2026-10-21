@@ -2631,7 +2631,7 @@ class PageSmokeTest(unittest.TestCase):
     def test_header_of_a_named_board_fits_a_phone_like_the_plain_one(self):
         import re
         read = """const q=s=>d.querySelector(s),box=s=>q(s).getBoundingClientRect(),n=q('.brand span'),a=q('.brand a'),row=box('#attn').top;
-            return{h:box('header').height,title:d.title,name:n.textContent,link:a&&a.getAttribute('href'),cut:n.scrollWidth>n.clientWidth,ell:[w.getComputedStyle(n).overflowX,w.getComputedStyle(n).textOverflow],wide:d.documentElement.scrollWidth>w.innerWidth,
+            return{h:box('header').height,title:d.title,name:n.textContent,link:a&&a.getAttribute('href'),cut:n.scrollWidth>n.clientWidth||n.scrollHeight>n.clientHeight+1,ell:[w.getComputedStyle(n).overflowX,w.getComputedStyle(n).textOverflow],wide:d.documentElement.scrollWidth>w.innerWidth,
                    first:[box('.brand').top<row,box('.lv').top<row,box('.hb').top<row],w:w.innerWidth}"""
         links = """const q=s=>d.querySelector(s),box=e=>e.getBoundingClientRect(),[all,out]=d.querySelectorAll('.hl a'),n=box(q('.brand span')),row=box(q('#attn')).top,a=box(all),o=box(out),at=(x,y)=>{const e=d.elementFromPoint(x,y);return e&&e.closest('a')};
             return{a:[a.height,a.top,a.bottom<=row,at(a.left+8,a.top+2)===all,at(a.left+8,a.bottom-2)===all],o:[o.height>=24,o.bottom<=row,at(o.left+8,o.bottom-2)===out],tap:[o.left>=a.right-0.5,!at(n.right-3,n.top+n.height/2)],text:[all.textContent,out.textContent],h:box(q('header')).height,wide:d.documentElement.scrollWidth>w.innerWidth}"""
@@ -2642,8 +2642,11 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual((named["name"], named["link"], named["cut"], named["wide"], named["first"]), ("alpha", "http://127.0.0.1:1/", False, False, [True] * 3))
         self.assertRegex(named["title"], r"^(\(\d+\) )?alpha - sheepdog$")  # the script only adds the count in front of the title the server wrote
         self.assertEqual(named["h"], plain["h"])  # the name and the link under it fit the row: the header is no taller than the plain one
+        wrapped = self.probe(read, board=dict(name="Alpha farm board"))  # a name longer than the room beside the status and the buttons wraps to a second line: it is never cut to "Alpha farm..."
+        self.assertEqual((wrapped["name"], wrapped["cut"], wrapped["wide"], wrapped["first"]), ("Alpha farm board", False, False, [True] * 3))
         long = self.probe(read, board=dict(name="x" * 64, home_url="http://127.0.0.1:1/"))
-        self.assertEqual((long["cut"], long["ell"], long["wide"], long["first"], long["h"]), (True, ["hidden", "ellipsis"], False, [True] * 3, plain["h"]))  # a long name is cut with an ellipsis, it never pushes the buttons down
+        self.assertEqual((long["cut"], long["ell"], long["wide"], long["first"]), (True, ["hidden", "ellipsis"], False, [True] * 3))  # a long name is cut with an ellipsis after two lines, it never pushes the buttons down
+        self.assertLessEqual(long["h"] - plain["h"], 20)  # the header grows by one line of the name at most
         # the links under the name: All boards is a 44 px tall tap target that grows into the room above it (the name) and not into the chips below, and the header stays as tall as it was
         # (named["h"] == plain["h"] above); Sign out sits beside it with a target of its own that does not reach the name, so a tap on the name cannot sign anyone out
         both = self.probe(links, board=dict(name="so-tay-vuon", home_url="http://127.0.0.1:1/"), empty=True, token="tok")  # a board that asks for a token has both links
@@ -2654,6 +2657,26 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(o, [True, True, True])  # Sign out is at least 24 px tall, stops above the chips and is hit at its bottom edge
         self.assertEqual(both["tap"], [True, True])  # the two targets do not overlap, and a tap on the middle of the name is no link at all
         self.assertEqual((both["h"], both["wide"]), (plain["h"], False))  # with both links the header is still as tall as the plain one
+
+    def seed_every_column(self, url, cli):
+        """tasks in all seven columns, and two that wait on the farmer under keys of different widths"""
+        for key, status in (("C0", "planned"), ("C1", "analysing"), ("C2", "testing"), ("C3", "blocked")):
+            cli("task", key, "--title", "task " + key, "--status", status)
+        cli("task", "F13", "--title", "a key of three characters", "--status", "review", "--waiting", "me")
+        cli("task", "F5", "--title", "a key of two", "--status", "testing", "--waiting", "me")
+
+    def test_the_titles_of_the_needs_you_rows_start_at_one_x(self):
+        read = """const rows=[...d.querySelectorAll('#b-need .rw')].map(r=>({chip:Math.round(r.children[0].getBoundingClientRect().width),x:Math.round(r.children[1].getBoundingClientRect().x)}));return rows"""
+        for width in (400, 1440):
+            rows = self.probe(read, w=width, h=3000, seed=self.seed_every_column)
+            self.assertGreaterEqual(len(rows), 3, width)
+            self.assertGreater(len({r["chip"] for r in rows}), 1, width)  # the keys really are different widths (F13, F5, S1, ...)
+            self.assertEqual(len({r["x"] for r in rows}), 1, (width, rows))  # and the titles start at the same x
+
+    def test_the_board_columns_fit_at_1440(self):
+        """seven columns at their least width and the gaps between them were 36 px wider than the main column of a 1440 px window, and the Done column was cut off at the right"""
+        r = self.probe("""const b=d.getElementById('bw');return{cols:d.querySelectorAll('.col').length,fit:b.scrollWidth<=b.clientWidth,over:b.scrollWidth-b.clientWidth,bar:w.innerWidth-d.documentElement.clientWidth}""", w=1440, h=3000, seed=self.seed_every_column)
+        self.assertEqual((r["cols"], r["fit"], r["bar"]), (7, True, 0), r)
 
     def phone_card(self):
         """seed for a card the way the farm posts them: a tall phone screenshot (400 x 800, served from loopback like the farm's), a checks table, the decision text last"""
