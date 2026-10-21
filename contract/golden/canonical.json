@@ -15,230 +15,19 @@
   "step": "001-canonical-host-board-page"
  },
  {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "/#ticket=<64 hex>",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=contract-token-0123456789",
-  "status": 302,
-  "step": "002-canonical-host-token-query-gives-a-ticket"
- },
- {
   "body": {
-   "text": "Yesterday: None\nToday: None\nBlockers: None"
+   "bytes": 89468,
+   "sha256": "d85f4e04eab0e968caf4eaba950750b00b86b3d8521d39f69aa2c738d3d7c58e"
   },
-  "content_type": "application/json; charset=utf-8",
+  "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
    "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
-  "request": "GET /api/standup?off=0",
+  "request": "GET /",
   "status": 200,
-  "step": "003-canonical-host-written-in-capitals"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/x?y=1",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET //x?y=1",
-  "status": 302,
-  "step": "004-other-host-double-slash-is-one-slash"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 302,
-  "step": "005-other-host-front-page"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=contract-token-0123456789&x=a%20b",
-  "status": 302,
-  "step": "006-other-host-token-query-is-sent-on-and-sets-no-cookie"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 302,
-  "step": "007-no-port-front-page"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=contract-token-0123456789&x=a%20b",
-  "status": 302,
-  "step": "008-no-port-token-query-is-sent-on-and-sets-no-cookie"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 302,
-  "step": "009-other-name-front-page"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /?token=contract-token-0123456789&x=a%20b",
-  "status": 302,
-  "step": "010-other-name-token-query-is-sent-on-and-sets-no-cookie"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/api/state?since=3",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /api/state?since=3",
-  "status": 302,
-  "step": "011-other-host-api-with-the-token-in-the-header"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 302,
-  "step": "012-other-host-sign-in-page"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/brand/icon-64.png",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /brand/icon-64.png",
-  "status": 302,
-  "step": "013-other-host-brand-image"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/?token=contract-token-0123456789",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "HEAD /?token=contract-token-0123456789",
-  "status": 302,
-  "step": "014-other-host-head"
- },
- {
-  "body": {
-   "error": "this board answers at http://localhost:<port>"
-  },
-  "content_type": "application/json; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "POST /api/session",
-  "status": 421,
-  "step": "015-other-host-session"
- },
- {
-  "body": "",
-  "content_type": "text/plain; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "Location": "http://localhost:<port>/",
-   "Set-Cookie": "board_token_<port>=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict, board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "GET /",
-  "status": 302,
-  "step": "016-other-host-old-cookie-is-deleted-by-the-redirect"
- },
- {
-  "body": {
-   "error": "this board answers at http://localhost:<port>"
-  },
-  "content_type": "application/json; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "POST /api/task",
-  "status": 421,
-  "step": "017-other-host-task"
- },
- {
-  "body": {
-   "error": "this board answers at http://localhost:<port>"
-  },
-  "content_type": "application/json; charset=utf-8",
-  "headers": {
-   "Cache-Control": "no-store",
-   "Content-Security-Policy": "frame-ancestors 'self'",
-   "X-Content-Type-Options": "nosniff"
-  },
-  "request": "POST /api/hook",
-  "status": 421,
-  "step": "018-other-host-hook"
+  "step": "002-canonical-host-over-ipv6"
  },
  {
   "body": {
@@ -256,7 +45,251 @@
   },
   "request": "GET /api/state",
   "status": 200,
-  "step": "019-canonical-host-nothing-was-stored"
+  "step": "003-canonical-host-api-over-ipv6"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "/#ticket=<64 hex>",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789",
+  "status": 302,
+  "step": "004-canonical-host-token-query-gives-a-ticket"
+ },
+ {
+  "body": {
+   "text": "Yesterday: None\nToday: None\nBlockers: None"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/standup?off=0",
+  "status": 200,
+  "step": "005-canonical-host-written-in-capitals"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/x?y=1",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET //x?y=1",
+  "status": 302,
+  "step": "006-other-host-double-slash-is-one-slash"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "007-other-host-front-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789&x=a%20b",
+  "status": 302,
+  "step": "008-other-host-token-query-is-sent-on-and-sets-no-cookie"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "009-no-port-front-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789&x=a%20b",
+  "status": 302,
+  "step": "010-no-port-token-query-is-sent-on-and-sets-no-cookie"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "011-other-name-front-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/?token=contract-token-0123456789&x=a%20b",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /?token=contract-token-0123456789&x=a%20b",
+  "status": 302,
+  "step": "012-other-name-token-query-is-sent-on-and-sets-no-cookie"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/api/state?since=3",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/state?since=3",
+  "status": 302,
+  "step": "013-other-host-api-with-the-token-in-the-header"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "014-other-host-sign-in-page"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/brand/icon-64.png",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /brand/icon-64.png",
+  "status": 302,
+  "step": "015-other-host-brand-image"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/?token=contract-token-0123456789",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "HEAD /?token=contract-token-0123456789",
+  "status": 302,
+  "step": "016-other-host-head"
+ },
+ {
+  "body": {
+   "error": "this board answers at http://localhost:<port>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/session",
+  "status": 421,
+  "step": "017-other-host-session"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "http://localhost:<port>/",
+   "Set-Cookie": "board_token_<port>=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict, board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 302,
+  "step": "018-other-host-old-cookie-is-deleted-by-the-redirect"
+ },
+ {
+  "body": {
+   "error": "this board answers at http://localhost:<port>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/task",
+  "status": 421,
+  "step": "019-other-host-task"
+ },
+ {
+  "body": {
+   "error": "this board answers at http://localhost:<port>"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /api/hook",
+  "status": 421,
+  "step": "020-other-host-hook"
+ },
+ {
+  "body": {
+   "agents": [],
+   "cursor": "<rev>",
+   "events": [],
+   "failed": {},
+   "tasks": []
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/state",
+  "status": 200,
+  "step": "021-canonical-host-nothing-was-stored"
  },
  {
   "body": "",
@@ -269,7 +302,7 @@
   },
   "request": "GET /x",
   "status": 302,
-  "step": "020-env-other-host"
+  "step": "022-env-other-host"
  },
  {
   "body": {
@@ -284,7 +317,7 @@
   },
   "request": "GET /",
   "status": 200,
-  "step": "021-env-default-port-may-be-left-out"
+  "step": "023-env-default-port-may-be-left-out"
  },
  {
   "body": {
@@ -299,7 +332,7 @@
   },
   "request": "GET /",
   "status": 200,
-  "step": "022-env-default-port-written-out"
+  "step": "024-env-default-port-written-out"
  },
  {
   "args": "--canonical-url localhost:8770",
@@ -308,7 +341,7 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "023-refused-canonical-url-flag"
+  "step": "025-refused-canonical-url-flag"
  },
  {
   "args": "--canonical-url http://localhost:99999",
@@ -317,7 +350,7 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "024-refused-canonical-url-port-out-of-range"
+  "step": "026-refused-canonical-url-port-out-of-range"
  },
  {
   "args": "",
@@ -331,7 +364,7 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "025-refused-canonical-url-env"
+  "step": "027-refused-canonical-url-env"
  },
  {
   "args": "--canonical-url http://%6Cocalhost:8770",
@@ -340,7 +373,7 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "026-refused-canonical-url-escaped-host"
+  "step": "028-refused-canonical-url-escaped-host"
  },
  {
   "args": "--canonical-url http://localhost:abc",
@@ -354,6 +387,15 @@
   "exit": 1,
   "stderr": "sheepdog: the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL",
   "stdout": "",
-  "step": "027-refused-canonical-url-bad-flag-over-a-good-env"
+  "step": "029-refused-canonical-url-bad-flag-over-a-good-env"
+ },
+ {
+  "args": "--canonical-url http://localhost:<port>",
+  "database_created": true,
+  "env": [],
+  "exit": 1,
+  "stderr": "sheepdog: cannot listen on [::1]:<port> (an address of localhost, the canonical host): address already in use",
+  "stdout": "",
+  "step": "030-refused-canonical-url-localhost-with-ipv6-taken"
  }
 ]

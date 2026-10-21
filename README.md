@@ -117,15 +117,18 @@ Four settings name a board and keep it apart from the others; each is a flag wit
 - `--cookie-name NAME` (`SHEEPDOG_COOKIE`) is the name of the cookie the boards before sessions set: 1 to 64 letters, digits, `-`, `.` or `_`.
   The default is `board_token_<port>`, for example `board_token_8770`.
   No board sets a cookie any more; a board deletes this one (and `board_token`, the older name) when a browser still brings it, so a farmer who used the old version loses nothing and keeps no token in a cookie jar.
-- `--canonical-url URL` (`SHEEPDOG_CANONICAL_URL`) is the one address the board answers at, for example `http://localhost:8770`.
+- `--canonical-url URL` (`SHEEPDOG_CANONICAL_URL`) is the one address the board answers at, for example `http://127.0.0.1:8770`.
   An absolute `http` or `https` URL, checked like `--home-url`; only its scheme, host and port count (a path, a query or a user name in it are ignored), and the default port (80 or 443) may be left out of the `Host` header.
   Before anything else, even before a sign-in, a request whose `Host` header is not that host and port is sent there.
-  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so an old bookmark such as `http://127.0.0.1:8770/?token=...` still lands on the board, and signs in on `localhost`.
+  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so an old bookmark such as `http://127.0.0.1:8770/?token=...` still lands on the board (when the canonical URL is a name, say `localhost`, and that is where the farmer is sent).
   Any other method gets 421, with the address in the message, because a client that posts to the wrong host is set up wrong, not following a link.
   Why: the page keeps its session in the storage of its origin, so a board reached by two host names would need two sign-ins, and a page on a host name that is not the farmer's must not reach the board at all (a name that resolves to the board is the usual DNS rebinding trick).
   The redirect also carries the deletion of an old sign-in cookie that the browser holds for the wrong host.
   Clients of the board (`SHEEPDOG_URL`, the `url` of a hook route) must use the canonical address too: a request to another host name gets the 302 or the 421, not an answer.
   Unset, the board answers on any host name, as before.
+  Prefer an IP literal: `http://127.0.0.1:<port>` is one address, which no name resolution can split.
+  A canonical URL whose host is a name that resolves to loopback addresses (`localhost`: 127.0.0.1 and `::1`) makes the board listen on every one of them, at its port, in addition to `--host`, and `serve` refuses to start, in one line that names the address, when one is taken.
+  Why: Chrome tries `[::1]` first for `localhost`, so a board that listened on 127.0.0.1 alone could be impersonated by any program on `[::1]:<port>`, which would be the board's origin for the browser, with its session and tickets.
 
 A wrong value stops `sheepdog serve` before it opens the database.
 

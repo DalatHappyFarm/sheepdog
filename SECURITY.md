@@ -67,6 +67,8 @@ We aim to acknowledge a report within 7 days.
 - The board's name (`--name`), home URL (`--home-url`) and canonical URL (`--canonical-url`) are operator settings, checked at start (a short name with no control characters or braces; absolute `http` or `https` URLs) and HTML-escaped wherever a page shows them.
   Both servers accept exactly the same URLs, and a URL with a non-numeric port, a `%` or a `\` before its path (`http://%41.com`, `http://evil.com\@example.com`, where a browser sees host `evil.com`) is refused.
 - With `--canonical-url` a board answers only at that host and port.
+  Use an IP literal (`http://127.0.0.1:<port>`): no name resolution can split it.
+  When the host is a name that resolves to loopback addresses (`localhost` is 127.0.0.1 and `::1`) the board listens on every one of them and refuses to start, in one line naming the address, when one cannot be bound: Chrome tries `[::1]` first, so a board on 127.0.0.1 alone could be impersonated by any program on `[::1]:<port>`, which would be the board's origin for the browser, with its session and tickets.
   Before a sign-in or any other work, a request with another `Host` header gets a 302 to the same path and query on the canonical URL (GET, HEAD) or a 421 (other methods).
   A page keeps its session in the storage of one origin, so a board that answered under two host names would hold two sign-ins, and a page on another host name that resolves to the board (the usual DNS rebinding trick) must not reach it at all.
   The redirect only ever points at the canonical origin, so it cannot be turned into an open redirect, and the token in a `/?token=` query travels to the same machine.

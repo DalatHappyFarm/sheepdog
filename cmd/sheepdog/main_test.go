@@ -1,9 +1,13 @@
 package main
 
 import (
+	"fmt"
+	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"testing"
 	"time"
 )
@@ -122,5 +126,79 @@ func TestServeRefusesBadBoardSettings(t *testing.T) {
 		if _, err := os.Stat(db); err == nil {
 			t.Errorf("%s: the refusal must come before the database is opened", name)
 		}
+	}
+}
+
+// ipv6 skips a test on a machine with no IPv6 loopback, and returns a free port that both loopback addresses have.
+func ipv6(t *testing.T) int {
+	t.Helper()
+	l, err := net.Listen("tcp", "[::1]:0")
+	if err != nil {
+		t.Skip("no IPv6 loopback:", err)
+	}
+	defer l.Close()
+	return l.Addr().(*net.TCPAddr).Port
+}
+
+// Chrome tries [::1] first for localhost: a board addressed as localhost must hold every loopback address that name has, or a program on [::1]:<port> becomes its origin.
+func TestLocalhostCanonicalListensOnEveryLoopbackAddress(t *testing.T) {
+	port := ipv6(t)
+	lns, err := listenAll("127.0.0.1", port, fmt.Sprintf("http://localhost:%d", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, l := range lns {
+		got = append(got, l.Addr().String())
+		l.Close()
+	}
+	if want := fmt.Sprintf("127.0.0.1:%d [::1]:%d", port, port); strings.Join(got, " ") != want {
+		t.Errorf("listening on %v, want %s", got, want)
+	}
+	for _, c := range []string{"http://127.0.0.1:%d", "http://[::1]:%d", "", "http://board.invalid:%d"} { // an IP literal, no URL, a name that resolves to nothing: host:port only
+		if strings.Contains(c, "%d") {
+			c = fmt.Sprintf(c, port)
+		}
+		lns, err := listenAll("127.0.0.1", port, c)
+		if err != nil || len(lns) != 1 {
+			t.Errorf("canonical %q: %d listeners, %v, want 1", c, len(lns), err)
+		}
+		for _, l := range lns {
+			l.Close()
+		}
+	}
+}
+
+func TestLocalhostCanonicalRefusesWhenAnAddressIsTaken(t *testing.T) {
+	port := ipv6(t)
+	held, err := net.Listen("tcp", fmt.Sprintf("[::1]:%d", port)) // a program on [::1]:<port>
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	_, err = listenAll("127.0.0.1", port, fmt.Sprintf("http://localhost:%d", port))
+	want := fmt.Sprintf("cannot listen on [::1]:%d (an address of localhost, the canonical host): address already in use", port)
+	if err == nil || err.Error() != want {
+		t.Fatalf("got %v, want %q", err, want)
+	}
+	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port)) // nothing is left bound
+	if err != nil {
+		t.Errorf("the first listener was not closed: %v", err)
+	} else {
+		l.Close()
+	}
+	// and serve ends with exit 1 and that one line
+	t.Setenv("SHEEPDOG_TOKEN", "a-token")
+	t.Setenv("SHEEPDOG_HOOK_TOKEN", "")
+	t.Setenv("SHEEPDOG_CANONICAL_URL", "")
+	oe := os.Stderr
+	r, w, _ := os.Pipe()
+	os.Stderr = w
+	code := serve([]string{"--port", fmt.Sprint(port), "--db", filepath.Join(t.TempDir(), "x.db"), "--canonical-url", fmt.Sprintf("http://localhost:%d", port)})
+	w.Close()
+	os.Stderr = oe
+	out, _ := io.ReadAll(r)
+	if code != 1 || string(out) != "sheepdog: "+want+"\n" {
+		t.Errorf("serve: exit %d, stderr %q", code, out)
 	}
 }

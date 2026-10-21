@@ -19,10 +19,13 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -202,11 +205,12 @@ func serve(args []string) int {
 	if err := db.Prune(30, 200000); err != nil {
 		fmt.Fprintln(os.Stderr, "sheepdog: prune:", err)
 	}
-	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	lns, err := listenAll(host, port, board.Canonical)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "sheepdog:", err)
 		return 1
 	}
+	ln := lns[0]
 	if board.Cookie == "" {
 		board.Cookie = server.CookieName(ln.Addr().(*net.TCPAddr).Port) // the port it really got, also for --port 0
 	}
@@ -227,6 +231,9 @@ func serve(args []string) int {
 	if o := h.Origin(); o != "" {
 		fmt.Printf("sheepdog: answering only at %s (a request on another host name is sent there)\n", o)
 	}
+	for _, l := range lns[1:] {
+		fmt.Printf("sheepdog: also listening on %s (an address of %s, the canonical host)\n", l.Addr(), canonicalName(board.Canonical))
+	}
 	if al.Active() {
 		fmt.Printf("sheepdog: hooks accepted only from %s\n", strings.Join(al.Roots(), ", "))
 	}
@@ -244,6 +251,9 @@ func serve(args []string) int {
 		_ = srv.Close()
 		close(done)
 	}()
+	for _, l := range lns[1:] { // ponytail: an extra listener that fails later is not reported; the first one is the board
+		go srv.Serve(l)
+	}
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		fmt.Fprintln(os.Stderr, "sheepdog:", err)
 		return 1
@@ -251,6 +261,62 @@ func serve(args []string) int {
 	<-done
 	db.Close()
 	return 0
+}
+
+// canonicalName is the host of the canonical URL, "" when it has none or is an IP literal (an address needs no name resolution, and nothing can split it).
+func canonicalName(canonical string) string {
+	u, err := url.Parse(canonical)
+	if err != nil || u.Hostname() == "" || net.ParseIP(u.Hostname()) != nil {
+		return ""
+	}
+	return u.Hostname()
+}
+
+// listenAll listens on host:port, and, when the canonical URL's host is a name (not an IP literal) that resolves to loopback addresses, on every one of them too, at the same port.
+// Chrome tries [::1] before 127.0.0.1 for localhost: a board that listens on 127.0.0.1 alone, addressed as localhost:<port>, could be impersonated by any program that listens on
+// [::1]:<port>, which would then be the board's origin for the browser, with its session and tickets. When one of the addresses cannot be bound the error is one line that names it.
+// An IP literal canonical URL, or none, is only host:port. ponytail: with port 0 the extra addresses must be free at the port the first one got; a clash is an error, run again.
+func listenAll(host string, port int, canonical string) ([]net.Listener, error) {
+	first, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		return nil, err
+	}
+	lns := []net.Listener{first}
+	name := canonicalName(canonical)
+	if name == "" {
+		return lns, nil
+	}
+	ips, _ := net.LookupIP(name) // a name that does not resolve has no address to guard
+	own, _ := netip.ParseAddr(host)
+	got := first.Addr().(*net.TCPAddr).Port
+	for _, ip := range ips {
+		a, _ := netip.AddrFromSlice(ip)
+		a = a.Unmap()
+		if !a.IsLoopback() || a == own || own.IsUnspecified() && own.Is4() == a.Is4() { // the address of --host, or covered by its wildcard
+			continue
+		}
+		if slices.ContainsFunc(lns, func(l net.Listener) bool { x, _ := netip.ParseAddrPort(l.Addr().String()); return x.Addr() == a }) {
+			continue
+		}
+		l, err := net.Listen("tcp", net.JoinHostPort(a.String(), strconv.Itoa(got)))
+		if err != nil {
+			for _, c := range lns {
+				c.Close()
+			}
+			reason := err.Error()
+			var oe *net.OpError
+			if errors.As(err, &oe) {
+				reason = oe.Err.Error()
+				var se *os.SyscallError
+				if errors.As(oe.Err, &se) {
+					reason = se.Err.Error()
+				}
+			}
+			return nil, fmt.Errorf("cannot listen on %s (an address of %s, the canonical host): %s", net.JoinHostPort(a.String(), strconv.Itoa(got)), name, reason)
+		}
+		lns = append(lns, l)
+	}
+	return lns, nil
 }
 
 // purge deletes what hooks from outside the allowlist left in the database (see store.Purge). It never touches tasks or decisions.

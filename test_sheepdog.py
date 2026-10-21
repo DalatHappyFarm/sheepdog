@@ -1541,6 +1541,67 @@ class CanonicalTest(unittest.TestCase):
             self.assertEqual((st, r.getheader("Location"), r.getheader("Set-Cookie")), (302, "http://localhost:8770/?token=a-token", None), (args, env))
 
 
+class LoopbackTest(unittest.TestCase):
+    """Chrome tries [::1] first for localhost: a board addressed as localhost must hold every loopback address that name has, or a program on [::1]:<port> becomes its origin"""
+
+    def ipv6_port(self):
+        """a port that both loopback addresses have free (the test is skipped on a machine with no IPv6 loopback)"""
+        try:
+            s = socket.socket(socket.AF_INET6)
+            s.bind(("::1", 0))
+        except OSError as e:
+            self.skipTest("no IPv6 loopback: %s" % e)
+        self.addCleanup(s.close)
+        return s.getsockname()[1], s
+
+    def board(self, port, canonical):
+        tmp = tempfile.TemporaryDirectory()
+        srv = sheepdog.make_server(os.path.join(tmp.name, "l.db"), "127.0.0.1", port, "tok", canonical=canonical)
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(srv.server_close)
+        return srv
+
+    def test_localhost_canonical_listens_on_every_loopback_address(self):
+        port, probe = self.ipv6_port()
+        probe.close()
+        srv = self.board(port, "http://localhost:%d" % port)
+        sheepdog.listen_also(srv, "127.0.0.1", "http://localhost:%d" % port)
+        self.assertEqual([o.server_address[:2] for o in srv.also], [("::1", port)])
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        for family, addr in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):  # both answer, with the same state
+            with socket.socket(family) as c:
+                c.settimeout(10)
+                c.connect((addr, port))
+                c.sendall(b"GET /api/state HTTP/1.0\r\nHost: localhost:%d\r\nAuthorization: Bearer tok\r\n\r\n" % port)
+                got = b""
+                while chunk := c.recv(4096):
+                    got += chunk
+            self.assertTrue(got.startswith(b"HTTP/1.0 200"), (addr, got[:60]))
+
+    def test_an_ip_literal_or_an_unresolvable_name_adds_nothing(self):
+        for canonical in ("http://127.0.0.1:8770", "http://[::1]:8770", "", "http://board.invalid:8770"):
+            srv = self.board(0, canonical)
+            sheepdog.listen_also(srv, "127.0.0.1", canonical)
+            self.assertEqual(list(srv.also), [], canonical)
+
+    def test_it_refuses_in_one_line_when_an_address_is_taken(self):
+        port, held = self.ipv6_port()  # a program on [::1]:<port>
+        want = "cannot listen on [::1]:%d (an address of localhost, the canonical host): address already in use" % port
+        srv = self.board(port, "http://localhost:%d" % port)
+        with self.assertRaises(ValueError) as cm:
+            sheepdog.listen_also(srv, "127.0.0.1", "http://localhost:%d" % port)
+        self.assertEqual(str(cm.exception), want)
+        srv.server_close()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        e = {k: v for k, v in os.environ.items() if not k.startswith(("SHEEPDOG_", "BOARD_"))}
+        e.update(SHEEPDOG_TOKEN="a-token")
+        p = subprocess.run([sys.executable, os.path.join(HERE, "sheepdog.py"), "serve", "--port", str(port), "--db", os.path.join(tmp.name, "s.db"), "--canonical-url", "http://localhost:%d" % port],
+                           env=e, capture_output=True, text=True, timeout=30)
+        self.assertEqual((p.returncode, p.stdout, p.stderr), (1, "", "sheepdog: %s\n" % want))
+
+
 class RoutesTest(unittest.TestCase):
     """SHEEPDOG_ROUTES: the hook command posts to the board whose folder holds the session's, with that board's token."""
 

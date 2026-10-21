@@ -18,6 +18,7 @@ import os
 import re
 import shlex
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -78,7 +79,7 @@ class Rec:
         self.http_steps.append(dict(step=self.name(name), **facts))
 
     # -- HTTP
-    def h(self, name, method, path, body=None, auth=True, hdr=None, page=None, syntax=False, token=TOKEN):
+    def h(self, name, method, path, body=None, auth=True, hdr=None, page=None, syntax=False, token=TOKEN, addr="127.0.0.1"):
         headers = dict(hdr or {})
         if auth:
             headers["Authorization"] = "Bearer " + token
@@ -87,7 +88,7 @@ class Rec:
         if method == "POST":
             headers.setdefault("Content-Type", "application/json")  # every POST route takes JSON; a step that sends something else says so ("" sends no Content-Type)
         headers = {k: v for k, v in headers.items() if v != ""}
-        c = http.client.HTTPConnection("127.0.0.1", self.srv.port, timeout=60)
+        c = http.client.HTTPConnection(addr, self.srv.port, timeout=60)
         c.request(method, path, body, headers)
         r = c.getresponse()
         data = r.read()
@@ -577,13 +578,14 @@ def sign_in_view(page):
     return text[text.index("<div id=si"):text.index("</div>\n<script>")]
 
 
-def refused(r, cmd, tmp, name, args, env=None):
-    """record that `serve` with these flags and environment ends with exit 1, the message, and no database created"""
+def refused(r, cmd, tmp, name, args, env=None, port=None):
+    """record that `serve` with these flags and environment ends with exit 1, the message, and no database created (a `port` of the test's own is written <port>)"""
     db = os.path.join(tmp, "boards-refused-%s.db" % name)
     e = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", SHEEPDOG_CANONICAL_URL="", SHEEPDOG_SESSION_IDLE="", SHEEPDOG_SESSION_MAX="", TZ="UTC")
     e.update(env or {})
-    p = subprocess.run(shlex.split(cmd) + ["--host", "127.0.0.1", "--port", str(free_port()), "--db", db] + args, cwd=ROOT, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
-    r.http_steps.append({"step": r.name("refused-" + name), "args": " ".join(args), "env": sorted((env or {}).items()), "exit": p.returncode, "stdout": p.stdout.strip(), "stderr": p.stderr.strip(),
+    p = subprocess.run(shlex.split(cmd) + ["--host", "127.0.0.1", "--port", str(port or free_port()), "--db", db] + args, cwd=ROOT, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+    hide = lambda text: text.replace(":%d" % port, ":<port>") if port else text
+    r.http_steps.append({"step": r.name("refused-" + name), "args": hide(" ".join(args)), "env": sorted((env or {}).items()), "exit": p.returncode, "stdout": p.stdout.strip(), "stderr": hide(p.stderr.strip()),
                          "database_created": os.path.exists(db)})
 
 
@@ -679,6 +681,8 @@ def canonical_stage(cmd, tmp, cli_cmd):
         start("flag", port=port, env={"SHEEPDOG_CANONICAL_URL": "http://localhost:1"}, args=["--canonical-url", "http://localhost:%d/ignored/path?x=1" % port])  # a flag beats the environment
         here, other = {"Host": "localhost:%d" % port}, {"Host": "127.0.0.1:%d" % port}
         r.get("canonical-host-board-page", "/", hdr=here)
+        r.get("canonical-host-over-ipv6", "/", hdr=here, addr="::1")  # localhost has two addresses and the board holds both: a program on [::1]:<port> cannot be its origin
+        r.get("canonical-host-api-over-ipv6", "/api/state", hdr=here, addr="::1")
         r.get("canonical-host-token-query-gives-a-ticket", "/?token=" + TOKEN, auth=False, hdr=here)
         r.get("canonical-host-written-in-capitals", "/api/standup?off=0", hdr={"Host": "LOCALHOST:%d" % port})
         r.get("other-host-double-slash-is-one-slash", "//x?y=1", auth=False, hdr=other)  # the redirect never starts with //
@@ -705,6 +709,13 @@ def canonical_stage(cmd, tmp, cli_cmd):
                             ("env", [], {"SHEEPDOG_CANONICAL_URL": "ftp://localhost/"}), ("escaped-host", ["--canonical-url", "http://%6Cocalhost:8770"], None),
                             ("bad-flag-over-a-good-env", ["--canonical-url", "http://localhost:abc"], {"SHEEPDOG_CANONICAL_URL": "http://localhost:8770"})):
         refused(r, cmd, tmp, "canonical-url-" + name, args, env)
+    held = socket.socket(socket.AF_INET6)  # a program on [::1]:<port>: the board must refuse to start, in one line that names the address
+    try:
+        held.bind(("::1", 0))
+        held_port = held.getsockname()[1]
+        refused(r, cmd, tmp, "canonical-url-localhost-with-ipv6-taken", ["--canonical-url", "http://localhost:%d" % held_port], port=held_port)
+    finally:
+        held.close()
     return r.http_steps
 
 

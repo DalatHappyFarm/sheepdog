@@ -21,6 +21,7 @@ import os
 import re
 import secrets
 import select
+import socket
 import sqlite3
 import stat
 import sys
@@ -1482,10 +1483,78 @@ class Server(ThreadingHTTPServer):
             exp = self.tickets.pop(_sha(t), None)
         return exp is not None and exp > time.time()
 
+    also = ()  # the other listening addresses of the board (see listen_also)
+
+    def serve_forever(self, *a, **k):
+        for o in self.also:
+            threading.Thread(target=o.serve_forever, daemon=True).start()
+        super().serve_forever(*a, **k)
+
+    def shutdown(self):
+        for o in self.also:
+            o.shutdown()
+        super().shutdown()
+
     def server_close(self):  # closing the server closes its database
+        for o in self.also:
+            o.server_close()
         super().server_close()
         if getattr(self, "db", None):
             self.db.close()
+
+
+class Also(ThreadingHTTPServer):
+    """one more listening address of a board (see listen_also): it accepts the connections, and the board's own Server answers them"""
+
+    def __init__(self, addr, main):
+        self.main = main
+        if ":" in addr[0]:
+            self.address_family = socket.AF_INET6
+        super().__init__(addr, Handler)
+
+    def finish_request(self, request, client_address):
+        self.RequestHandlerClass(request, client_address, self.main)
+
+
+def listen_also(srv, host, canonical):
+    """when the canonical URL's host is a name (not an IP literal) that resolves to loopback addresses, listen on every one of them too, at the port the board has. Chrome tries [::1]
+    before 127.0.0.1 for localhost: a board that listens on 127.0.0.1 alone, addressed as localhost:<port>, could be impersonated by any program that listens on [::1]:<port>, which would
+    then be the board's origin for the browser, with its session and tickets. ValueError, one line that names the address, when one cannot be bound (srv stays as it was, closed by the
+    caller). An IP literal canonical URL, or none, is only host:port. ponytail: with port 0 the extra addresses must be free at the port the first one got; a clash is an error, run again."""
+    name = canonical_name(canonical)
+    if not name:
+        return
+    try:
+        found = {ai[4][0].split("%")[0] for ai in socket.getaddrinfo(name, None, type=socket.SOCK_STREAM)}
+    except OSError:  # a name that does not resolve has no address to guard
+        return
+    try:
+        own = ipaddress.ip_address(host)
+    except ValueError:
+        own = None
+    bound, port = {ipaddress.ip_address(srv.server_address[0])}, srv.server_address[1]
+    also = []
+    for ip in sorted((ipaddress.ip_address(a) for a in found), key=lambda i: (i.version, str(i))):
+        if not ip.is_loopback or ip in bound or (own is not None and own.is_unspecified and own.version == ip.version):  # the address of --host, or covered by its wildcard
+            continue
+        where = ("[%s]:%d" if ip.version == 6 else "%s:%d") % (ip, port)
+        try:
+            also.append(Also((str(ip), port), srv))
+        except OSError as e:
+            for o in also:
+                o.server_close()
+            raise ValueError("cannot listen on %s (an address of %s, the canonical host): %s" % (where, name, os.strerror(e.errno).lower() if e.errno else e))
+    srv.also = also
+
+
+def canonical_name(canonical):
+    """the host of the canonical URL, "" when it has none or is an IP literal (an address needs no name resolution, and nothing can split it)"""
+    try:
+        h = urllib.parse.urlsplit(canonical or "").hostname or ""
+        ipaddress.ip_address(h)
+        return ""
+    except ValueError:
+        return h
 
 
 def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None, name="", home_url="", cookie=None, canonical="", session_idle="", session_max=""):
@@ -1521,6 +1590,11 @@ def cmd_serve(a):
     dbp = a.db or env("SHEEPDOG_DB", "BOARD_DB") or data_db()
     allow = parse_allow(os.environ.get("SHEEPDOG_ALLOW"), a.allow)
     srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token, name, home_url, cookie, canonical, session_idle, session_max)
+    try:
+        listen_also(srv, a.host, canonical)
+    except ValueError as e:
+        srv.server_close()
+        sys.exit("sheepdog: %s" % e)
     srv.db.prune()
     stop = threading.Event()
 
@@ -1535,6 +1609,8 @@ def cmd_serve(a):
     print("sheepdog on http://%s:%d (db %s, auth %s)" % (a.host, srv.server_address[1], dbp, "off" if a.no_auth else "token"), flush=True)
     if srv.canon:
         print("sheepdog: answering only at %s (a request on another host name is sent there)" % srv.canon[0], flush=True)
+    for o in srv.also:
+        print("sheepdog: also listening on %s (an address of %s, the canonical host)" % (("[%s]:%d" if ":" in o.server_address[0] else "%s:%d") % o.server_address[:2], canonical_name(canonical)), flush=True)
     if srv.hook_token:
         print("sheepdog: a hook-only token is accepted on POST /api/hook", flush=True)
     try:
