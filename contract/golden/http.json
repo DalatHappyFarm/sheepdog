@@ -7,6 +7,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /",
@@ -21,6 +22,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /",
@@ -35,6 +37,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /",
@@ -49,6 +52,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /",
@@ -62,6 +66,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/state",
@@ -75,6 +80,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/state",
@@ -88,6 +94,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup?off=0",
@@ -99,6 +106,7 @@
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Location": "/#ticket=<64 hex>",
    "X-Content-Type-Options": "nosniff"
   },
@@ -111,6 +119,7 @@
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
@@ -123,6 +132,7 @@
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
@@ -137,6 +147,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Set-Cookie": "board_token_<port>=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
@@ -151,6 +162,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Set-Cookie": "board_token_<port>=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
@@ -165,6 +177,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -178,6 +191,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/nope",
@@ -192,6 +206,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /architecture",
@@ -206,6 +221,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /architecture",
@@ -220,6 +236,7 @@
   "content_type": "image/png",
   "headers": {
    "Cache-Control": "max-age=86400",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/icon-126.png",
@@ -234,6 +251,7 @@
   "content_type": "image/png",
   "headers": {
    "Cache-Control": "max-age=86400",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/icon-64.png",
@@ -248,6 +266,7 @@
   "content_type": "image/png",
   "headers": {
    "Cache-Control": "max-age=86400",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/favicon-32.png",
@@ -262,6 +281,7 @@
   "content_type": "image/png",
   "headers": {
    "Cache-Control": "max-age=86400",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/hero.png",
@@ -276,6 +296,7 @@
   "content_type": "image/png",
   "headers": {
    "Cache-Control": "max-age=86400",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/icon-64.png",
@@ -289,6 +310,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/nope.png",
@@ -302,6 +324,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/brand-sheet.png",
@@ -315,6 +338,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/../sheepdog.py",
@@ -328,6 +352,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/..%2Fsheepdog.py",
@@ -341,6 +366,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/%2e%2e/README.md",
@@ -354,6 +380,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /brand/",
@@ -367,6 +394,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /login",
@@ -380,6 +408,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /login",
@@ -393,6 +422,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /login",
@@ -404,6 +434,7 @@
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
@@ -419,6 +450,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET //",
@@ -433,6 +465,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET //?x=1",
@@ -446,6 +479,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET //api/standup?off=0",
@@ -459,6 +493,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET ///nope",
@@ -1820,6 +1855,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/state",
@@ -1840,6 +1876,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/state?since=101",
@@ -3201,6 +3238,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/state?since=abc",
@@ -4562,6 +4600,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/state?since=-5",
@@ -4575,6 +4614,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup?off=0",
@@ -4588,6 +4628,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup",
@@ -4601,6 +4642,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup?off=abc",
@@ -4696,6 +4738,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/F3/events",
@@ -4783,6 +4826,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/T3/events",
@@ -4794,6 +4838,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/NOPE/events",
@@ -4805,6 +4850,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/F%203/events",
@@ -4818,6 +4864,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/nope",
@@ -4831,6 +4878,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/hook",
@@ -4844,6 +4892,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/state",
@@ -4857,6 +4906,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /",
@@ -4870,6 +4920,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/nope",
@@ -4914,6 +4965,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -4958,6 +5010,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5002,6 +5055,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5050,6 +5104,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5098,6 +5153,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5150,6 +5206,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5189,6 +5246,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5228,6 +5286,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5272,6 +5331,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5324,6 +5384,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5337,6 +5398,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5350,6 +5412,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5363,6 +5426,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5376,6 +5440,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5389,6 +5454,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5402,6 +5468,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5441,6 +5508,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5454,6 +5522,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5467,6 +5536,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5480,6 +5550,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5493,6 +5564,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5532,6 +5604,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5571,6 +5644,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5584,6 +5658,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -5648,6 +5723,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/N1/events",
@@ -5674,6 +5750,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -5700,6 +5777,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -5726,6 +5804,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -5752,6 +5831,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -5778,6 +5858,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -5804,6 +5885,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -5817,6 +5899,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -5830,6 +5913,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -5843,6 +5927,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -5887,6 +5972,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/archive",
@@ -5900,6 +5986,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/archive",
@@ -5913,6 +6000,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/archive",
@@ -5978,6 +6066,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/brief",
@@ -6017,6 +6106,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/F6/brief",
@@ -6030,6 +6120,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/brief",
@@ -6043,6 +6134,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/brief",
@@ -6056,6 +6148,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/brief",
@@ -6069,6 +6162,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/brief",
@@ -6082,6 +6176,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/brief",
@@ -6095,6 +6190,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/brief",
@@ -6108,6 +6204,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/brief",
@@ -6121,6 +6218,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/NOPE/brief",
@@ -6167,6 +6265,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N2/brief",
@@ -6246,6 +6345,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/decision",
@@ -6295,6 +6395,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/F12/decision",
@@ -6308,6 +6409,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/decision",
@@ -6321,6 +6423,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/decision",
@@ -6334,6 +6437,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/decision",
@@ -6347,6 +6451,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/decision",
@@ -6360,6 +6465,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N1/decision",
@@ -6421,6 +6527,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/N2/decision",
@@ -6434,6 +6541,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/NOPE/decision",
@@ -6483,6 +6591,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/F1/decision",
@@ -6496,6 +6605,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/decisions/wait?cwd=rel",
@@ -6509,6 +6619,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/decisions/wait",
@@ -6535,6 +6646,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/decisions/wait?cwd=/work/alpha&timeout=0",
@@ -6546,6 +6658,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/decisions/wait?cwd=/work/alpha&timeout=-5",
@@ -6619,6 +6732,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/F13/decision",
@@ -6645,6 +6759,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/decisions/wait?cwd=/work/alpha/f13&timeout=0",
@@ -6689,6 +6804,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/F13/events",
@@ -6713,6 +6829,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/decision/1/done",
@@ -6737,6 +6854,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/decision/1/done",
@@ -6750,6 +6868,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/decision/99999/done",
@@ -6774,6 +6893,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/decision/2/done",
@@ -6785,6 +6905,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6796,6 +6917,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6807,6 +6929,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6818,6 +6941,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6829,6 +6953,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6868,6 +6993,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -6879,6 +7005,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6890,6 +7017,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6901,6 +7029,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6912,6 +7041,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6923,6 +7053,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6934,6 +7065,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6945,6 +7077,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6956,6 +7089,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6967,6 +7101,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6978,6 +7113,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -6989,6 +7125,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7000,6 +7137,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7011,6 +7149,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7022,6 +7161,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7033,6 +7173,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7044,6 +7185,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7055,6 +7197,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7066,6 +7209,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7077,6 +7221,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7088,6 +7233,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7099,6 +7245,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7110,6 +7257,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7121,6 +7269,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7132,6 +7281,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7143,6 +7293,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7154,6 +7305,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7165,6 +7317,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7176,6 +7329,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7187,6 +7341,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7200,6 +7355,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7213,6 +7369,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7252,6 +7409,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -7298,6 +7456,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/E2/brief",
@@ -7359,6 +7518,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/E2/decision",
@@ -7370,6 +7530,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7381,6 +7542,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7397,6 +7559,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7408,6 +7571,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7474,6 +7638,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/T77/events",
@@ -7518,6 +7683,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/T78/events",
@@ -7713,6 +7879,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/E1/events",
@@ -7755,6 +7922,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/task/E2/events",
@@ -7768,6 +7936,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -7781,6 +7950,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7794,6 +7964,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -7807,6 +7978,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/agent",
@@ -7820,6 +7992,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -7831,6 +8004,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -7844,6 +8018,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/hook",
@@ -9750,6 +9925,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/state?since=101",
@@ -12410,6 +12586,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/state",
@@ -12423,6 +12600,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/standup?off=0",
@@ -12437,6 +12615,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /architecture",
@@ -12514,6 +12693,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/G1/decision",
@@ -12553,6 +12733,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task",
@@ -12599,6 +12780,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/H1/brief",
@@ -12660,6 +12842,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/task/H1/decision",
@@ -15509,6 +15692,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /api/state",
@@ -15522,6 +15706,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",
@@ -15533,6 +15718,7 @@
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
@@ -15547,6 +15733,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",
@@ -15560,6 +15747,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",
@@ -15573,6 +15761,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",
@@ -15586,6 +15775,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",
@@ -15599,6 +15789,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",
@@ -15612,6 +15803,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Retry-After": "60",
    "X-Content-Type-Options": "nosniff"
   },
@@ -15626,6 +15818,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Retry-After": "60",
    "X-Content-Type-Options": "nosniff"
   },
@@ -15638,6 +15831,7 @@
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Location": "/#ticket=<64 hex>",
    "X-Content-Type-Options": "nosniff"
   },
@@ -15653,6 +15847,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/tickets",
@@ -15667,6 +15862,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",
@@ -15680,6 +15876,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",
@@ -15693,6 +15890,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /api/session",

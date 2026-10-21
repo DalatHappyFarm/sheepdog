@@ -484,3 +484,39 @@ func TestAPreflightIsRefused(t *testing.T) {
 		t.Errorf("a post that brings an Origin: %d, Access-Control-Allow-Origin %q", st, h.Get("Access-Control-Allow-Origin"))
 	}
 }
+
+// A page on another port of the same host could frame a signed-in board and collect the farmer's clicks: every answer, errors and redirects and images included, says frame-ancestors 'self'.
+func TestEveryAnswerSaysWhoMayFrameTheBoard(t *testing.T) {
+	b := startBoard(t, "tok-1", server.Board{})
+	sess := b.session(t)
+	for _, c := range []struct {
+		method, path, bearer, body string
+		hdr                        map[string]string
+		want                       int
+	}{
+		{"GET", "/", "", "", nil, 200}, {"GET", "/architecture", "", "", nil, 200}, {"GET", "/brand/icon-64.png", "", "", nil, 200}, {"GET", "/brand/nope.png", "", "", nil, 404},
+		{"GET", "/api/state", sess, "", nil, 200}, {"GET", "/api/state", "", "", nil, 401}, {"GET", "/api/nope", "tok-1", "", nil, 404}, {"GET", "/?token=tok-1", "", "", nil, 302},
+		{"GET", "/?token=wrong", "", "", nil, 302}, {"GET", "/signout", "", "", nil, 302}, {"POST", "/api/session", "", `{"token":"wrong"}`, nil, 401},
+		{"POST", "/api/session", "", `{}`, nil, 400}, {"POST", "/api/session", "", strings.Repeat("x", 5000), nil, 413}, {"POST", "/api/task", "tok-1", "{}", map[string]string{"Content-Type": "text/plain"}, 415},
+		{"PUT", "/api/task", "tok-1", "{}", nil, 501}, {"OPTIONS", "/api/task", "", "", nil, 501},
+	} {
+		hdr := map[string]string{}
+		if c.bearer != "" {
+			hdr["Authorization"] = "Bearer " + c.bearer
+		}
+		for k, v := range c.hdr {
+			hdr[k] = v
+		}
+		st, _, h := b.ask(c.method, c.path, b.ts.Listener.Addr().String(), c.body, hdr)
+		if got := h.Values("Content-Security-Policy"); st != c.want || len(got) != 1 || got[0] != "frame-ancestors 'self'" {
+			t.Errorf("%s %s: %d (want %d), Content-Security-Policy %q", c.method, c.path, st, c.want, got)
+		}
+	}
+	canon := startBoard(t, "tok-1", server.Board{Canonical: "http://localhost:8770"}) // the canonical host check comes first, and its answers carry it too
+	for method, want := range map[string]int{"GET": 302, "POST": 421} {
+		st, _, h := canon.ask(method, "/", "127.0.0.1", "{}", nil)
+		if got := h.Values("Content-Security-Policy"); st != want || len(got) != 1 || got[0] != "frame-ancestors 'self'" {
+			t.Errorf("%s on another host: %d (want %d), Content-Security-Policy %q", method, st, want, got)
+		}
+	}
+}

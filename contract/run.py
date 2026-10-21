@@ -34,7 +34,7 @@ TS_KEYS = {"ts", "created_at", "updated_at", "started_at", "ended_at", "last_eve
 HEX64 = re.compile(r"[0-9a-f]{64}")
 REV_KEYS = {"rev", "cursor"}
 JSON_COLS = {"notes", "data", "brief_options"}  # columns that hold JSON text
-KEEP_HEADERS = ("Cache-Control", "X-Content-Type-Options", "Location", "Set-Cookie", "Retry-After")
+KEEP_HEADERS = ("Cache-Control", "X-Content-Type-Options", "Content-Security-Policy", "Location", "Set-Cookie", "Retry-After")
 SYNTAX = "<json syntax error>"
 
 

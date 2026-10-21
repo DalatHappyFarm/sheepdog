@@ -409,8 +409,14 @@ func rawPath(r *http.Request) (path, query string) {
 	return
 }
 
+// frameGuard is on every answer: only a page of the board's own origin may frame it. Without it a page on another port of the same host could frame the board, signed in (same site,
+// so its storage is not partitioned), and collect the farmer's clicks, Approve included, under an invisible overlay. It is added, not set: a CSP sent before it stays, and a browser
+// enforces every CSP header it gets, so the two are merged.
+const frameGuard = "frame-ancestors 'self'"
+
 // ServeHTTP implements http.Handler.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Add("Content-Security-Policy", frameGuard)
 	q := &req{s: s, w: w, r: r}
 	defer func() {
 		if rec := recover(); rec != nil {

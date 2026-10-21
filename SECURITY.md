@@ -61,6 +61,9 @@ We aim to acknowledge a report within 7 days.
   What the boards before sessions set is deleted whenever a browser still brings it (this board's `--cookie-name`, default `board_token_<port>`, and `board_token`), on whatever the board answers, a redirect to the canonical host included.
 - `GET /signout` is only an old link (it goes to the front page); the page signs out by itself.
   A board with a home URL (one a farm runs) has no token form on its sign-in view, so nothing there asks a farmer to type or paste a token.
+- Every answer carries `Content-Security-Policy: frame-ancestors 'self'`, so only a page of the board's own origin may frame it.
+  Without it a page on another port of the same host (a plot, say) could frame the board, signed in (same site, so the storage is not partitioned), and collect the farmer's clicks, Approve included, under an invisible overlay.
+  The board sends no other CSP; a header added later is enforced together with this one.
 - The board's name (`--name`), home URL (`--home-url`) and canonical URL (`--canonical-url`) are operator settings, checked at start (a short name with no control characters or braces; absolute `http` or `https` URLs) and HTML-escaped wherever a page shows them.
   Both servers accept exactly the same URLs, and a URL with a non-numeric port, a `%` or a `\` before its path (`http://%41.com`, `http://evil.com\@example.com`, where a browser sees host `evil.com`) is refused.
 - With `--canonical-url` a board answers only at that host and port.

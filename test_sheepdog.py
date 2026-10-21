@@ -1880,6 +1880,24 @@ class SessionsTest(unittest.TestCase):
             self.assertEqual(self.call(srv, "POST", "/api/session", "", '{"token":"wrong"}', {"Content-Type": "text/plain"})[0], 415)
         self.assertEqual([self.call(srv, "POST", "/api/session", "", '{"token":"wrong"}')[0] for _ in range(6)], [401] * 5 + [429])
 
+    def test_every_answer_says_who_may_frame_the_board(self):
+        """a page on another port of the same host could frame a signed-in board and collect the farmer's clicks: every answer, errors and redirects and images included, says frame-ancestors 'self'"""
+        srv = self.start()
+        sess = self.session(srv)
+        for method, path, bearer, body, headers, want in (
+                ("GET", "/", "", "", None, 200), ("GET", "/architecture", "", "", None, 200), ("GET", "/brand/icon-64.png", "", "", None, 200), ("GET", "/brand/nope.png", "", "", None, 404),
+                ("GET", "/api/state", sess, "", None, 200), ("GET", "/api/state", "", "", None, 401), ("GET", "/api/nope", "tok-1", "", None, 404), ("GET", "/?token=tok-1", "", "", None, 302),
+                ("GET", "/?token=wrong", "", "", None, 302), ("GET", "/signout", "", "", None, 302), ("POST", "/api/session", "", '{"token":"wrong"}', None, 401),
+                ("POST", "/api/session", "", "{}", None, 400), ("POST", "/api/session", "", "x" * 5000, None, 413), ("POST", "/api/task", "tok-1", "{}", {"Content-Type": "text/plain"}, 415),
+                ("PUT", "/api/task", "tok-1", "{}", None, 501), ("OPTIONS", "/api/task", "", "", None, 501)):
+            st, _, r = self.call(srv, method, path, bearer, body, headers)
+            self.assertEqual(st, want, (method, path))
+            self.assertEqual(r.headers.get_all("Content-Security-Policy"), ["frame-ancestors 'self'"], (method, path, st))
+        canon = self.start(canonical="http://localhost:8770")  # the answers of the canonical host check come first, and carry it too
+        for method, want in (("GET", 302), ("POST", 421)):
+            st, _, r = self.call(canon, method, "/", "", "{}" if method == "POST" else "")
+            self.assertEqual((st, r.headers.get_all("Content-Security-Policy")), (want, ["frame-ancestors 'self'"]), method)
+
     def test_a_preflight_is_refused(self):
         """a JSON post from a page of another origin makes the browser send a preflight first; the board must not answer it the way a browser wants (a 2xx with Access-Control-Allow-* headers)"""
         srv = self.start()

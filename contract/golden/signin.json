@@ -7,6 +7,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /",
@@ -34,6 +35,7 @@
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
@@ -46,6 +48,7 @@
   "content_type": "text/plain; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Location": "/",
    "X-Content-Type-Options": "nosniff"
   },
@@ -60,6 +63,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /signout",
@@ -73,6 +77,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "POST /signout",
@@ -87,6 +92,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /",
@@ -121,6 +127,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /",
@@ -139,6 +146,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /",
@@ -157,6 +165,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
@@ -172,6 +181,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Set-Cookie": "farm.one-1=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict, board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
@@ -186,6 +196,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Set-Cookie": "farm.one-1=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
@@ -200,6 +211,7 @@
   "content_type": "application/json; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
    "X-Content-Type-Options": "nosniff"
   },
@@ -215,6 +227,7 @@
   "content_type": "text/html; charset=utf-8",
   "headers": {
    "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
    "X-Content-Type-Options": "nosniff"
   },
   "request": "GET /",

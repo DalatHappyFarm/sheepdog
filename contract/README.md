@@ -32,7 +32,7 @@ Nothing touches port 8787 or the live database.
 
 ## What is recorded
 
-Per HTTP step: request line, status, `Content-Type`, the headers `Cache-Control`, `X-Content-Type-Options`, `Location`, `Set-Cookie`, `Retry-After` (when present), and the body.
+Per HTTP step: request line, status, `Content-Type`, the headers `Cache-Control`, `X-Content-Type-Options`, `Content-Security-Policy` (`frame-ancestors 'self'` on every answer, redirects, errors and images included), `Location`, `Set-Cookie`, `Retry-After` (when present), and the body.
 Per CLI step: arguments, stdin (first 80 characters), exit code, stdout, stderr.
 JSON bodies are compared as parsed JSON, so key order and whitespace do not matter.
 HTML pages and PNGs are recorded as `{sha256, bytes}`, and the four HTML pages are also compared with `baseline-pages/` byte for byte, with the first differing offset printed.
@@ -69,6 +69,7 @@ The runner aborts if the UTC date changes while it runs.
 
 Every route of the `ROUTES` table (the `/architecture` page lists the same), plus the CLI, the auth cases and the error cases:
 
+- Every step: `Content-Security-Policy: frame-ancestors 'self'` is recorded on each HTTP answer of every stage.
 - Pages and auth: the board page (with a token, with none, with a wrong one, with `Accept: text/html` or without: the same bytes each time, and the same as the baseline page), no token, bad token, lowercase `bearer`, `/?token=` (a 302 to `/#ticket=<64 hex>` and no cookie), a wrong `?token=` (a 302 to `/`), a cookie that signs nobody in (and is deleted), POST without token, `/login` (gone: 401 without a token, 404 with one, 415 for the form an old page posts), `/signout` (an old link: a 302 to `/`), `/architecture` with and without token (public, the same page).
 - `/brand/`: the four files without a token, with a token, an unknown name, a real file that is not on the list, three traversal forms, an empty name.
 - Reads: `/api/state` (full, empty delta, garbage and negative `since`, delta after changes), `/api/standup` (`off=0`, default zone, garbage `off`), `/api/task/<key>/events` (fixture, hook-created, unknown, escaped key).

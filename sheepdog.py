@@ -1206,8 +1206,12 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def end_headers(self):
-        """ponytail: the sign-in cookie of the boards before D30 (this board's name, and board_token) is deleted when a browser still brings it, on whatever it is answered, a redirect
-        to the canonical host included; drop this after one release."""
+        """what every answer gets. frame-ancestors: only a page of the board's own origin may frame it. Without it a page on another port of the same host could frame the board, signed in
+        (same site, so its storage is not partitioned), and collect the farmer's clicks, Approve included, under an invisible overlay. It is added, not set: a CSP sent before it stays, and a
+        browser enforces every CSP header it gets, so the two are merged."""
+        self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
+        # ponytail: the sign-in cookie of the boards before D30 (this board's name, and board_token) is deleted when a browser still brings it, on whatever it is answered, a redirect to the
+        # canonical host included; drop this after one release.
         cookies = self.headers.get("Cookie", "") if getattr(self, "headers", None) else ""
         brought = {part.strip().partition("=")[0] for part in cookies.split(";")}
         for name in dict.fromkeys([self.server.cookie, "board_token"]):

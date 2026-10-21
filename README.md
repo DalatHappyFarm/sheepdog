@@ -92,6 +92,10 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
   Why: a page of another origin can send text/plain and form posts without asking the board first, and everything on the machine is one address, so such posts could use up the throttle and lock the farmer out; a JSON post makes the browser ask first, and the board refuses.
   With curl, add `-H 'Content-Type: application/json'`.
 
+## Framing
+
+Every answer of the board carries `Content-Security-Policy: frame-ancestors 'self'`: only a page of the board's own origin may frame it, so a page on another port of the same host cannot show it, signed in, under an overlay of its own.
+
 ## Several boards
 
 One board per project is a normal setup: run one `sheepdog serve` per project, each with its own port, database, tokens and `--allow` folders.

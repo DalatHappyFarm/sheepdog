@@ -39,7 +39,7 @@ class Server:
             e["SHEEPDOG_TOKEN"] = token
         args = shlex.split(cmd) + ["--host", "127.0.0.1", "--port", str(self.port), "--db", db] + (["--no-auth"] if no_auth else []) + list(args)
         self.p = subprocess.Popen(args, cwd=ROOT, env=e, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        end = time.time() + 20
+        end = time.monotonic() + 60  # monotonic: the wall clock jumps when a laptop sleeps in the middle of a run, and a server that was frozen with it is not late; 60 s for a machine at a load of 30
         while True:
             if self.p.poll() is not None:
                 raise RuntimeError("server exited with %s before it was ready: %s" % (self.p.returncode, args))
@@ -47,9 +47,9 @@ class Server:
                 socket.create_connection(("127.0.0.1", self.port), 0.2).close()
                 return
             except OSError:
-                if time.time() > end:
+                if time.monotonic() > end:
                     self.stop()
-                    raise RuntimeError("server not ready after 20 s: %s" % args)
+                    raise RuntimeError("server not ready after 60 s: %s" % args)
                 time.sleep(0.05)
 
     def rss_kb(self):
