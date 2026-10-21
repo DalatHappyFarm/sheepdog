@@ -321,8 +321,10 @@ Best guess:
 - Per-agent tool counts are the number of recorded PostToolUse events inside that agent.
   With `SHEEPDOG_TOOL_EVENTS=0` they stay 0 until the final Agent response reports the total.
 
-On the board, the Failed today chip, the panel, the tab badges and each card's "N failed" all count one list: the failed commands of the last 24 hours that are among the last 100 events the page holds.
-A command that exits non-zero without being a real failure (a search with no match) still counts; the numbers always agree with what the panel lists.
+On the board, "failed" means an agent run that ended in failure (an agent with status failed, in the last 24 hours), never a single failed command.
+The "N failed today" chip in the header and the "agent failed" chip on a card count those runs.
+A command that exits non-zero inside a run (a search with no match, a process the run stopped itself) is normal work: it stays in the feed and in the "Failed commands" panel as a quiet line, and the feed's summary says "3 commands failed".
+The panel and that summary list the failed commands of the last 24 hours that are among the last 100 events the page holds.
 
 ## CLI
 
