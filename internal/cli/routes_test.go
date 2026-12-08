@@ -91,14 +91,14 @@ func TestRouteIsTheLongestDirThatContainsTheFolder(t *testing.T) {
 	r.dir("ab")
 	r.dir("elsewhere")
 	ta, ti, tb := r.token("a.token", "tok-a\n", 0o600), r.token("i.token", "  tok-inner  ", 0o600), r.token("b.token", "tok-b", 0o400)
-	r.routes([]any{route(a, "http://127.0.0.1:8770", ta), route(inner, "http://127.0.0.1:8771/", ti), route(b, "https://farm.example.com/boards/b", tb)})
+	r.routes([]any{route(a, "http://127.0.0.1:8770", ta), route(inner, "http://127.0.0.1:8771/", ti), route(b, "https://boards.example.com/boards/b", tb)})
 	r.want(filepath.Join(a, "src"), "http://127.0.0.1:8770", "tok-a")                // inside; the token loses its newline
 	r.want(a, "http://127.0.0.1:8770", "tok-a")                                      // the folder itself
 	r.want(filepath.Join(inner, "deep", "er"), "http://127.0.0.1:8771", "tok-inner") // the longest dir wins; the trailing slash of the url goes
 	r.want(filepath.Join(a, "other"), "http://127.0.0.1:8770", "tok-a")
-	r.want(filepath.Join(r.root, "ab"), "", "")                                 // /a is not a prefix of /ab: whole folders only
-	r.want(filepath.Join(r.root, "ab", "x"), "", "")                            //
-	r.want(filepath.Join(b, "x"), "https://farm.example.com/boards/b", "tok-b") // an owner-read-only token file is fine
+	r.want(filepath.Join(r.root, "ab"), "", "")                                   // /a is not a prefix of /ab: whole folders only
+	r.want(filepath.Join(r.root, "ab", "x"), "", "")                              //
+	r.want(filepath.Join(b, "x"), "https://boards.example.com/boards/b", "tok-b") // an owner-read-only token file is fine
 	r.want(filepath.Join(r.root, "elsewhere"), "", "")
 	r.want("", "", "")             // no folder at all
 	r.want("relative/dir", "", "") // not absolute

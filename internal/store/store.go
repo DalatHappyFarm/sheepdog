@@ -552,7 +552,7 @@ func taskOut(ex exe, t Row) Row {
 	return t
 }
 
-// ended: a task that is over. Done shipped; dropped ended without shipping. Neither needs the farmer.
+// ended: a task that is over. Done shipped; dropped ended without shipping. Neither needs the user.
 func ended(status string) bool { return status == "done" || status == "dropped" }
 
 // rollup: a parent has no status of its own; it is derived from its sub-tasks. It needs you when any child does.
@@ -857,7 +857,7 @@ func (d *DB) SetBrief(key string, in map[string]any) (Row, error) {
 		if truthy(in["brief"]) {
 			brief = pyStr(in["brief"])
 		}
-		// a card is the farm speaking to the farmer (main token only): its text is stored as written, so a command in it stays runnable; secrets are still redacted
+		// a card is a program writing for a person to read and run (main token only): its text is stored as written, so a command in it stays runnable; secrets are still redacted
 		brief = head(strings.TrimSpace(Redact(brief)), TextMax)
 		if brief == "" {
 			return bad("brief required")

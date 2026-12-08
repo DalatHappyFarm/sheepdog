@@ -487,7 +487,7 @@ THEME_JS = web("theme.js")  # the stored System/Light/Dark choice, applied befor
 ARCH_DIAGRAM = web("arch-diagram.html")
 ARCH_TPL = web("arch.html").replace("\n", "")  # arch.html: its newlines are formatting only, not part of the page
 BASE_CSS = web("base.css")  # the board's own tokens and base type, shared by the board and architecture pages
-BOARD_TPL, SIGNIN_FORM_TPL, SIGNIN_FARM_TPL = web("board.html"), web("signin-form.html"), web("signin-farm.html")
+BOARD_TPL = web("board.html")
 
 
 _URL_RE = re.compile(r"(?i:https?)://(?:([A-Za-z0-9\-._:~!$&'()*+,;=@]*)@)?([^/?#@]*)(/[^?#]*)?(?:\?[^#]*)?(?:#(.*))?")  # scheme://[user@]host[:port][/path][?query][#fragment]
@@ -556,22 +556,21 @@ def check_board(name, home_url, cookie, canonical, session_idle="", session_max=
 
 
 def cookie_name(port):
-    """the name the sign-in cookie of the board on this port had before D30 (browsers share cookies across ports, so each board had a name of its own): the board deletes it when a browser still brings it."""
+    """the name the sign-in cookie of the board on this port had before sessions (browsers share cookies across ports, so each board had a name of its own): the board deletes it when a browser still brings it."""
     return "board_token_%d" % port
 
 
 def brand(name="", home_url="", signout=False):
-    """TITLE, BOARD and HOME of web/board.html (web/README.md). With no name and no home URL they are the plain sheepdog page. HOME is the links under the name: All boards (a board a farm
-    runs) and Sign out (a board that asks for a token)."""
+    """TITLE, BOARD and HOME of web/board.html (web/README.md). With no name and no home URL they are the plain sheepdog page. HOME is the links under the name: All boards (a board with a home
+    URL) and Sign out (a board that asks for a token)."""
     e = lambda s: html.escape(s, quote=True)
     links = ('<a href="%s">All boards</a>' % e(home_url) if home_url else "") + ("<a href=/signout id=so>Sign out</a>" if signout else "")
     return {"TITLE": e(name) + " - sheepdog" if name else "sheepdog", "BOARD": e(name) if name else "sheepdog", "HOME": "<div class=hl>%s</div>" % links if links else ""}
 
 
 def board_page(name="", home_url="", signout=False):
-    """the page every browser gets, signed in or not (it holds no board data). A board a farm runs (it has a home URL) is opened from the farm map, so its sign-in view says so instead of asking for a token."""
-    signin = fill(SIGNIN_FARM_TPL, HOME_URL=html.escape(home_url, quote=True)) if home_url else SIGNIN_FORM_TPL
-    return fill(BOARD_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, SIGNIN=signin, **brand(name, home_url, signout))
+    """the page every browser gets, signed in or not (it holds no board data)."""
+    return fill(BOARD_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, **brand(name, home_url, signout))
 
 
 BRAND = {"icon-126.png", "icon-64.png", "favicon-32.png", "hero.png"}
@@ -824,7 +823,7 @@ class DB:
 
     def set_brief(self, key, d):
         """a review card: markdown + up to 5 option buttons. Replaces the previous one and hands the task to the developer."""
-        # a card is the farm speaking to the farmer (main token only): its text is stored as written, so a command in it stays runnable; secrets are still redacted
+        # a card is a program writing for a person to read and run (main token only): its text is stored as written, so a command in it stays runnable; secrets are still redacted
         brief = redact(str(d.get("brief") or "")).strip()[:TEXT_MAX]
         if not brief:
             raise ValueError("brief required")
@@ -1223,10 +1222,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def end_headers(self):
         """what every answer gets. frame-ancestors: only a page of the board's own origin may frame it. Without it a page on another port of the same host could frame the board, signed in
-        (same site, so its storage is not partitioned), and collect the farmer's clicks, Approve included, under an invisible overlay. It is added, not set: a CSP sent before it stays, and a
+        (same site, so its storage is not partitioned), and collect the user's clicks, Approve included, under an invisible overlay. It is added, not set: a CSP sent before it stays, and a
         browser enforces every CSP header it gets, so the two are merged."""
         self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
-        # ponytail: the sign-in cookie of the boards before D30 (this board's name, and board_token) is deleted when a browser still brings it, on whatever it is answered, a redirect to the
+        # ponytail: the sign-in cookie of the boards before sessions (this board's name, and board_token) is deleted when a browser still brings it, on whatever it is answered, a redirect to the
         # canonical host included; drop this after one release.
         cookies = self.headers.get("Cookie", "") if getattr(self, "headers", None) else ""
         brought = {part.strip().partition("=")[0] for part in cookies.split(";")}
@@ -1265,7 +1264,7 @@ class Handler(BaseHTTPRequestHandler):
     def allowed(self, fn):
         """whether the request carries the credential the route fn takes (None: no route): the main token, or on a route of the page (SESSION_ROUTES) a browser session, in the
         Authorization header and nowhere else. A cookie authenticates nothing: a browser sends the cookies of a host name to every port on it, so a program that listens on another port
-        (a plot, say) could have the browser hand it the farmer's."""
+        (a preview, say) could have the browser hand it the user's."""
         return self.bearer() or (fn is not None and fn.__name__[2:] in SESSION_ROUTES and self.session())
 
     def hook_authed(self):
@@ -1330,7 +1329,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def r_signout(self, qs):
-        """an old link (the Sign out of the boards before D30): the front page. The page signs out by itself."""
+        """an old link (the Sign out of the boards before sessions): the front page. The page signs out by itself."""
         self.send(302, b"", "text/plain", [("Location", "/")])
 
     def r_arch(self, qs):
@@ -1386,7 +1385,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         # Every POST route takes JSON and nothing else, and says so before any credential is looked at or the throttle is touched.
-        # A page of another origin can send text/plain and form posts with no preflight (and so burn the per-address throttle of /api/session, which locks the farmer out);
+        # A page of another origin can send text/plain and form posts with no preflight (and so burn the per-address throttle of /api/session, which locks the user out);
         # JSON makes the browser ask first, and the board refuses the preflight.
         if self.headers.get("Content-Type", "").partition(";")[0].strip().lower() != "application/json":
             self.drain(_int(self.headers.get("Content-Length")) or 0)  # so the client can read the 415 instead of a reset
@@ -1664,7 +1663,7 @@ def call(path, payload, timeout=10):
 
 
 def cmd_open(print_only):
-    """sign the farmer's browser in: ask the running board for a one-time ticket (the main token, read like serve reads it, and no redirect followed) and open <url>/#ticket=<ticket> with `open`
+    """sign the user's browser in: ask the running board for a one-time ticket (the main token, read like serve reads it, and no redirect followed) and open <url>/#ticket=<ticket> with `open`
     (macOS) or `xdg-open`, or print that address. The ticket is good once, for 60 s: a fragment holding the token itself would stay in the browser's history, and `open` would put it in argv."""
     t = call("/api/tickets", {}).get("ticket")
     if not t:

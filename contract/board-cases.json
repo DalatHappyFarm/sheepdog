@@ -2,7 +2,7 @@
  "name": {
   "ok": [
    ["alpha", "alpha"],
-   ["so-tay-vuon", "so-tay-vuon"],
+   ["my-board", "my-board"],
    ["  padded \t\r\n", "padded"],
    ["Qu\u00e1n 7 - \u0110\u00e0 L\u1ea1t", "Qu\u00e1n 7 - \u0110\u00e0 L\u1ea1t"],
    ["<b>\"x\" & 'y'</b>", "<b>\"x\" & 'y'</b>"],
@@ -23,8 +23,8 @@
  "home_url": {
   "ok": [
    ["http://127.0.0.1:8792/", "http://127.0.0.1:8792/"],
-   ["https://farm.example.com/boards?x=1&y=2#top", "https://farm.example.com/boards?x=1&y=2#top"],
-   ["HTTP://Farm.Example.com", "HTTP://Farm.Example.com"],
+   ["https://boards.example.com/boards?x=1&y=2#top", "https://boards.example.com/boards?x=1&y=2#top"],
+   ["HTTP://Boards.Example.com", "HTTP://Boards.Example.com"],
    ["http://[::1]:8792/", "http://[::1]:8792/"],
    ["  http://127.0.0.1:8792  ", "http://127.0.0.1:8792"],
    ["http://u:p@example.com:8080/a?b=%zz#f%41", "http://u:p@example.com:8080/a?b=%zz#f%41"],
@@ -71,7 +71,7 @@
   "ok": [
    ["http://localhost:8770", "http://localhost:8770"],
    ["http://localhost:8770/", "http://localhost:8770/"],
-   ["  https://Farm.Example.com  ", "https://Farm.Example.com"],
+   ["  https://Boards.Example.com  ", "https://Boards.Example.com"],
    ["http://[::1]:8770/", "http://[::1]:8770/"],
    ["http://localhost", "http://localhost"],
    ["", ""],
@@ -92,7 +92,7 @@
  "cookie": {
   "ok": [
    ["board_token", "board_token"],
-   ["farm.alpha-1", "farm.alpha-1"],
+   ["board.alpha-1", "board.alpha-1"],
    ["a", "a"],
    ["  x  ", "x"],
    ["", ""]

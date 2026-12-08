@@ -227,7 +227,7 @@ func TestASessionCannotClaimThroughTheHook(t *testing.T) {
 	sess := b.session(t)
 	b.call(t, "POST", "/api/task", b.tok, `{"key":"T1","title":"x"}`)
 	b.call(t, "POST", "/api/task/T1/brief", b.tok, `{"brief":"ok?","cwd":"/work/t1","options":[{"id":"go","label":"Go"}]}`)
-	if st, _, _ := b.call(t, "POST", "/api/task/T1/decision", sess, `{"action":"option","option":"go"}`); st != 200 { // the farmer answers on the page
+	if st, _, _ := b.call(t, "POST", "/api/task/T1/decision", sess, `{"action":"option","option":"go"}`); st != 200 { // the user answers on the page
 		t.Fatalf("decision with a session: %d", st)
 	}
 	prompt := `{"hook_event_name":"UserPromptSubmit","session_id":"s1","cwd":"/work/t1","prompt":"next"}`
@@ -487,7 +487,7 @@ func TestAPreflightIsRefused(t *testing.T) {
 	}
 }
 
-// A page on another port of the same host could frame a signed-in board and collect the farmer's clicks: every answer, errors and redirects and images included, says frame-ancestors 'self'.
+// A page on another port of the same host could frame a signed-in board and collect the user's clicks: every answer, errors and redirects and images included, says frame-ancestors 'self'.
 func TestEveryAnswerSaysWhoMayFrameTheBoard(t *testing.T) {
 	b := startBoard(t, "tok-1", server.Board{})
 	sess := b.session(t)

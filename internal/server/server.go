@@ -224,15 +224,13 @@ func New(db *store.DB, token *string, b Board) *Server {
 	if s.cookie == "" {
 		s.cookie = "board_token"
 	}
-	title, brand, links, signin := "sheepdog", "sheepdog", "", sheepdog.SigninFormHTML
+	title, brand, links := "sheepdog", "sheepdog", ""
 	if b.Name != "" {
 		brand = pyEscaper.Replace(b.Name)
 		title = brand + " - sheepdog"
 	}
-	if b.HomeURL != "" { // a board a farm runs: the farmer opens it from the farm map, so its sign-in view sends them there instead of asking for a token
-		url := pyEscaper.Replace(b.HomeURL)
-		links = `<a href="` + url + `">All boards</a>`
-		signin = strings.NewReplacer("{{HOME_URL}}", url).Replace(sheepdog.SigninFarmHTML)
+	if b.HomeURL != "" {
+		links = `<a href="` + pyEscaper.Replace(b.HomeURL) + `">All boards</a>`
 	}
 	if token != nil {
 		links += `<a href=/signout id=so>Sign out</a>`
@@ -241,7 +239,7 @@ func New(db *store.DB, token *string, b Board) *Server {
 	if links != "" {
 		home = `<div class=hl>` + links + `</div>`
 	}
-	r := strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{BASE_CSS}}", sheepdog.BaseCSS, "{{TITLE}}", title, "{{BOARD}}", brand, "{{HOME}}", home, "{{SIGNIN}}", signin)
+	r := strings.NewReplacer("{{THEME_JS}}", sheepdog.ThemeJS, "{{BASE_CSS}}", sheepdog.BaseCSS, "{{TITLE}}", title, "{{BOARD}}", brand, "{{HOME}}", home)
 	s.board = []byte(r.Replace(sheepdog.BoardHTML))
 	s.arch = strings.ReplaceAll(sheepdog.ArchHTML, "\n", "")
 	return s
@@ -368,8 +366,8 @@ func (q *req) session() bool {
 var sessionRoutes = map[string]bool{"state": true, "standup": true, "events": true, "task": true, "decision": true, "archive": true, "logout": true}
 
 // allowed says whether the request carries the credential the route (by name, "" for none) takes: the main token, or on a route of the page a browser session, in the Authorization
-// header and nowhere else. A cookie authenticates nothing: a browser sends the cookies of a host name to every port on it, so a program that listens on another port (a plot, say)
-// could have the browser hand it the farmer's.
+// header and nowhere else. A cookie authenticates nothing: a browser sends the cookies of a host name to every port on it, so a program that listens on another port (a preview, say)
+// could have the browser hand it the user's.
 func (q *req) allowed(route string) bool { return q.bearer() || sessionRoutes[route] && q.session() }
 
 // hookAuthed says whether the request carries the hook-only token (Authorization header only, no cookie); the caller allows it on POST /api/hook and nowhere else.
@@ -410,7 +408,7 @@ func rawPath(r *http.Request) (path, query string) {
 }
 
 // frameGuard is on every answer: only a page of the board's own origin may frame it. Without it a page on another port of the same host could frame the board, signed in (same site,
-// so its storage is not partitioned), and collect the farmer's clicks, Approve included, under an invisible overlay. It is added, not set: a CSP sent before it stays, and a browser
+// so its storage is not partitioned), and collect the user's clicks, Approve included, under an invisible overlay. It is added, not set: a CSP sent before it stays, and a browser
 // enforces every CSP header it gets, so the two are merged.
 const frameGuard = "frame-ancestors 'self'"
 
@@ -453,7 +451,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// clearOldCookies puts a deletion on the answer for each sign-in cookie of the boards before D30 that the browser still brings (this board's name, and board_token), whatever the
+// clearOldCookies puts a deletion on the answer for each sign-in cookie of the boards before sessions that the browser still brings (this board's name, and board_token), whatever the
 // answer turns out to be, a redirect to the canonical host included.
 // ponytail: drop this after one release.
 func (q *req) clearOldCookies() {
@@ -503,7 +501,7 @@ func (q *req) get() {
 		return
 	}
 	rt, g := find("GET", path)
-	if rt != nil && rt.name == "signout" { // an old link (the Sign out of the boards before D30): the page signs out by itself
+	if rt != nil && rt.name == "signout" { // an old link (the Sign out of the boards before sessions): the page signs out by itself
 		q.send(302, []byte{}, "text/plain", [2]string{"Location", "/"})
 		return
 	}
@@ -684,7 +682,7 @@ func jsonBody(r *http.Request) bool {
 
 func (q *req) post() {
 	// Every POST route takes JSON and nothing else, and says so before any credential is looked at or the throttle is touched.
-	// A page of another origin can send text/plain and form posts with no preflight (and so burn the per-address throttle of /api/session, which locks the farmer out);
+	// A page of another origin can send text/plain and form posts with no preflight (and so burn the per-address throttle of /api/session, which locks the user out);
 	// JSON makes the browser ask first, and the board refuses the preflight.
 	if !jsonBody(q.r) {
 		io.CopyN(io.Discard, q.r.Body, min(max(q.r.ContentLength, 0), 2*hookMax)) // drain what the client is sending so it can read the 415 instead of a reset

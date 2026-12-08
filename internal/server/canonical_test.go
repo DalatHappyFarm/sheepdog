@@ -120,21 +120,21 @@ func TestTheDefaultPortMayBeLeftOut(t *testing.T) {
 	t.Cleanup(func() { db.Close() })
 	tok := "tok"
 	for canonical, want := range map[string]string{
-		"http://localhost":              "http://localhost",
-		"HTTP://LocalHost:80/x":         "http://localhost",
-		"https://Farm.Example.com:443/": "https://farm.example.com",
-		"http://[::1]:8770/":            "http://[::1]:8770",
-		"http://u:p@localhost:8770?q":   "http://localhost:8770",
-		"http://localhost:0":            "", // not a port; CheckBoard refuses it
-		"http://localhost:99999":        "",
-		"ftp://localhost":               "",
-		"":                              "",
+		"http://localhost":                "http://localhost",
+		"HTTP://LocalHost:80/x":           "http://localhost",
+		"https://Boards.Example.com:443/": "https://boards.example.com",
+		"http://[::1]:8770/":              "http://[::1]:8770",
+		"http://u:p@localhost:8770?q":     "http://localhost:8770",
+		"http://localhost:0":              "", // not a port; CheckBoard refuses it
+		"http://localhost:99999":          "",
+		"ftp://localhost":                 "",
+		"":                                "",
 	} {
 		if got := server.New(db, &tok, server.Board{Canonical: canonical}).Origin(); got != want {
 			t.Errorf("origin of %q = %q, want %q", canonical, got, want)
 		}
 	}
-	for canonical, hosts := range map[string][]string{"http://localhost": {"localhost", "localhost:80"}, "https://Farm.Example.com:443/": {"farm.example.com", "farm.example.com:443"},
+	for canonical, hosts := range map[string][]string{"http://localhost": {"localhost", "localhost:80"}, "https://Boards.Example.com:443/": {"boards.example.com", "boards.example.com:443"},
 		"http://[::1]:8770/": {"[::1]:8770"}, "http://localhost:8770": {"localhost:8770"}} {
 		b := startBoard(t, "tok", server.Board{Canonical: canonical})
 		for _, host := range hosts {

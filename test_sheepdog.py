@@ -513,7 +513,7 @@ class BoardTest(unittest.TestCase):
             self.post("/api/task/%s/brief" % key, {"brief": "## A", "cwd": cwd, "options": opts})
             a = self.post("/api/task/%s/decision" % key, {"action": "option", "option": "go"})[1]
             b = self.post("/api/task/%s/brief" % key, {"brief": "## B", "cwd": cwd, "options": opts})[1]
-            b2 = self.post("/api/task/%s/decision" % key, {"action": "option", "option": "go"})[1]  # and the farmer answers B at once
+            b2 = self.post("/api/task/%s/decision" % key, {"action": "option", "option": "go"})[1]  # and the user answers B at once
             if int(time.time()) == s0:
                 break
         self.assertTrue(decided(a))
@@ -680,7 +680,7 @@ class BoardTest(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout), (0, "BOARD DECISION #%d W3: Reply\nline one\n(ack: sheepdog.py done %d)\n" % (did, did)))
 
     def test_wait_needs_the_token_as_header_not_cookie(self):
-        # the route claims decisions; a card can hold a picture whose address is this very route, and the browser requests it when the farmer merely opens the card.
+        # the route claims decisions; a card can hold a picture whose address is this very route, and the browser requests it when the user merely opens the card.
         # A cookie authenticates nothing now, and a browser session is not the main token either.
         self.brief("WC", "/work/wc")
         self.post("/api/task/WC/decision", {"action": "option", "option": "merge"})
@@ -1092,14 +1092,14 @@ class HookTokenTest(unittest.TestCase):
         self.assertFalse(send("no-token"))
 
     def test_hook_token_reports_but_never_claims_a_decision(self):
-        """a prompt sent with the hook-only token is stored like any other, but the farmer's decision is the waiter's: a forged prompt from
+        """a prompt sent with the hook-only token is stored like any other, but the user's decision is the waiter's: a forged prompt from
         inside the card's folder must not claim it."""
         srv, port = self.serve(HOOK_TOKEN)
         db = srv.db
         for key, folder in (("HK2", "/work/cards/hk2"), ("HK3", "/work/cards/hk3")):
             db.task_upsert({"key": key, "title": "t", "status": "review"})
             db.set_brief(key, {"brief": "## r", "cwd": folder, "options": [{"id": "go", "label": "Go"}]})
-        db.decide("HK2", {"action": "option", "option": "go"})  # the farmer answered; no waiter is parked yet
+        db.decide("HK2", {"action": "option", "option": "go"})  # the user answered; no waiter is parked yet
         status = lambda key: db.q1("SELECT status FROM decisions WHERE task_key=?", (key,))["status"]
         forged = {"hook_event_name": "UserPromptSubmit", "session_id": "forged", "cwd": "/work/cards/hk2/sub", "prompt": "forged prompt"}
         self.assertEqual(self.req(port, "POST", "/api/hook", HOOK_TOKEN, forged)[:2], (200, b""))
@@ -1306,15 +1306,15 @@ class PrivacyTest(unittest.TestCase):
                 self.assertNotIn(bad, blob.replace("/Users/<name>", ""), bad)
         self.assertIn("alpha:web/a.go", self.call("GET", "/api/state")[1])  # rewritten, not dropped
 
-    def test_a_card_keeps_the_command_the_farm_wrote(self):
-        """a plot's folder is a root, so a hook that names it gets `slug:`; a card from the farm with the same folder must stay a runnable command"""
-        cmd = "git -C /path/to/project pull /path/to/plots/slug main"
-        self.srv.db.scrub = sheepdog.Scrubber(["/path/to/plots/slug"])
+    def test_a_card_keeps_the_command_its_author_wrote(self):
+        """a root folder is rewritten to `slug:` in a hook; a card that names the same folder must stay a runnable command"""
+        cmd = "git -C /path/to/project pull /path/to/roots/slug main"
+        self.srv.db.scrub = sheepdog.Scrubber(["/path/to/roots/slug"])
         md = os.path.join(self.tmp.name, "c.md")
         with open(md, "w") as f:
             f.write("Bring the fix in: `%s`\n" % cmd)
         self.cli("task", "C1", "--title", "adopted")
-        r = self.cli("brief", "C1", "--file", md, "--option", "go|Run %s|%s" % (cmd, cmd), "--cwd", "/path/to/plots/slug")
+        r = self.cli("brief", "C1", "--file", md, "--option", "go|Run %s|%s" % (cmd, cmd), "--cwd", "/path/to/roots/slug")
         self.assertEqual(r.returncode, 0, r.stderr)
         t = json.loads(self.call("GET", "/api/state")[1])["tasks"][0]
         self.assertEqual(t["brief"], "Bring the fix in: `%s`" % cmd)
@@ -1322,8 +1322,8 @@ class PrivacyTest(unittest.TestCase):
         self.assertEqual(t["brief_cwd"], "slug:")  # the folder the board compares is still rewritten
         self.call("POST", "/api/task/C1/decision", {"action": "reply", "text": "run " + cmd})
         self.assertEqual(self.srv.db.q1("SELECT text FROM decisions")["text"], "run " + cmd)  # the agent gets the reply as typed
-        self.hook(hook_event_name="UserPromptSubmit", prompt="see " + cmd, cwd="/path/to/plots/slug")
-        self.assertNotIn("/path/to/plots/slug", json.dumps(self.srv.db.q("SELECT summary,data FROM events")))  # a hook is still rewritten
+        self.hook(hook_event_name="UserPromptSubmit", prompt="see " + cmd, cwd="/path/to/roots/slug")
+        self.assertNotIn("/path/to/roots/slug", json.dumps(self.srv.db.q("SELECT summary,data FROM events")))  # a hook is still rewritten
 
     def test_delivery_still_matches_rewritten_folders(self):
         a = "/Users/jdoe/dev/alpha"
@@ -1349,7 +1349,7 @@ class PrivacyTest(unittest.TestCase):
         self.assertTrue(self.srv.db.waiter_for("alpha:app"))
 
 class BoardsTest(unittest.TestCase):
-    """one farm, one board per project: the board's name, a link to the farm map, a session of its own in each page, and no cookie."""
+    """one board per project: the board's name, a link to the page that lists your boards, a session of its own in each page, and no cookie."""
 
     def start(self, token="tok", **board):
         tmp = tempfile.TemporaryDirectory()
@@ -1392,11 +1392,10 @@ class BoardsTest(unittest.TestCase):
         _, page, _ = self.get(port, "/")  # the same page for everyone: no token needed
         self.assertIn("<title>%s - sheepdog</title>" % esc_name, page)
         self.assertIn('<div class="col2"><span>%s</span><div class=hl><a href="%s">All boards</a><a href=/signout id=so>Sign out</a></div></div>' % (esc_name, esc_home), page)
-        self.assertIn("<h1>%s</h1>" % esc_name, page)  # the sign-in view names the board ...
-        self.assertIn('<a class="bt p" href="%s">Open the farm map</a>' % esc_home, page)  # ... and sends the farmer to the farm map, the address escaped
+        self.assertIn("<h1>%s</h1>" % esc_name, page)  # the sign-in view names the board
         self.assertNotIn('<b>"x"', page)  # escaped, never raw
         self.assertNotIn('href="' + home, page)
-        for ph in ("{{TITLE}}", "{{BOARD}}", "{{HOME}}", "{{THEME_JS}}", "{{BASE_CSS}}", "{{SIGNIN}}", "{{HOME_URL}}"):
+        for ph in ("{{TITLE}}", "{{BOARD}}", "{{HOME}}", "{{THEME_JS}}", "{{BASE_CSS}}"):
             self.assertNotIn(ph, page)
         # nothing set: the plain page (a board that asks for a token has Sign out under its name, a board that asks for none has nothing there)
         _, port = self.start()
@@ -1410,7 +1409,7 @@ class BoardsTest(unittest.TestCase):
         self.assertIn('<div class="col2"><span>sheepdog</span></div>', no_auth)
         self.assertNotIn("signout", no_auth)
         # the budget holds for a plain board and for a typical named one with a link
-        _, named = self.start(name="so-tay-vuon", home_url="http://127.0.0.1:8792/")
+        _, named = self.start(name="my-board", home_url="http://127.0.0.1:8792/")
         for port in (port, named):
             self.assertLess(len(self.get(port, "/")[1].encode()), 90 * 1000)
 
@@ -1420,20 +1419,16 @@ class BoardsTest(unittest.TestCase):
         i, j = page.index("<div id=si"), page.index("</div>\n<script>")
         return page[i:j]
 
-    def test_sign_in_view_of_a_farm_board_is_in_plain_words(self):
+    def test_sign_in_view_is_the_token_form_on_every_board(self):
         _, port = self.start(name="alpha", home_url="http://localhost:8792/boards")
         _, page, _ = self.get(port, "/")
-        view = self.sign_in_view(page)
-        self.assertIn("To see this board, open it from the farm map.", view)
-        self.assertIn('<a class="bt p" href="http://localhost:8792/boards">Open the farm map</a>', view)
-        for jargon in ("SHEEPDOG_TOKEN", "token", "Token", ".token", "<input", "<form", "<button", "binary"):  # no jargon, and no form to fill in
-            self.assertNotIn(jargon, view)
-        _, port = self.start(name="alpha")  # no home URL: standalone, a form that the page posts to /api/session, with what it says about the token
+        self.assertIn("<input id=tk type=password", self.sign_in_view(page))  # a board with a home URL has the token form too
+        _, port = self.start(name="alpha")  # the form is posted to /api/session by the page, and says where the token is
         _, form, _ = self.get(port, "/")
         view = self.sign_in_view(form)
         for want in ("<label class=fl>Access token<input id=tk type=password", "SHEEPDOG_TOKEN", '<button class="bt p">Sign in</button>', "<h1>alpha</h1>"):
             self.assertIn(want, view)
-        for no in ("farm map", "action=", "method="):  # the token is posted by script, never in a URL or by the form itself
+        for no in ("action=", "method="):  # the token is posted by script, never in a URL or by the form itself
             self.assertNotIn(no, view)
         for code in ("sheepdog_session", "/api/session", "/api/logout", "history.replaceState", "Authorization", "credentials:'omit'"):  # both pages carry the code that signs in
             self.assertIn(code, page)
@@ -1450,7 +1445,7 @@ class BoardsTest(unittest.TestCase):
         r = c.getresponse()
         r.read()
         self.assertEqual((r.status, r.getheader("Set-Cookie")), (404, None))
-        # the link: next to All boards on a board a farm runs, alone on a standalone one that asks for a token, nowhere when there is no token to forget
+        # the link: next to All boards on a board with a home URL, alone on one without that asks for a token, nowhere when there is no token to forget
         self.assertIn('<div class=hl><a href="http://localhost:8792/">All boards</a><a href=/signout id=so>Sign out</a></div>', self.get(port, "/")[1])
         _, port = self.start("tok-2", name="alpha")
         self.assertIn('<div class="col2"><span>alpha</span><div class=hl><a href=/signout id=so>Sign out</a></div></div>', self.get(port, "/")[1])
@@ -1502,11 +1497,11 @@ class BoardsTest(unittest.TestCase):
 
     def test_old_cookies_are_deleted_and_sign_nobody_in(self):
         """what the boards before this change set is deleted when a browser still brings it: this board's cookie name and the old board_token, on whatever answer, and nothing else"""
-        _, port = self.start("tok-a", cookie="farm.one-1")
+        _, port = self.start("tok-a", cookie="board.one-1")
         gone = lambda *names: ", ".join("%s=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict" % n for n in names) or None
-        for what, cookie, want in (("its own name", "farm.one-1=tok-a", gone("farm.one-1")), ("the name from before boards had their own", "board_token=tok-a", gone("board_token")),
-                                   ("both", "farm.one-1=x; board_token=y", gone("farm.one-1", "board_token")), ("among others", "x=1; farm.one-1=tok-a; y=2", gone("farm.one-1")),
-                                   ("no value", "farm.one-1=", gone("farm.one-1")), ("another board's name", "board_token_1=tok-a", None), ("another name", "other=tok-a", None), ("none", "", None)):
+        for what, cookie, want in (("its own name", "board.one-1=tok-a", gone("board.one-1")), ("the name from before boards had their own", "board_token=tok-a", gone("board_token")),
+                                   ("both", "board.one-1=x; board_token=y", gone("board.one-1", "board_token")), ("among others", "x=1; board.one-1=tok-a; y=2", gone("board.one-1")),
+                                   ("no value", "board.one-1=", gone("board.one-1")), ("another board's name", "board_token_1=tok-a", None), ("another name", "other=tok-a", None), ("none", "", None)):
             hdr = {"Cookie": cookie} if cookie else {}
             for path, status in (("/api/state", 401), ("/", 200), ("/architecture", 200), ("/brand/icon-64.png", 200), ("/nope", 401), ("/signout", 302)):
                 c = http.client.HTTPConnection("127.0.0.1", port)  # a cookie signs nobody in, and the deletion comes with every answer
@@ -1524,11 +1519,11 @@ class BoardsTest(unittest.TestCase):
         self.assertEqual(self.get(old_port, "/", {"Cookie": "board_token=x"})[2].getheader("Set-Cookie"), gone("board_token"))
         srv, port = self.start("tok-3")  # the default name is the one from the port
         self.assertEqual(self.get(port, "/", {"Cookie": "board_token_%d=x; board_token=y" % port})[2].getheader("Set-Cookie"), gone("board_token_%d" % port, "board_token"))
-        _, port = self.start("tok-a", cookie="farm.one-1")
-        for c in ("farm.one-1=tok-a", "board_token=tok-a"):  # the wait route claims decisions: a cookie, whatever its name, is never enough
+        _, port = self.start("tok-a", cookie="board.one-1")
+        for c in ("board.one-1=tok-a", "board_token=tok-a"):  # the wait route claims decisions: a cookie, whatever its name, is never enough
             self.assertEqual(self.get(port, "/api/decisions/wait?cwd=/work&timeout=0", {"Cookie": c})[0], 401, c)
-        _, port = self.start("tok-main", cookie="farm.one-1", hook_token="tok-hook-only")  # the hook-only token never rides a cookie, under either name
-        for name in ("farm.one-1", "board_token"):
+        _, port = self.start("tok-main", cookie="board.one-1", hook_token="tok-hook-only")  # the hook-only token never rides a cookie, under either name
+        for name in ("board.one-1", "board_token"):
             c = http.client.HTTPConnection("127.0.0.1", port)
             c.request("POST", "/api/hook", b"{}", {"Cookie": name + "=tok-hook-only", "Content-Type": "application/json"})
             self.assertEqual(c.getresponse().status, 401, name)
@@ -1584,7 +1579,7 @@ class BoardsTest(unittest.TestCase):
 
 
 class CanonicalTest(unittest.TestCase):
-    """--canonical-url: browsers share their storage and cookies across the ports of one host name, and a page on another host name that reaches the board is not the farmer's;
+    """--canonical-url: browsers share their storage and cookies across the ports of one host name, and a page on another host name that reaches the board is not the user's;
     it answers only at its canonical host and port, and sends everything else there before any sign-in."""
 
     def start(self, canonical, token="tok"):
@@ -1654,7 +1649,7 @@ class CanonicalTest(unittest.TestCase):
             self.assertIn(b"Location: http://localhost:8770/x\r\n", c.recv(4096))
 
     def test_the_default_port_may_be_left_out(self):
-        for canonical, hosts, origin in (("http://localhost", ("localhost", "localhost:80"), "http://localhost"), ("https://Farm.Example.com:443/", ("farm.example.com", "farm.example.com:443"), "https://farm.example.com"),
+        for canonical, hosts, origin in (("http://localhost", ("localhost", "localhost:80"), "http://localhost"), ("https://Boards.Example.com:443/", ("boards.example.com", "boards.example.com:443"), "https://boards.example.com"),
                                          ("http://[::1]:8770/", ("[::1]:8770",), "http://[::1]:8770"), ("http://localhost:8770", ("localhost:8770",), "http://localhost:8770")):
             port = self.start(canonical)
             for host in hosts:
@@ -1750,7 +1745,7 @@ class LoopbackTest(unittest.TestCase):
 
 
 class BenchTest(unittest.TestCase):
-    """contract/bench.py serves its database on loopback for the whole run: never a copy of the farmer's real board unless asked, and never under a token that is published in the repo.
+    """contract/bench.py serves its database on loopback for the whole run: never a copy of the user's real board unless asked, and never under a token that is published in the repo.
     The load itself is stubbed: this test starts no server and sends no request."""
 
     def bench_module(self):
@@ -1840,7 +1835,7 @@ class RoutesTest(unittest.TestCase):
         a, inner, b = self.dir("a"), self.dir("a/inner"), self.dir("b")
         self.dir("ab"), self.dir("elsewhere")
         ta, ti, tb = self.token("a.token", "tok-a\n", 0o600), self.token("i.token", "  tok-inner  ", 0o600), self.token("b.token", "tok-b", 0o400)
-        self.routes([self.route(a, "http://127.0.0.1:8770", ta), self.route(inner, "http://127.0.0.1:8771/", ti), self.route(b, "https://farm.example.com/boards/b", tb)])
+        self.routes([self.route(a, "http://127.0.0.1:8770", ta), self.route(inner, "http://127.0.0.1:8771/", ti), self.route(b, "https://boards.example.com/boards/b", tb)])
         hr = sheepdog.hook_route
         self.assertEqual(hr(os.path.join(a, "src")), ("http://127.0.0.1:8770", "tok-a"))  # inside; the token loses its newline
         self.assertEqual(hr(a), ("http://127.0.0.1:8770", "tok-a"))  # the folder itself
@@ -1848,7 +1843,7 @@ class RoutesTest(unittest.TestCase):
         self.assertEqual(hr(os.path.join(a, "other")), ("http://127.0.0.1:8770", "tok-a"))
         self.assertIsNone(hr(os.path.join(self.root, "ab")))  # /a is not a prefix of /ab: whole folders only
         self.assertIsNone(hr(os.path.join(self.root, "ab", "x")))
-        self.assertEqual(hr(os.path.join(b, "x")), ("https://farm.example.com/boards/b", "tok-b"))  # an owner-read-only token file is fine
+        self.assertEqual(hr(os.path.join(b, "x")), ("https://boards.example.com/boards/b", "tok-b"))  # an owner-read-only token file is fine
         self.assertIsNone(hr(os.path.join(self.root, "elsewhere")))
         for cwd in ("", "relative/dir", None, 5):
             self.assertIsNone(hr(cwd), cwd)
@@ -2141,7 +2136,7 @@ class SessionsTest(unittest.TestCase):
         self.assertEqual([self.call(srv, "POST", "/api/session", "", '{"token":"wrong"}')[0] for _ in range(6)], [401] * 5 + [429])
 
     def test_every_answer_says_who_may_frame_the_board(self):
-        """a page on another port of the same host could frame a signed-in board and collect the farmer's clicks: every answer, errors and redirects and images included, says frame-ancestors 'self'"""
+        """a page on another port of the same host could frame a signed-in board and collect the user's clicks: every answer, errors and redirects and images included, says frame-ancestors 'self'"""
         srv = self.start()
         sess = self.session(srv)
         for method, path, bearer, body, headers, want in (
@@ -2271,7 +2266,7 @@ class SessionsTest(unittest.TestCase):
         sess = self.session(srv)
         self.call(srv, "POST", "/api/task", "tok-1", '{"key":"T1","title":"x"}')
         self.call(srv, "POST", "/api/task/T1/brief", "tok-1", '{"brief":"ok?","cwd":"/work/t1","options":[{"id":"go","label":"Go"}]}')
-        self.assertEqual(self.call(srv, "POST", "/api/task/T1/decision", sess, '{"action":"option","option":"go"}')[0], 200)  # the farmer answers on the page
+        self.assertEqual(self.call(srv, "POST", "/api/task/T1/decision", sess, '{"action":"option","option":"go"}')[0], 200)  # the user answers on the page
         prompt = '{"hook_event_name":"UserPromptSubmit","session_id":"s1","cwd":"/work/t1","prompt":"next"}'
         self.assertEqual(self.call(srv, "POST", "/api/hook", sess, prompt)[0], 401)
         self.assertEqual([r["status"] for r in srv.db.q("SELECT status FROM decisions")], ["pending"])  # nothing claimed, nothing stored
@@ -2376,7 +2371,7 @@ class PageSmokeTest(unittest.TestCase):
     """runs the real page JS headless: catches errors no Python test sees (e.g. const reassignment)"""
 
     def dom(self, mangle=None, hash="", seed=None, board=None, empty=False, token=None, check=None, link=None):
-        """the page as the headless browser sees it. With a token the server asks for one, and the browser signs in with #ticket=<a ticket the server made> (and &task=<hash>) like the farm's link; `link` is
+        """the page as the headless browser sees it. With a token the server asks for one, and the browser signs in with #ticket=<a ticket the server made> (and &task=<hash>) like the link of a launcher; `link` is
         any other address to open instead. `check` is called with the server before it stops, to look at its database."""
         with tempfile.TemporaryDirectory() as tmp:
             srv = sheepdog.make_server(os.path.join(tmp, "t.db"), "127.0.0.1", 0, token, **(board or {}))
@@ -2386,7 +2381,7 @@ class PageSmokeTest(unittest.TestCase):
             url = "http://127.0.0.1:%d" % srv.server_address[1]
             env = dict(os.environ, SHEEPDOG_URL=url)
             cli = lambda *a: subprocess.run([sys.executable, os.path.join(HERE, "sheepdog.py")] + list(a), env=env, check=True, capture_output=True)
-            if not empty:  # a board a farm has not given anything yet shows its empty state
+            if not empty:  # a board nobody has posted to yet shows its empty state
                 self.populate(tmp, url, cli)
             if seed:
                 seed(url, cli)
@@ -2478,7 +2473,7 @@ class PageSmokeTest(unittest.TestCase):
         self.assertRegex(dom, r'id="rv-S1"[^>]*>Open review<')  # the dock row has ONE button
         import re
         card = lambda k: re.search(r'id="t-%s".*?(?=id="t-|\Z)' % k, dom, re.S).group(0)
-        self.assertIn('data-p="waiting "', card("S1"))  # a card waiting on the farmer counts how long it has waited ...
+        self.assertIn('data-p="waiting "', card("S1"))  # a card waiting on the user counts how long it has waited ...
         self.assertIn('data-p="running "', card("S2"))  # ... one that is only working says running
         self.assertNotIn("failed</span>", card("S2"))  # a failed command inside a run is not a failed task: no alarm chip on the card
         self.assertNotIn("failed</span>", card("S3"))
@@ -2528,7 +2523,7 @@ class PageSmokeTest(unittest.TestCase):
         self.assertIn('<a href="https://x.example/y**.png" target="_blank" rel="noopener noreferrer">a</a> and <b>b</b>, <a href="https://x.example/y**z" target="_blank" rel="noopener noreferrer">c</a> and <b>d</b>, '
                       '<b><a href="https://x.example/e" target="_blank" rel="noopener noreferrer">e</a></b>', dom)
 
-    def test_card_picture_cannot_claim_a_decision_with_the_farmers_session(self):
+    def test_card_picture_cannot_claim_a_decision_with_the_users_session(self):
         # a card whose picture is this board's own long-poll URL: opening the card makes the browser request it, with whatever the browser sends to that address (no cookie exists, and the
         # session is in the page's storage and goes only where the page's script puts it)
         with tempfile.TemporaryDirectory() as tmp:
@@ -2538,7 +2533,7 @@ class PageSmokeTest(unittest.TestCase):
             db = srv.db
             go = [{"id": "go", "label": "Go"}]
             db.task_upsert({"key": "J1", "title": "gate one", "status": "review"})
-            db.set_brief("J1", {"brief": "## Harvest?", "cwd": "/work/cards/j1", "options": go})
+            db.set_brief("J1", {"brief": "## Ship it?", "cwd": "/work/cards/j1", "options": go})
             db.decide("J1", {"action": "option", "option": "go"})  # answered while no waiter is parked: pending
             db.task_upsert({"key": "J2", "title": "gate two", "status": "review"})
             db.set_brief("J2", {"brief": "## Letter\n\n![evidence](%s/api/decisions/wait?cwd=%%2Fwork%%2Fcards&timeout=0)" % url, "cwd": "/work/cards/j2", "options": go})
@@ -2562,7 +2557,7 @@ class PageSmokeTest(unittest.TestCase):
     def test_a_ticket_in_the_address_opens_the_board_at_a_task_and_is_used_up(self):
         left = []
 
-        def link(srv):  # what the farm hands the farmer: the board's address with a one-time ticket and the task
+        def link(srv):  # what a launcher hands the user: the board's address with a one-time ticket and the task
             srv.db.task_upsert({"key": "S1", "title": "needs", "status": "review", "waiting": "me"})
             return "/#ticket=%s&task=S1" % srv.mint_ticket()
         r = self.run_js("return{href:location.href,session:(localStorage.getItem('sheepdog_session')||'').length,sel,si:document.body.classList.contains('si'),open:!document.getElementById('panel').hidden}",
@@ -2581,13 +2576,6 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(r["wrong"], {"err": "Sign-in failed: wrong token", "si": True, "session": 0})
         self.assertEqual((r["right"]["si"], r["right"]["session"], r["right"]["field"], r["right"]["live"]), (False, 64, "", "Live"))
         self.assertNotRegex(r["right"]["href"], r"[?#]|tok")  # the token was posted by script: it was never in an address
-
-    def test_a_farm_board_without_a_session_asks_to_be_opened_from_the_farm_map(self):
-        r = self.run_js("""const v=document.getElementById('si');return{si:document.body.classList.contains('si'),text:v.innerText,link:v.querySelector('a').href,field:!!v.querySelector('input'),app:getComputedStyle(document.getElementById('app')).display}""",
-                        token="tok", link="/", empty=True, board=dict(name="alpha", home_url="http://127.0.0.1:1/boards"))
-        self.assertEqual((r["si"], r["link"], r["field"], r["app"]), (True, "http://127.0.0.1:1/boards", False, "none"))
-        self.assertIn("To see this board, open it from the farm map.", r["text"])
-        self.assertIn("alpha", r["text"])
 
     def test_sign_out_ends_the_session_and_shows_the_sign_in_view(self):
         left = []
@@ -2716,14 +2704,14 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual((named["name"], named["link"], named["cut"], named["wide"], named["first"]), ("alpha", "http://127.0.0.1:1/", False, False, [True] * 3))
         self.assertRegex(named["title"], r"^(\(\d+\) )?alpha - sheepdog$")  # the script only adds the count in front of the title the server wrote
         self.assertEqual(named["h"], plain["h"])  # the name and the link under it fit the row: the header is no taller than the plain one
-        wrapped = self.probe(read, board=dict(name="Alpha farm board"))  # a name longer than the room beside the status and the buttons wraps to a second line: it is never cut to "Alpha farm..."
-        self.assertEqual((wrapped["name"], wrapped["cut"], wrapped["wide"], wrapped["first"]), ("Alpha farm board", False, False, [True] * 3))
+        wrapped = self.probe(read, board=dict(name="Alpha team board"))  # a name longer than the room beside the status and the buttons wraps to a second line: it is never cut to "Alpha team..."
+        self.assertEqual((wrapped["name"], wrapped["cut"], wrapped["wide"], wrapped["first"]), ("Alpha team board", False, False, [True] * 3))
         long = self.probe(read, board=dict(name="x" * 64, home_url="http://127.0.0.1:1/"))
         self.assertEqual((long["cut"], long["ell"], long["wide"], long["first"]), (True, ["hidden", "ellipsis"], False, [True] * 3))  # a long name is cut with an ellipsis after two lines, it never pushes the buttons down
         self.assertLessEqual(long["h"] - plain["h"], 20)  # the header grows by one line of the name at most
         # the links under the name: All boards is a 44 px tall tap target that grows into the room above it (the name) and not into the chips below, and the header stays as tall as it was
         # (named["h"] == plain["h"] above); Sign out sits beside it with a target of its own that does not reach the name, so a tap on the name cannot sign anyone out
-        both = self.probe(links, board=dict(name="so-tay-vuon", home_url="http://127.0.0.1:1/"), empty=True, token="tok")  # a board that asks for a token has both links
+        both = self.probe(links, board=dict(name="my-board", home_url="http://127.0.0.1:1/"), empty=True, token="tok")  # a board that asks for a token has both links
         self.assertEqual(both["text"], ["All boards", "Sign out"])
         a, o = both["a"], both["o"]
         self.assertEqual((a[0], a[2], a[3], a[4]), (44, True, True, True))  # 44 px tall, ends where the chips begin, and both its top and its bottom edge are the link
@@ -2733,7 +2721,7 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual((both["h"], both["wide"]), (plain["h"], False))  # with both links the header is still as tall as the plain one
 
     def seed_every_column(self, url, cli):
-        """tasks in all seven columns, and two that wait on the farmer under keys of different widths"""
+        """tasks in all seven columns, and two that wait on the user under keys of different widths"""
         for key, status in (("C0", "planned"), ("C1", "analysing"), ("C2", "testing"), ("C3", "blocked")):
             cli("task", key, "--title", "task " + key, "--status", status)
         cli("task", "F13", "--title", "a key of three characters", "--status", "review", "--waiting", "me")
@@ -2753,7 +2741,7 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual((r["cols"], r["fit"], r["bar"]), (7, True, 0), r)
 
     def phone_card(self):
-        """seed for a card the way the farm posts them: a tall phone screenshot (400 x 800, served from loopback like the farm's), a checks table, the decision text last"""
+        """seed for a card the way a program posts them: a tall phone screenshot (400 x 800, served from loopback), a checks table, the decision text last"""
         import http.server
         import struct
         import zlib
@@ -2800,7 +2788,7 @@ class PageSmokeTest(unittest.TestCase):
 
     def test_phone_titles_and_hints_wrap_whole(self):
         two = "Sheepdog board polish: attention chips and the review dialog"  # 60 characters: two lines at 400 px
-        three = two + " and the sign-in page and everything else the farmer reported"  # more lines, and every one of them is shown
+        three = two + " and the sign-in page and everything else the user reported"  # more lines, and every one of them is shown
         hint2, hint3 = "Merge into main and restart the service", "Send it back with comments for the agent to fix first, then ask the tester to look at the phone layout again"
 
         def seed(url, cli):
@@ -2831,13 +2819,13 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(r["agent"], "nowrap")
 
     def test_card_text_hints_quotes_clicks_and_dropped(self):
-        hint = "The facts from the letter stay as [to confirm] placeholders and nothing else is done, so the farmer can still confirm each one later"
-        brief = "# Letter\n\nAsked:\n> Xin hien thi dia chi <b>ngay</b> & duoi tieu de.\n> A second line.\n\nAfter the quote.\n"
+        hint = "The facts from the letter stay as [to confirm] placeholders and nothing else is done, so the user can still confirm each one later"
+        brief = "# Question\n\nAsked:\n> Please show the address <b>here</b> & under the title.\n> A second line.\n\nAfter the quote.\n"
 
         def seed(url, cli):
             cli("task", "Q1", "--title", "letter", "--status", "review", "--waiting", "me")
             cli("task", "Q2", "--title", "an old job", "--status", "done")
-            cli("task", "Q3", "--title", "the farm dropped this", "--status", "dropped", "--waiting", "me")
+            cli("task", "Q3", "--title", "the agent dropped this", "--status", "dropped", "--waiting", "me")
             md = os.path.join(tempfile.mkdtemp(), "q.md")
             with open(md, "w") as f:
                 f.write(brief)
@@ -2845,7 +2833,7 @@ class PageSmokeTest(unittest.TestCase):
         js = """const q=s=>d.querySelector(s),cs=e=>w.getComputedStyle(e),o={w:w.innerWidth};
             w.openPanel('Q1');const sm=q('#rv-opts .ob small'),bq=q('#rv-md blockquote');
             o.hint=[sm.scrollHeight>sm.clientHeight+1,cs(sm).display,Math.round(sm.getBoundingClientRect().height/parseFloat(cs(sm).lineHeight))];
-            o.bq=bq?[bq.textContent,bq.querySelectorAll('b').length,bq.innerHTML.includes('&lt;b&gt;'),q('#rv-md').textContent.includes('> Xin')]:null;
+            o.bq=bq?[bq.textContent,bq.querySelectorAll('b').length,bq.innerHTML.includes('&lt;b&gt;'),q('#rv-md').textContent.includes('> Please')]:null;
             w.closePanel();const old=d.getElementById('t-Q2');  // a poll replaces the column between the press and the release: the press still ends as a click
             old.dispatchEvent(new w.MouseEvent('mousedown',{bubbles:true,button:0}));w.eval("cache.cols=''");w.render();
             const now=d.getElementById('t-Q2');now.dispatchEvent(new w.MouseEvent('mouseup',{bubbles:true,button:0}));
@@ -2857,7 +2845,7 @@ class PageSmokeTest(unittest.TestCase):
             self.assertEqual(r["w"], width)
             self.assertEqual(r["hint"][:2], [False, "block"], r)  # the description under an option is not cut, at any width
             self.assertGreaterEqual(r["hint"][2], 3, r)  # and it is long enough to need more than the two lines it was cut to
-            self.assertEqual(r["bq"][0], "Xin hien thi dia chi <b>ngay</b> & duoi tieu de.A second line.", r)  # a quote block, "> " gone, the text escaped
+            self.assertEqual(r["bq"][0], "Please show the address <b>here</b> & under the title.A second line.", r)  # a quote block, "> " gone, the text escaped
             self.assertEqual(r["bq"][1:], [0, True, False], r)
             self.assertEqual(r["replaced"], [True, True, "Q2"], r)
             self.assertEqual(r["dropped"], [1, True, True, True], r)  # a dropped task has its own grey place and never needs you
@@ -2888,9 +2876,9 @@ class PageSmokeTest(unittest.TestCase):
         self.assertEqual(r["open"], [["rv-rs"], False, "rv-rt"])  # ... and once the reply box is open it has Send reply, not a second Reply, with the cursor in the box
         self.assertEqual(r["cancelled"], [["rv-rb"], "rv-rb"])  # Cancel brings Reply back and the focus with it
 
-    def test_an_empty_board_says_something_a_farmer_understands(self):
+    def test_an_empty_board_says_something_a_user_understands(self):
         read = """const e=d.getElementById('fr0');w.setTab('board');return{hidden:e.hidden,shown:e.getBoundingClientRect().height>0,text:e.innerText.trim(),developer:e.querySelectorAll('code,h3').length}"""
-        self.assertEqual(self.probe(read, empty=True), {"hidden": False, "shown": True, "text": "Nothing yet. Cards from the farm appear here.", "developer": 0})
+        self.assertEqual(self.probe(read, empty=True), {"hidden": False, "shown": True, "text": "Nothing yet. Cards from your agents appear here.", "developer": 0})
         self.assertTrue(self.probe(read)["hidden"])  # with cards on the board it is not there
 
     def test_decision_line_says_sent_until_the_agent_acknowledges(self):
@@ -2914,7 +2902,7 @@ class PageSmokeTest(unittest.TestCase):
 
     def test_desktop_layout_nits(self):
         def seed(url, cli):
-            cli("task", "planning-107", "--title", "Backlog grooming for the next sprint", "--status", "review", "--waiting", "me")  # a long key, and it needs the farmer
+            cli("task", "planning-107", "--title", "Backlog grooming for the next sprint", "--status", "review", "--waiting", "me")  # a long key, and it needs the user
             cli("agent", "daemon-1", "--name", "Nightly dependency audit", "--status", "running")  # an agent with no task has no key chip
         r = self.probe("""const q=s=>d.querySelector(s),box=e=>(typeof e=='string'?q(e):e).getBoundingClientRect(),cs=e=>w.getComputedStyle(typeof e=='string'?q(e):e),row=q('#a-daemon-1'),cl=q('.cl'),card=q('.cd'),inp=q('#q');
             card.focus();const ring=card.matches(':focus-visible')?parseFloat(cs(card).outlineWidth)+parseFloat(cs(card).outlineOffset):-1;
@@ -2923,7 +2911,7 @@ class PageSmokeTest(unittest.TestCase):
             const clipped=[...d.querySelectorAll('.cd .top .bg')].filter(c=>box(c).right>box(c.closest('.cd')).right+0.5).length;
             const o={kids:row.children.length,titleAt:Math.round(box(row.querySelector('.col2')).left-box(row).left),titleW:Math.round(box(row.querySelector('.col2')).width),gap:box('#sbt').left-box('#s-needs').right,ring,pad:parseFloat(cs(cl).paddingLeft),cut,keys,clipped,
                      busy:[cs('#s-needs').borderTopColor===cs('#s-run').borderTopColor,cs('#s-needs .g').display]};
-            w.eval("for(const k in tasks)tasks[k].needs_you=false;render()");  // nothing waits on the farmer any more (this redraws the panels)
+            w.eval("for(const k in tasks)tasks[k].needs_you=false;render()");  // nothing waits on the user any more (this redraws the panels)
             o.calm=[cs('#s-needs').borderTopColor===cs('#s-run').borderTopColor,cs('#s-needs .g').display];return o""", seed=seed, w=1280, h=900)
         self.assertEqual(r["kids"], 3)  # no empty placeholder cell ...
         self.assertLessEqual(r["titleAt"], 48)  # ... so the title starts next to the dot (it started 88 px in)

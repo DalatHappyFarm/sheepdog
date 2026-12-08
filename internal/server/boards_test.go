@@ -147,7 +147,7 @@ func TestBoardNameAndHomeLinkAreInThePageEscaped(t *testing.T) {
 	b := startBoard(t, "tok-1", server.Board{Name: name, HomeURL: home})
 	_, page, _ := b.get("/", nil) // the same page for everyone: no token needed
 	for _, want := range []string{"<title>" + escName + " - sheepdog</title>", `<div class="col2"><span>` + escName + `</span><div class=hl><a href="` + escHome + `">All boards</a><a href=/signout id=so>Sign out</a></div></div>`,
-		"<h1>" + escName + "</h1>", `<a class="bt p" href="` + escHome + `">Open the farm map</a>`} { // the sign-in view names the board and sends the farmer to the farm map, the address escaped
+		"<h1>" + escName + "</h1>"} { // the sign-in view names the board, escaped
 		if !strings.Contains(page, want) {
 			t.Errorf("the board page lacks %s", want)
 		}
@@ -155,7 +155,7 @@ func TestBoardNameAndHomeLinkAreInThePageEscaped(t *testing.T) {
 	if strings.Contains(page, `<b>"x"`) || strings.Contains(page, `href="`+home) {
 		t.Error("the name or the address reached the page unescaped")
 	}
-	for _, ph := range []string{"{{TITLE}}", "{{BOARD}}", "{{HOME}}", "{{THEME_JS}}", "{{BASE_CSS}}", "{{SIGNIN}}", "{{HOME_URL}}"} {
+	for _, ph := range []string{"{{TITLE}}", "{{BOARD}}", "{{HOME}}", "{{THEME_JS}}", "{{BASE_CSS}}"} {
 		if strings.Contains(page, ph) {
 			t.Errorf("%s was left in the board page", ph)
 		}
@@ -176,7 +176,7 @@ func TestBoardNameAndHomeLinkAreInThePageEscaped(t *testing.T) {
 		t.Error("a board with no token has no Sign out")
 	}
 	// the budget holds for a plain board and for a typical named one with a link, not only for one of them
-	typ := startBoard(t, "tok-3", server.Board{Name: "so-tay-vuon", HomeURL: "http://127.0.0.1:8792/"})
+	typ := startBoard(t, "tok-3", server.Board{Name: "my-board", HomeURL: "http://127.0.0.1:8792/"})
 	for what, bd := range map[string]*board{"plain": p, "typical named": typ} {
 		if _, page, _ := bd.get("/", nil); len(page) >= 90*1000 {
 			t.Errorf("a %s board's page is %d bytes", what, len(page))
@@ -194,31 +194,23 @@ func signInView(t *testing.T, page string) string {
 	return page[i:j]
 }
 
-func TestSignInViewOfAFarmBoardIsInPlainWords(t *testing.T) {
-	farm := startBoard(t, "tok-1", server.Board{Name: "alpha", HomeURL: "http://localhost:8792/boards"})
-	_, page, _ := farm.get("/", nil)
-	view := signInView(t, page)
-	for _, want := range []string{"To see this board, open it from the farm map.", `<a class="bt p" href="http://localhost:8792/boards">Open the farm map</a>`} {
-		if !strings.Contains(view, want) {
-			t.Errorf("the farm board's sign-in view lacks %q", want)
-		}
+func TestSignInViewIsTheTokenFormOnEveryBoard(t *testing.T) {
+	linked := startBoard(t, "tok-1", server.Board{Name: "alpha", HomeURL: "http://localhost:8792/boards"})
+	_, page, _ := linked.get("/", nil)
+	if !strings.Contains(signInView(t, page), "<input id=tk type=password") {
+		t.Error("a board with a home URL has the token form too")
 	}
-	for _, jargon := range []string{"SHEEPDOG_TOKEN", "token", "Token", ".token", "<input", "<form", "<button", "binary"} { // no jargon, and no form to fill in
-		if strings.Contains(view, jargon) {
-			t.Errorf("the farm board's sign-in view says %q", jargon)
-		}
-	}
-	// a board with no home URL is standalone: a form that the page posts to /api/session, with what it says about the token
+	// the form is posted to /api/session by the page, and says where the token is
 	alone := startBoard(t, "tok-2", server.Board{Name: "alpha"})
 	_, form, _ := alone.get("/", nil)
-	view = signInView(t, form)
+	view := signInView(t, form)
 	for _, want := range []string{"<label class=fl>Access token<input id=tk type=password", "SHEEPDOG_TOKEN", `<button class="bt p">Sign in</button>`, "<h1>alpha</h1>"} {
 		if !strings.Contains(view, want) {
-			t.Errorf("the standalone sign-in view lacks %q", want)
+			t.Errorf("the sign-in view lacks %q", want)
 		}
 	}
-	if strings.Contains(view, "farm map") || strings.Contains(view, "action=") || strings.Contains(view, "method=") { // the token is posted by script, never in a URL or a plain form post
-		t.Error("the standalone sign-in view must not talk about a farm or post by itself")
+	if strings.Contains(view, "action=") || strings.Contains(view, "method=") { // the token is posted by script, never in a URL or a plain form post
+		t.Error("the sign-in view must not post by itself")
 	}
 	// both pages carry the code that signs in: the session lives in the page's own storage, the fragment is cleared first, and every call sends the session
 	for _, code := range []string{"sheepdog_session", "/api/session", "/api/logout", "history.replaceState", "Authorization", "credentials:'omit'"} {
@@ -232,18 +224,18 @@ func TestSignInViewOfAFarmBoardIsInPlainWords(t *testing.T) {
 }
 
 func TestSignOutLinkAndTheOldSignOutRoute(t *testing.T) {
-	farm := startBoard(t, "tok-1", server.Board{Name: "alpha", HomeURL: "http://localhost:8792/"})
-	st, body, h := farm.get("/signout", nil) // an old link: the front page, no token needed, no cookie
+	named := startBoard(t, "tok-1", server.Board{Name: "alpha", HomeURL: "http://localhost:8792/"})
+	st, body, h := named.get("/signout", nil) // an old link: the front page, no token needed, no cookie
 	if st != 302 || h.Get("Location") != "/" || body != "" || len(h.Values("Set-Cookie")) != 0 {
 		t.Errorf("GET /signout: %d %q %q %q", st, h.Get("Location"), h.Values("Set-Cookie"), body)
 	}
-	if st, _, h := farm.ask("POST", "/signout", farm.ts.Listener.Addr().String(), "", farm.bearer()); st != 404 || len(h.Values("Set-Cookie")) != 0 { // a POST is not a sign-out
+	if st, _, h := named.ask("POST", "/signout", named.ts.Listener.Addr().String(), "", named.bearer()); st != 404 || len(h.Values("Set-Cookie")) != 0 { // a POST is not a sign-out
 		t.Errorf("POST /signout: %d %q", st, h.Values("Set-Cookie"))
 	}
-	// the link: next to All boards on a board a farm runs, alone on a standalone one that asks for a token, and nowhere when there is no token to forget
-	_, page, _ := farm.get("/", nil)
+	// the link: next to All boards on a board with a home URL, alone on a standalone one that asks for a token, and nowhere when there is no token to forget
+	_, page, _ := named.get("/", nil)
 	if !strings.Contains(page, `<div class=hl><a href="http://localhost:8792/">All boards</a><a href=/signout id=so>Sign out</a></div>`) {
-		t.Error("the farm board has no sign-out link under its name")
+		t.Error("a board with a home URL has no sign-out link under its name")
 	}
 	alone := startBoard(t, "tok-2", server.Board{Name: "alpha"})
 	if _, page, _ := alone.get("/", nil); !strings.Contains(page, `<div class="col2"><span>alpha</span><div class=hl><a href=/signout id=so>Sign out</a></div></div>`) {
@@ -300,7 +292,7 @@ func TestBoardsOnOneHostSetNoCookieAndShareNoSession(t *testing.T) {
 
 // What the boards before this change set is deleted when a browser still brings it: this board's cookie name and the old board_token, on whatever answer, and nothing else.
 func TestOldCookiesAreDeletedAndSignNobodyIn(t *testing.T) {
-	b := startBoard(t, "tok-a", server.Board{Cookie: "farm.one-1"})
+	b := startBoard(t, "tok-a", server.Board{Cookie: "board.one-1"})
 	del := func(names ...string) string {
 		var out []string
 		for _, n := range names {
@@ -309,8 +301,8 @@ func TestOldCookiesAreDeletedAndSignNobodyIn(t *testing.T) {
 		return strings.Join(out, "|")
 	}
 	for name, c := range map[string]struct{ cookie, want string }{
-		"its own name": {"farm.one-1=tok-a", del("farm.one-1")}, "the name from before boards had their own": {"board_token=tok-a", del("board_token")}, "both": {"farm.one-1=x; board_token=y", del("farm.one-1", "board_token")},
-		"among others": {"x=1; farm.one-1=tok-a; y=2", del("farm.one-1")}, "no value": {"farm.one-1=", del("farm.one-1")}, "another board's name": {"board_token_1=tok-a", ""}, "another name": {"other=tok-a", ""}, "none": {"", ""},
+		"its own name": {"board.one-1=tok-a", del("board.one-1")}, "the name from before boards had their own": {"board_token=tok-a", del("board_token")}, "both": {"board.one-1=x; board_token=y", del("board.one-1", "board_token")},
+		"among others": {"x=1; board.one-1=tok-a; y=2", del("board.one-1")}, "no value": {"board.one-1=", del("board.one-1")}, "another board's name": {"board_token_1=tok-a", ""}, "another name": {"other=tok-a", ""}, "none": {"", ""},
 	} {
 		hdr := map[string]string{}
 		if c.cookie != "" {
@@ -344,7 +336,7 @@ func TestOldCookiesAreDeletedAndSignNobodyIn(t *testing.T) {
 		t.Errorf("a board with the default cookie name %s: %q", name, h.Values("Set-Cookie"))
 	}
 	// the wait route claims decisions: a cookie, whatever its name, is never enough
-	for _, c := range []string{"farm.one-1=tok-a", "board_token=tok-a"} {
+	for _, c := range []string{"board.one-1=tok-a", "board_token=tok-a"} {
 		if st, _, _ := b.get("/api/decisions/wait?cwd=/work&timeout=0", map[string]string{"Cookie": c}); st != 401 {
 			t.Errorf("wait with cookie %s: %d, want 401", c, st)
 		}
@@ -356,10 +348,10 @@ func TestOldCookiesAreDeletedAndSignNobodyIn(t *testing.T) {
 	}
 	t.Cleanup(db.Close)
 	tok, hook := "tok-main", "tok-hook-only"
-	srv := server.New(db, &tok, server.Board{Cookie: "farm.one-1"})
+	srv := server.New(db, &tok, server.Board{Cookie: "board.one-1"})
 	srv.HookToken = &hook
 	h := startServer(t, srv)
-	for _, c := range []string{"farm.one-1=" + hook, "board_token=" + hook} {
+	for _, c := range []string{"board.one-1=" + hook, "board_token=" + hook} {
 		if st, _, _ := h.ask("POST", "/api/hook", h.ts.Listener.Addr().String(), "{}", map[string]string{"Cookie": c}); st != 401 {
 			t.Errorf("hook with cookie %s: %d, want 401", c, st)
 		}

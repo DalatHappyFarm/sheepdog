@@ -10,10 +10,6 @@ import (
 var (
 	//go:embed web/board.html
 	BoardHTML string
-	//go:embed web/signin-form.html
-	SigninFormHTML string
-	//go:embed web/signin-farm.html
-	SigninFarmHTML string
 	//go:embed web/arch.html
 	ArchHTML string
 	//go:embed web/arch-diagram.html

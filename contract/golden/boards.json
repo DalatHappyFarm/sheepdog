@@ -1,8 +1,8 @@
 [
  {
   "body": {
-   "bytes": 89754,
-   "sha256": "0489d668376d10ff26a6c18224146d946d972147d16b664b358cdb7a4889e05a"
+   "bytes": 89921,
+   "sha256": "fbd168efa76ac7ea881f04fddfb852eeb3f2da703daf1200c0442e625a831dda"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -15,14 +15,14 @@
   "step": "001-named-board-page"
  },
  {
-  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>so-tay-vuon</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout id=so>Sign out</a></div></div>",
+  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>my-board</span><div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout id=so>Sign out</a></div></div>",
   "step": "002-named-board-page-facts",
-  "title": "so-tay-vuon - sheepdog",
+  "title": "my-board - sheepdog",
   "under_90000_bytes": true
  },
  {
   "step": "003-named-sign-in-view",
-  "view": "<div id=si class=sc><img src=/brand/icon-64.png width=48 height=48 alt=\"\"><h1>so-tay-vuon</h1><p class=sm>Your agents roam. Sheepdog brings them home.</p><p class=lead>To see this board, open it from the farm map.</p><a class=\"bt p\" href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">Open the farm map</a>"
+  "view": "<div id=si class=sc><img src=/brand/icon-64.png width=48 height=48 alt=\"\"><h1>my-board</h1><p class=sm>Your agents roam. Sheepdog brings them home.</p><form class=fl style=gap:12px><label class=fl>Access token<input id=tk type=password autocomplete=current-password required></label><p class=sm>The token is in SHEEPDOG_TOKEN on the server (the .token file next to the sheepdog binary)</p><p class=sm id=se role=alert></p><button class=\"bt p\">Sign in</button></form>"
  },
  {
   "body": "",
@@ -98,8 +98,8 @@
  },
  {
   "body": {
-   "bytes": 89901,
-   "sha256": "8e2bb95b8ee73f6e4f2ed47355371cc0993ce5d09e083385f6fdf72eceabddfe"
+   "bytes": 90065,
+   "sha256": "7100e7e92036b3301419413dde0444ca023c19567871ece8b1e515bb20708ffa"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -118,12 +118,12 @@
  },
  {
   "step": "011-escaped-sign-in-view",
-  "view": "<div id=si class=sc><img src=/brand/icon-64.png width=48 height=48 alt=\"\"><h1>&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;</h1><p class=sm>Your agents roam. Sheepdog brings them home.</p><p class=lead>To see this board, open it from the farm map.</p><a class=\"bt p\" href=\"http://127.0.0.1:8792/?a=1&amp;b=&quot;2&quot;\">Open the farm map</a>"
+  "view": "<div id=si class=sc><img src=/brand/icon-64.png width=48 height=48 alt=\"\"><h1>&lt;b&gt;&quot;x&quot; &amp; &#x27;y&#x27;&lt;/b&gt;</h1><p class=sm>Your agents roam. Sheepdog brings them home.</p><form class=fl style=gap:12px><label class=fl>Access token<input id=tk type=password autocomplete=current-password required></label><p class=sm>The token is in SHEEPDOG_TOKEN on the server (the .token file next to the sheepdog binary)</p><p class=sm id=se role=alert></p><button class=\"bt p\">Sign in</button></form>"
  },
  {
   "body": {
-   "bytes": 89739,
-   "sha256": "b655fcb6ab1c66652ba0288122961d05d868c09e4505e248befcc61a738597b7"
+   "bytes": 89920,
+   "sha256": "19ec70e7fe1abbabf24dd20a4ab1ff8f03563b3972759dfcba8577a6a3dd8504"
   },
   "content_type": "text/html; charset=utf-8",
   "headers": {
@@ -136,7 +136,7 @@
   "step": "012-env-board-page"
  },
  {
-  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>from-env</span><div class=hl><a href=\"https://farm.example.com/boards\">All boards</a><a href=/signout id=so>Sign out</a></div></div>",
+  "brand": "<div class=\"brand\"><img src=/brand/icon-64.png width=28 height=28 alt=\"\"><div class=\"col2\"><span>from-env</span><div class=hl><a href=\"https://boards.example.com/boards\">All boards</a><a href=/signout id=so>Sign out</a></div></div>",
   "step": "013-env-board-page-facts",
   "title": "from-env - sheepdog"
  },

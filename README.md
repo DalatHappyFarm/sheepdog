@@ -54,7 +54,7 @@ The old `BOARD_TOKEN`, `BOARD_URL`, `BOARD_DB` and `BOARD_TOOL_EVENTS` names sti
 A board sets no cookie.
 A browser signs in with a session that the page keeps in the `localStorage` of its own origin (scheme, host and port), and sends it on every call as `Authorization: Bearer <session>`.
 
-- A standalone board (no `--home-url`) shows a token form to a browser that has no session: paste the token (`SHEEPDOG_TOKEN`, or what its token file holds) and press Sign in.
+- A board shows a token form to a browser that has no session: paste the token (`SHEEPDOG_TOKEN`, or what its token file holds) and press Sign in.
   The page posts it to `POST /api/session` by script, so the token is never in a URL.
 - From a shell, `sheepdog open [--print]` signs a browser in.
   It reads `SHEEPDOG_URL` and `SHEEPDOG_TOKEN` like the other commands (the token is read the way `serve` reads it), asks the running board for a one-time ticket (`POST /api/tickets`, no redirect followed) and opens `<url>/#ticket=<ticket>` with `open` (macOS) or `xdg-open`; `--print` prints that address instead.
@@ -62,9 +62,8 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
   The page clears a `#token=` from the address bar and does nothing else with it.
   An old link or bookmark, `http://127.0.0.1:8787/?token=<token>`, no longer signs in: the board answers every `/?token=` with a redirect to `/` without looking at the token, so it lands on the sign-in view (use the form or `sheepdog open`).
   Why: a GET that answered differently for a right token would be a guessing oracle that nothing can throttle (any page can make a GET), and the token in an address ends up in history and logs.
-- A board a farm runs is opened from the farm map: the farm asks the board for a one-time ticket (`POST /api/tickets`, with the board's token) and sends the browser to `<board>/#ticket=<ticket>` (and `&task=<key>` to open a task).
+- A launcher (another program that holds the board's token, such as a page that lists your boards) opens a board the same way: it asks the board for a one-time ticket (`POST /api/tickets`, with the board's token) and sends the browser to `<board>/#ticket=<ticket>` (and `&task=<key>` to open a task).
   A ticket is good once and for 60 seconds, the board keeps only its hash, in memory (a restart forgets it), and at most 1000 are outstanding.
-  A farm board has no token form: a browser without a session is told to open the board from the farm map.
 - A session is 64 random hex characters.
   The board stores its HMAC-SHA256 under the main token, with its creation and last use, in its database, and never the session.
   It ends when it has been idle for `--session-idle` (`SHEEPDOG_SESSION_IDLE`): whole hours, minutes and seconds, such as `720h` (the default), `90m` or `1h30m`, from 1 second to 87600 hours.
@@ -81,17 +80,17 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
   A session cannot report through `POST /api/hook`, whose `UserPromptSubmit` claims the pending decisions of its folder (the reason `GET /api/decisions/wait` refuses sessions too), nor post a brief, an agent or an acknowledgement, nor make or end credentials (`POST /api/tickets`, `POST /api/sessions/revoke`).
   A wrong token at `POST /api/session` is counted per address: five a minute, then 429 with `Retry-After` (the right token is refused too while throttled).
   Nothing else is counted or throttled.
-  A ticket is 256 random bits, good once and for 60 seconds, so there is nothing to guess, and a page that could use up the throttle with tickets would lock the farmer out.
+  A ticket is 256 random bits, good once and for 60 seconds, so there is nothing to guess, and a page that could use up the throttle with tickets would lock you out.
   A GET `/?token=` is never compared and never counted: it always answers a redirect to `/` (see the old link above).
-- Why no cookies: a browser sends the cookies of a host name to every port on it, and any program on the machine (a plot, say) can listen on a port of its own and send the browser to `localhost:<port>`.
+- Why no cookies: a browser sends the cookies of a host name to every port on it, and any program on the machine (a preview, say) can listen on a port of its own and send the browser to `localhost:<port>`.
   The browser would then hand that page the board's cookie, and a board that accepts a POST on its cookie can be made to decide.
   The `localStorage` of `http://127.0.0.1:8787` is readable only by pages of that origin.
 - A board still deletes what the versions before sessions set, whenever a browser brings it: the cookie named `board_token_<port>` (or by `--cookie-name`) and `board_token`, on whatever the board answers.
   `--cookie-name` is only that name now.
-- API clients (the CLI, the hooks, the farm) keep sending `Authorization: Bearer <main token>`.
+- API clients (the CLI, the hooks, a launcher) keep sending `Authorization: Bearer <main token>`.
 - Every POST takes a JSON body and says so: `Content-Type: application/json`, in any case and with or without parameters such as `; charset=utf-8`.
   Anything else (text/plain, a form, no Content-Type) is a 415 before any credential is looked at, and a 415 never counts against the throttle.
-  Why: a page of another origin can send text/plain and form posts without asking the board first, and everything on the machine is one address, so such posts could use up the throttle and lock the farmer out; a JSON post makes the browser ask first, and the board refuses.
+  Why: a page of another origin can send text/plain and form posts without asking the board first, and everything on the machine is one address, so such posts could use up the throttle and lock you out; a JSON post makes the browser ask first, and the board refuses.
   With curl, add `-H 'Content-Type: application/json'`.
 
 ## Framing
@@ -107,24 +106,21 @@ Four settings name a board and keep it apart from the others; each is a flag wit
   It shows in the browser tab (`NAME - sheepdog`) and in the header, in place of "sheepdog", and on the sign-in page.
   1 to 64 characters, with no control characters and no `{` or `}`; it is HTML-escaped wherever it is shown.
   Unset, the pages look as they always did.
-- `--home-url URL` (`SHEEPDOG_HOME_URL`) says the board is one a farm runs, and where the farm map is: the page that lists your boards.
+- `--home-url URL` (`SHEEPDOG_HOME_URL`) is the page that lists your boards.
   An absolute `http` or `https` URL; anything else is refused at start.
   It adds an "All boards" link under the name.
   On a phone the "All boards" link is a 44 px tall tap target and the header is no taller for it.
-  A farmer opens such a board from the farm map, which signs them in with a ticket, so the board page tells a browser that has no session so in plain words ("To see this board, open it from the farm map.") with a button to the map, and has no token form and no talk of tokens.
-  `/?token=...` is only a redirect to the front page now; the farm map opens a board with a ticket (`POST /api/tickets`).
-  A board with no home URL is a standalone one and keeps the token form.
-  Every board that asks for a token has a "Sign out" link under its name (next to "All boards" on a farm board): it ends the session and shows the sign-in view.
+  Every board that asks for a token has a "Sign out" link under its name (next to "All boards" when the board has a home URL): it ends the session and shows the sign-in view.
   `GET /signout` is only an old link now: it goes to the front page.
 - `--cookie-name NAME` (`SHEEPDOG_COOKIE`) is the name of the cookie the boards before sessions set: 1 to 64 letters, digits, `-`, `.` or `_`.
   The default is `board_token_<port>`, for example `board_token_8770`.
-  No board sets a cookie any more; a board deletes this one (and `board_token`, the older name) when a browser still brings it, so a farmer who used the old version loses nothing and keeps no token in a cookie jar.
+  No board sets a cookie any more; a board deletes this one (and `board_token`, the older name) when a browser still brings it, so you lose nothing when you upgrade, and no token stays in a cookie jar.
 - `--canonical-url URL` (`SHEEPDOG_CANONICAL_URL`) is the one address the board answers at, for example `http://127.0.0.1:8770`.
   An absolute `http` or `https` URL, checked like `--home-url`; only its scheme, host and port count (a path, a query or a user name in it are ignored), and the default port (80 or 443) may be left out of the `Host` header.
   Before anything else, even before a sign-in, a request whose `Host` header is not that host and port is sent there.
-  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so an old bookmark such as `http://127.0.0.1:8770/?token=...` still reaches the board (at its sign-in view) (when the canonical URL is a name, say `localhost`, and that is where the farmer is sent).
+  A GET or HEAD gets a 302 to the same path and query on the canonical URL, so an old bookmark such as `http://127.0.0.1:8770/?token=...` still reaches the board (at its sign-in view) (when the canonical URL is a name, say `localhost`, and that is where you are sent).
   Any other method gets 421, with the address in the message, because a client that posts to the wrong host is set up wrong, not following a link.
-  Why: the page keeps its session in the storage of its origin, so a board reached by two host names would need two sign-ins, and a page on a host name that is not the farmer's must not reach the board at all (a name that resolves to the board is the usual DNS rebinding trick).
+  Why: the page keeps its session in the storage of its origin, so a board reached by two host names would need two sign-ins, and a page on a host name that is not yours must not reach the board at all (a name that resolves to the board is the usual DNS rebinding trick).
   The redirect also carries the deletion of an old sign-in cookie that the browser holds for the wrong host.
   Clients of the board (`SHEEPDOG_URL`, the `url` of a hook route) must use the canonical address too: a request to another host name gets the 302 or the 421, not an answer.
   Unset, the board answers on any host name, as before.
@@ -272,8 +268,8 @@ Point `SHEEPDOG_ROUTES` at a JSON file in the environment Claude runs in (for ex
 
 ```json
 [
-  {"dir": "~/work/alpha", "url": "http://127.0.0.1:8770", "token_file": "~/farm/secrets/boards/alpha.token"},
-  {"dir": "~/work/beta", "url": "http://127.0.0.1:8771", "token_file": "~/farm/secrets/boards/beta.token"}
+  {"dir": "~/work/alpha", "url": "http://127.0.0.1:8770", "token_file": "~/secrets/boards/alpha.token"},
+  {"dir": "~/work/beta", "url": "http://127.0.0.1:8771", "token_file": "~/secrets/boards/beta.token"}
 ]
 ```
 
@@ -394,7 +390,7 @@ A hook with no folder is accepted. Unset or empty allows every folder. The task,
 Nothing that names the person or the machine is stored.
 Before anything is written, paths and names are rewritten: a path under an allowed root becomes `<rootname>:<relative path>` (`alpha:src/main.go`), the home directory becomes `~`, temp dirs become `<tmp>/<file name>`, and the login user name and host name become `<user>` and `<host>`.
 This covers hook events (folder, commands, output, prompts), tasks, notes, agents and the feed and timeline lines, and the folders that decision delivery compares are rewritten the same way, so delivery keeps working.
-The one exception is the text a person or the farm writes for a person to read and run: a review card (its text and its option labels and hints, posted with the main token) and a reply are stored as written, secrets redacted, so a command in them stays runnable.
+The one exception is the text a person or a program writes for a person to read and run: a review card (its text and its option labels and hints, posted with the main token) and a reply are stored as written, secrets redacted, so a command in them stays runnable.
 The lines the board derives from them (the card's feed line, the timeline note, the next step) are rewritten like everything else.
 Secrets are redacted separately (tokens, passwords, keys, bearer headers).
 `sheepdog scrub [--db PATH] [--dry-run] [--allow DIR ...]` (Go) rewrites rows stored before this existed; stop the server first.

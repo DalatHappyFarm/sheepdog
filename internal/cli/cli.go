@@ -303,7 +303,7 @@ func run(args []string) error {
 	return nil
 }
 
-// open signs the farmer's browser in: it asks the running board for a one-time ticket (the main token, read like serve reads it, and no redirect followed) and opens
+// open signs the user's browser in: it asks the running board for a one-time ticket (the main token, read like serve reads it, and no redirect followed) and opens
 // <url>/#ticket=<ticket> with `open` (macOS) or `xdg-open`, or prints that address (printOnly). The ticket is good once, for 60 s: a fragment holding the token itself would stay in the
 // browser's history, and `open` would put it in argv.
 func open(printOnly bool) error {

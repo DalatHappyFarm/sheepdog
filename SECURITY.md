@@ -25,7 +25,7 @@ We aim to acknowledge a report within 7 days.
 ## Security model in short
 
 - Credentials are `Authorization: Bearer <x>` and nothing else; no cookie authenticates anything.
-  The main token (`SHEEPDOG_TOKEN`) is for API clients and the farm, and is accepted everywhere.
+  The main token (`SHEEPDOG_TOKEN`) is for API clients, and is accepted everywhere.
   A browser session (below) is accepted on the routes the page calls and on no other: `GET /api/state`, `GET /api/standup`, `GET /api/task/<key>/events`, `POST /api/task`, `POST /api/task/<key>/decision`, `POST /api/archive` and `POST /api/logout`.
   Every other route takes the main token (and `POST /api/hook` also the hook-only token).
   A session cannot call `POST /api/hook`, because a `UserPromptSubmit` there with a `cwd` claims the pending decisions of that folder (the same reason `wait` refuses sessions), and it cannot post a brief, an agent or an acknowledgement, or make and end credentials.
@@ -36,8 +36,8 @@ We aim to acknowledge a report within 7 days.
   Its holder can write events and agent rows, and create a minimal task row, from hook payloads.
   It cannot answer, claim or acknowledge a decision (a prompt hook sent with it never gets one, and never takes one from `sheepdog wait`), and it cannot call any other API: every other route answers it with 401.
   It is not a way to sign in either (`POST /api/session` takes the main token only).
-- No cookies, because a browser sends the cookies of a host name to every port on it, and any program on the machine (a plot, a preview, anything an agent wrote) can listen on a port of its own and send the browser to `localhost:<port>`.
-  The browser would hand that page the board's cookie (`SameSite=Strict` does not stop a request between ports of one host), and a board that accepts a POST on its cookie can be made to decide, a harvest included.
+- No cookies, because a browser sends the cookies of a host name to every port on it, and any program on the machine (a preview, anything an agent wrote) can listen on a port of its own and send the browser to `localhost:<port>`.
+  The browser would hand that page the board's cookie (`SameSite=Strict` does not stop a request between ports of one host), and a board that accepts a POST on its cookie can be made to decide, an approval included.
   A browser keeps a session in the `localStorage` of the page's own origin (scheme, host and port), which no page of another port can read, and the page sends it as `Authorization: Bearer <session>`.
 - A session is 64 random hex characters (`crypto/rand`, `secrets`).
   The board stores only its HMAC-SHA256 under the main token, with its creation and last use; a copy of the database holds no session that works.
@@ -47,11 +47,11 @@ We aim to acknowledge a report within 7 days.
 - A page gets a session from `POST /api/session`, which takes exactly one of a one-time ticket or the main token.
   A ticket (`POST /api/tickets`, main token only) is 64 random hex characters, good once and for 60 seconds, kept in memory as a hash (a restart forgets it), at most 1000 outstanding (the oldest goes).
   A wrong token is 401 and counts against the address, five a minute, then 429 with `Retry-After` (the right token is refused too while throttled).
-  A wrong, used or expired ticket is 401 and never counts, and the throttle never refuses a ticket: it is 256 random bits, good once and for 60 seconds, so there is nothing to guess, and a count that a page could drive up would lock the farmer out of the sign-in.
+  A wrong, used or expired ticket is 401 and never counts, and the throttle never refuses a ticket: it is 256 random bits, good once and for 60 seconds, so there is nothing to guess, and a count that a page could drive up would lock you out of the sign-in.
   The old `/?token=` link is no way to test a guess: it never compares the token (see the old link below).
-  The farm opens a board with a ticket, so a board's token never reaches a browser.
+  A launcher that opens a board with a ticket keeps the board's token out of the browser.
 - Every POST route takes JSON and nothing else: a `Content-Type` of `application/json` (any case, parameters such as `; charset=utf-8` allowed), or the answer is 415 before any credential is looked at.
-  A page of another origin can send `text/plain` and form posts without asking the board first, and everything on the machine is one address; without this rule such posts could count as wrong attempts and lock the farmer out of `POST /api/session`.
+  A page of another origin can send `text/plain` and form posts without asking the board first, and everything on the machine is one address; without this rule such posts could count as wrong attempts and lock you out of `POST /api/session`.
   A JSON post makes the browser send a preflight first, and the board refuses it (it sets no `Access-Control-*` header).
   A 415 never counts against the throttle.
 - A link carries a ticket in its fragment (`/#ticket=<t>`, optionally `&task=<key>`), which a browser never sends to a server.
@@ -63,9 +63,8 @@ We aim to acknowledge a report within 7 days.
 - The page does not touch cookies; it sends its calls with `credentials: omit`.
   What the boards before sessions set is deleted whenever a browser still brings it (this board's `--cookie-name`, default `board_token_<port>`, and `board_token`), on whatever the board answers, a redirect to the canonical host included.
 - `GET /signout` is only an old link (it goes to the front page); the page signs out by itself.
-  A board with a home URL (one a farm runs) has no token form on its sign-in view, so nothing there asks a farmer to type or paste a token.
 - Every answer carries `Content-Security-Policy: frame-ancestors 'self'`, so only a page of the board's own origin may frame it.
-  Without it a page on another port of the same host (a plot, say) could frame the board, signed in (same site, so the storage is not partitioned), and collect the farmer's clicks, Approve included, under an invisible overlay.
+  Without it a page on another port of the same host (a preview, say) could frame the board, signed in (same site, so the storage is not partitioned), and collect your clicks, Approve included, under an invisible overlay.
   The board sends no other CSP; a header added later is enforced together with this one.
 - The board's name (`--name`), home URL (`--home-url`) and canonical URL (`--canonical-url`) are operator settings, checked at start (a short name with no control characters or braces; absolute `http` or `https` URLs) and HTML-escaped wherever a page shows them.
   Both servers accept exactly the same URLs, and a URL with a non-numeric port, a `%` or a `\` before its path (`http://%41.com`, `http://evil.com\@example.com`, where a browser sees host `evil.com`) is refused.
@@ -85,7 +84,7 @@ We aim to acknowledge a report within 7 days.
   The hook never waits for a file: the routes file and the token files are opened without blocking and refused unless they are plain files, so a FIFO cannot hang it (it runs on every event of a Claude session).
   The routes file says where tokens are sent, so keep it private.
 - `GET /api/decisions/wait` claims decisions, so it accepts the main token in the `Authorization` header only: not a cookie (none authenticates), and not a browser session either.
-  A card can hold a picture whose address is this very route, and the browser requests it when the farmer merely opens the card; the request carries no credential, and claims nothing.
+  A card can hold a picture whose address is this very route, and the browser requests it when you merely open the card; the request carries no credential, and claims nothing.
 - Hooks are accepted only from the folders in `SHEEPDOG_ALLOW` when it is set; anything else is dropped before it is stored.
 - Secrets (tokens, passwords, keys, bearer headers) are redacted, and home, temp and root paths, the user name and the host name are rewritten, before anything is written to the database, except the text of a review card and of a reply, which is stored as written (secrets still redacted) so a command in it stays runnable; a card comes only with the main token, and the lines the board derives from it are rewritten.
 - Card markdown is escaped before it is shown; links and pictures (`![alt](url)`) are made only from http and https addresses.

@@ -352,7 +352,7 @@ func (e *env) hasEvent(sub string) bool {
 func TestHookTokenWorksOnPostHookAndNowhereElse(t *testing.T) {
 	ht := hookOnly
 	e := newEnvHook(t, &ht)
-	e.brief("HK1", "/work/hk1") // a card waiting for the farmer, posted with the main token
+	e.brief("HK1", "/work/hk1") // a card waiting for the user, posted with the main token
 	if st, b := e.rawJSON("/api/hook", obj{"hook_event_name": "Notification", "session_id": "hk", "cwd": "/work/hk1", "message": "from the hook-only session"}, hookOnly); st != 200 || len(b) != 0 {
 		t.Fatalf("POST /api/hook with the hook-only token: %d %q", st, b)
 	}
@@ -444,13 +444,13 @@ func TestHookCommandSendsTheMainTokenWhenSet(t *testing.T) {
 	}
 }
 
-// A holder of the hook-only token reports like any hook, but a prompt it sends never claims the farmer's decision: that one is
+// A holder of the hook-only token reports like any hook, but a prompt it sends never claims the user's decision: that one is
 // the waiter's, and a claim by a forged prompt from inside the card's folder would leave the waiter with nothing.
 func TestHookTokenReportsButNeverClaimsADecision(t *testing.T) {
 	ht := hookOnly
 	e := newEnvHook(t, &ht)
 	e.brief("HK2", "/work/cards/hk2")
-	e.post("/api/task/HK2/decision", obj{"action": "option", "option": "merge"}) // the farmer answered; no waiter is parked yet
+	e.post("/api/task/HK2/decision", obj{"action": "option", "option": "merge"}) // the user answered; no waiter is parked yet
 	status := func() string { return e.db.Q("SELECT status FROM decisions")[0]["status"].(string) }
 	forged := obj{"hook_event_name": "UserPromptSubmit", "session_id": "forged", "cwd": "/work/cards/hk2/sub", "prompt": "forged prompt"}
 	if st, b := e.rawJSON("/api/hook", forged, hookOnly); st != 200 || len(b) != 0 {
@@ -481,7 +481,7 @@ func TestHookTokenReportsButNeverClaimsADecision(t *testing.T) {
 }
 
 // The wait route claims decisions, so it needs the main token in the Authorization header: a cookie is not enough (it authenticates nothing now), and neither is a browser session.
-// A card can hold a picture whose address is this very route, and the browser requests it, with whatever it sends to that address, when the farmer merely opens the card.
+// A card can hold a picture whose address is this very route, and the browser requests it, with whatever it sends to that address, when the user merely opens the card.
 func TestWaitNeedsTheTokenAsHeaderNotCookie(t *testing.T) {
 	e := newEnv(t)
 	e.brief("WC", "/work/wc")
@@ -1571,13 +1571,13 @@ func TestDroppedIsOverButNotDone(t *testing.T) {
 	eqv(t, e.task("DP0")["needs_you"], false, "a dropped sub-task waiting on me does not make the parent need you")
 }
 
-func TestACardKeepsTheCommandTheFarmWrote(t *testing.T) {
-	// a plot's folder is a root, so a hook that names it gets `slug:`; a card from the farm with the same folder must stay a runnable command
-	cmd := "git -C /path/to/project pull /path/to/plots/slug main"
+func TestACardKeepsTheCommandItsAuthorWrote(t *testing.T) {
+	// a root folder is rewritten to `slug:` in a hook; a card that names the same folder must stay a runnable command
+	cmd := "git -C /path/to/project pull /path/to/roots/slug main"
 	e := newEnv(t)
-	e.db.SetScrub(store.NewScrubber([]string{"/path/to/plots/slug"}, store.ScrubConfig{}))
+	e.db.SetScrub(store.NewScrubber([]string{"/path/to/roots/slug"}, store.ScrubConfig{}))
 	e.cli("task", "C1", "--title", "adopted")
-	st, tk := e.post("/api/task/C1/brief", obj{"brief": "Bring the fix in: `" + cmd + "`", "cwd": "/path/to/plots/slug",
+	st, tk := e.post("/api/task/C1/brief", obj{"brief": "Bring the fix in: `" + cmd + "`", "cwd": "/path/to/roots/slug",
 		"options": []obj{{"id": "go", "label": "Run " + cmd, "hint": cmd}}})
 	if st != 200 {
 		t.Fatalf("brief: %d", st)
@@ -1587,9 +1587,9 @@ func TestACardKeepsTheCommandTheFarmWrote(t *testing.T) {
 	eqv(t, tk["brief_cwd"], "slug:", "the folder the board compares is still rewritten")
 	e.post("/api/task/C1/decision", obj{"action": "reply", "text": "run " + cmd})
 	eqv(t, e.db.Q("SELECT text FROM decisions")[0]["text"], "run "+cmd, "the agent gets the reply as typed")
-	e.hook(obj{"hook_event_name": "UserPromptSubmit", "session_id": "s", "prompt": "see " + cmd, "cwd": "/path/to/plots/slug"})
+	e.hook(obj{"hook_event_name": "UserPromptSubmit", "session_id": "s", "prompt": "see " + cmd, "cwd": "/path/to/roots/slug"})
 	for _, ev := range e.db.Q("SELECT summary, data FROM events") {
-		if b, _ := json.Marshal(ev); strings.Contains(string(b), "/path/to/plots/slug") {
+		if b, _ := json.Marshal(ev); strings.Contains(string(b), "/path/to/roots/slug") {
 			t.Errorf("a hook is still rewritten: %s", b)
 		}
 	}
