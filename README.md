@@ -93,6 +93,23 @@ A browser signs in with a session that the page keeps in the `localStorage` of i
   Why: a page of another origin can send text/plain and form posts without asking the board first, and everything on the machine is one address, so such posts could use up the throttle and lock you out; a JSON post makes the browser ask first, and the board refuses.
   With curl, add `-H 'Content-Type: application/json'`.
 
+## Upgrading from the cookie sign-in
+
+Older versions kept a sign-in cookie (`board_token`) in the browser.
+This version sets no cookie and ignores the old one.
+Sign in again once: run `sheepdog open`, or open the board and paste the token.
+The board deletes the old cookie the first time the browser sends it.
+
+These changes can also break a script:
+
+- A link such as `http://127.0.0.1:8787/?token=<token>` no longer signs in. It redirects to `/`.
+- `POST /login` is gone.
+- Every POST needs `Content-Type: application/json`. Any other type gets 415. With curl, add `-H 'Content-Type: application/json'`.
+- `GET /api/decisions/wait` takes the main token in the `Authorization` header only. A cookie or a browser session gets 401.
+- The hook-only token (`SHEEPDOG_HOOK_TOKEN`) can report only. A prompt sent with it never takes a decision.
+- A task can have the new status `dropped`. A client that lists the statuses must accept it.
+- The board adds a `sessions` table to its database when it starts.
+
 ## Framing
 
 Every answer of the board carries `Content-Security-Policy: frame-ancestors 'self'`: only a page of the board's own origin may frame it, so a page on another port of the same host cannot show it, signed in, under an overlay of its own.
