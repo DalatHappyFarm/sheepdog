@@ -48,7 +48,7 @@
      "rev": "<rev>",
      "status": "delivered",
      "task_key": "P1",
-     "text": "use alpha:other and ask <user>"
+     "text": "use /Users/jdoe/dev/alpha/other and ask jdoe"
     },
     {
      "created_at": "<ts>",
@@ -367,6 +367,7 @@
      "ts": "<ts>"
     }
    ],
+   "sessions": [],
    "sqlite_sequence": [
     {
      "name": "events",
@@ -381,7 +382,7 @@
     {
      "archived": 0,
      "branch": "<user>/fix",
-     "brief": "## Review alpha:web/a.go\nrun by <user> on <host>, logs ~/logs/x.log and <tmp>/out.txt",
+     "brief": "## Review /Users/jdoe/dev/alpha/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and /private/var/folders/xy/abc123/T/out.txt",
      "brief_at": "<ts>",
      "brief_cwd": "alpha:web",
      "brief_options": [
@@ -484,6 +485,7 @@
    "table agents": "CREATE TABLE agents( id TEXT PRIMARY KEY, task_key TEXT, name TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', type TEXT NOT NULL DEFAULT '', session_id TEXT NOT NULL DEFAULT '', tool_use_id TEXT, status TEXT NOT NULL DEFAULT 'running', started_at INTEGER, ended_at INTEGER, last_event_at INTEGER, tool_uses INTEGER NOT NULL DEFAULT 0, tokens INTEGER, rev INTEGER NOT NULL DEFAULT 0)",
    "table decisions": "CREATE TABLE decisions( id INTEGER PRIMARY KEY AUTOINCREMENT, task_key TEXT NOT NULL, option_id TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', cwd TEXT NOT NULL DEFAULT '', created_at INTEGER, status TEXT NOT NULL DEFAULT 'pending', delivered_at INTEGER, delivered_to TEXT, done_at INTEGER, rev INTEGER NOT NULL DEFAULT 0)",
    "table events": "CREATE TABLE events( id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, session_id TEXT, cwd TEXT, project TEXT, task_key TEXT, agent_id TEXT, kind TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '{}', rev INTEGER NOT NULL DEFAULT 0)",
+   "table sessions": "CREATE TABLE sessions( hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, last_used INTEGER NOT NULL)",
    "table sqlite_sequence": "CREATE TABLE sqlite_sequence(name,seq)",
    "table tasks": "CREATE TABLE tasks( key TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'planned', project TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', worktree TEXT NOT NULL DEFAULT '', mr_url TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '[]', created_at INTEGER, updated_at INTEGER, last_event_at INTEGER, archived INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, next TEXT NOT NULL DEFAULT '', waiting TEXT NOT NULL DEFAULT '', done_at INTEGER, brief TEXT NOT NULL DEFAULT '', brief_options TEXT NOT NULL DEFAULT '[]', brief_at INTEGER, brief_cwd TEXT NOT NULL DEFAULT '', parent TEXT, task_cwd TEXT)"
   }
@@ -493,14 +495,14 @@
    "body": {
     "archived": 0,
     "branch": "<user>/fix",
-    "brief": "## Review alpha:web/a.go\nrun by <user> on <host>, logs ~/logs/x.log and <tmp>/out.txt",
+    "brief": "## Review /Users/jdoe/dev/alpha/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and /private/var/folders/xy/abc123/T/out.txt",
     "brief_at": "<ts>",
     "brief_cwd": "alpha:web",
     "brief_options": [
      {
-      "hint": "~/hint",
+      "hint": "/Users/jdoe/hint",
       "id": "go",
-      "label": "Go for <user>",
+      "label": "Go for jdoe",
       "primary": false
      }
     ],
@@ -514,7 +516,7 @@
      "label": "Reply",
      "option_id": "",
      "status": "pending",
-     "text": "use alpha:other and ask <user>"
+     "text": "use /Users/jdoe/dev/alpha/other and ask jdoe"
     },
     "done_at": null,
     "end_at": null,
@@ -548,6 +550,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/task/P1/decision",
@@ -559,6 +562,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -570,6 +574,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -581,6 +586,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -590,13 +596,14 @@
   {
    "body": {
     "hookSpecificOutput": {
-     "additionalContext": "Board decisions waiting for you:\n\nBOARD DECISION #1 P1: Reply\nuse alpha:other and ask <user>\n(ack: sheepdog.py done 1)",
+     "additionalContext": "Board decisions waiting for you:\n\nBOARD DECISION #1 P1: Reply\nuse /Users/jdoe/dev/alpha/other and ask jdoe\n(ack: sheepdog.py done 1)",
      "hookEventName": "UserPromptSubmit"
     }
    },
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -608,6 +615,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -619,6 +627,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -630,6 +639,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -641,6 +651,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -652,6 +663,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -663,6 +675,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -674,6 +687,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -685,6 +699,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -696,6 +711,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -707,6 +723,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -718,6 +735,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -729,6 +747,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -740,6 +759,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/hook",
@@ -750,7 +770,7 @@
    "body": {
     "archived": 0,
     "branch": "<user>/fix",
-    "brief": "## Review alpha:web/a.go\nrun by <user> on <host>, logs ~/logs/x.log and <tmp>/out.txt",
+    "brief": "## Review /Users/jdoe/dev/alpha/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and /private/var/folders/xy/abc123/T/out.txt",
     "brief_at": "<ts>",
     "brief_cwd": "alpha:web",
     "brief_options": [
@@ -809,6 +829,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "POST /api/task/P1/decision",
@@ -835,6 +856,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /api/decisions/wait?cwd=/Users/jdoe/dev/alpha&timeout=0",
@@ -1187,7 +1209,7 @@
      {
       "archived": 0,
       "branch": "<user>/fix",
-      "brief": "## Review alpha:web/a.go\nrun by <user> on <host>, logs ~/logs/x.log and <tmp>/out.txt",
+      "brief": "## Review /Users/jdoe/dev/alpha/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and /private/var/folders/xy/abc123/T/out.txt",
       "brief_at": "<ts>",
       "brief_cwd": "alpha:web",
       "brief_options": [
@@ -1305,6 +1327,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /api/state",
@@ -1318,6 +1341,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /api/standup?off=0",
@@ -1449,6 +1473,7 @@
    "content_type": "application/json; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /api/task/P1/events",
@@ -1457,12 +1482,13 @@
   },
   {
    "body": {
-    "bytes": 89357,
-    "sha256": "fbe719be733130f5cc9d7294277d80afb195d921dc0562b2b310047f3ada04ba"
+    "bytes": 89851,
+    "sha256": "09efd9519537dea9cdc236259583a54454b7d3ac65364977a52b46f3e5b515b2"
    },
    "content_type": "text/html; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /",
@@ -1471,12 +1497,13 @@
   },
   {
    "body": {
-    "bytes": 15324,
-    "sha256": "6e74e2c6387e18179984a700a1952af9c8096dd23c056bb89fe1abec75eb1fae"
+    "bytes": 16339,
+    "sha256": "5ee77ab36441bdb79d3f0f0329a6c9d9b024aea5172bb4785f0f91724bd755c0"
    },
    "content_type": "text/html; charset=utf-8",
    "headers": {
     "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Content-Type-Options": "nosniff"
    },
    "request": "GET /architecture",
@@ -1555,14 +1582,14 @@
    "stdout": {
     "archived": 0,
     "branch": "<user>/fix",
-    "brief": "## Review alpha:web/a.go\nrun by <user> on <host>, logs ~/logs/x.log and <tmp>/out.txt",
+    "brief": "## Review /Users/jdoe/dev/alpha/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and /private/var/folders/xy/abc123/T/out.txt",
     "brief_at": "<ts>",
     "brief_cwd": "alpha:web",
     "brief_options": [
      {
-      "hint": "~/hint",
+      "hint": "/Users/jdoe/hint",
       "id": "go",
-      "label": "Go for <user>",
+      "label": "Go for jdoe",
       "primary": false
      }
     ],
@@ -1603,7 +1630,7 @@
    "stdout": {
     "archived": 0,
     "branch": "<user>/fix",
-    "brief": "## Review alpha:web/a.go\nrun by <user> on <host>, logs ~/logs/x.log and <tmp>/out.txt",
+    "brief": "## Review /Users/jdoe/dev/alpha/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and /private/var/folders/xy/abc123/T/out.txt",
     "brief_at": "<ts>",
     "brief_cwd": "alpha:web",
     "brief_options": [
@@ -1624,7 +1651,7 @@
      "label": "Reply",
      "option_id": "",
      "status": "delivered",
-     "text": "use alpha:other and ask <user>"
+     "text": "use /Users/jdoe/dev/alpha/other and ask jdoe"
     },
     "done_at": null,
     "end_at": null,

@@ -20,7 +20,7 @@ import (
 )
 
 var (
-	Statuses      = []string{"planned", "analysing", "building", "review", "testing", "done", "blocked"}
+	Statuses      = []string{"planned", "analysing", "building", "review", "testing", "done", "blocked", "dropped"}
 	AgentStatuses = []string{"running", "done", "failed"}
 	Waiting       = []string{"me", "agent", "qc", "po", "none"} // who the next step waits on; "" = unset
 )
@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS decisions(
   id INTEGER PRIMARY KEY AUTOINCREMENT, task_key TEXT NOT NULL, option_id TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '',
   text TEXT NOT NULL DEFAULT '', cwd TEXT NOT NULL DEFAULT '', created_at INTEGER, status TEXT NOT NULL DEFAULT 'pending',
   delivered_at INTEGER, delivered_to TEXT, done_at INTEGER, rev INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS sessions(
+  hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, last_used INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS decisions_status ON decisions(status);
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 CREATE INDEX IF NOT EXISTS events_rev ON events(rev);
@@ -151,7 +153,7 @@ func Open(path string) (*DB, error) {
 		if !have[c[0]] { // old DB: add the column, backfill done_at from the last update
 			d.x(fmt.Sprintf("ALTER TABLE tasks ADD COLUMN %s %s", c[0], c[1]))
 			if c[0] == "done_at" {
-				d.x("UPDATE tasks SET done_at=updated_at WHERE status='done'")
+				d.x("UPDATE tasks SET done_at=updated_at WHERE status IN ('done','dropped')")
 			}
 		}
 	}
@@ -514,8 +516,8 @@ func taskOut(ex exe, t Row) Row {
 		t["decision"] = nil
 	}
 	status := rs(t, "status")
-	// A done task never needs you, whatever "waiting" was left at.
-	if status == "done" {
+	// A task that is over (done, or dropped without shipping) never needs you, whatever "waiting" was left at.
+	if ended(status) {
 		if t["done_at"] != nil && ri(t, "done_at") != 0 {
 			t["end_at"] = t["done_at"]
 		} else {
@@ -524,7 +526,7 @@ func taskOut(ex exe, t Row) Row {
 	} else {
 		t["end_at"] = nil
 	}
-	t["needs_you"] = status != "done" && (rs(t, "waiting") == "me" || (rs(t, "waiting") == "" && (status == "review" || status == "testing")))
+	t["needs_you"] = !ended(status) && (rs(t, "waiting") == "me" || (rs(t, "waiting") == "" && (status == "review" || status == "testing")))
 	parent, hasParent := t["parent"].(string)
 	hasParent = hasParent && parent != ""
 	if hasParent {
@@ -550,6 +552,9 @@ func taskOut(ex exe, t Row) Row {
 	return t
 }
 
+// ended: a task that is over. Done shipped; dropped ended without shipping. Neither needs the user.
+func ended(status string) bool { return status == "done" || status == "dropped" }
+
 // rollup: a parent has no status of its own; it is derived from its sub-tasks. It needs you when any child does.
 func rollup(t Row, kids []Row) {
 	by := map[string]int{}
@@ -558,8 +563,10 @@ func rollup(t Row, kids []Row) {
 	}
 	has := func(s string) bool { return by[s] > 0 }
 	switch {
-	case by["done"] == len(kids):
+	case by["done"] > 0 && by["done"]+by["dropped"] == len(kids):
 		t["status"] = "done"
+	case by["dropped"] == len(kids):
+		t["status"] = "dropped"
 	case has("blocked"):
 		t["status"] = "blocked"
 	case has("review") || has("testing"):
@@ -581,7 +588,7 @@ func rollup(t Row, kids []Row) {
 	var maxEnd int64
 	for _, k := range kids {
 		w := rs(k, "waiting")
-		if rs(k, "status") != "done" && (w == "me" || (w == "" && (rs(k, "status") == "review" || rs(k, "status") == "testing"))) {
+		if !ended(rs(k, "status")) && (w == "me" || (w == "" && (rs(k, "status") == "review" || rs(k, "status") == "testing"))) {
 			needs = true
 		}
 		if c := ri(k, "created_at"); c != 0 && (earliest == 0 || c < earliest) {
@@ -599,8 +606,8 @@ func rollup(t Row, kids []Row) {
 	if earliest != 0 {
 		t["created_at"] = earliest // started = the earliest child
 	}
-	if t["status"] == "done" {
-		t["end_at"] = maxEnd // total runs until the last child is done
+	if ended(rs(t, "status")) {
+		t["end_at"] = maxEnd // total runs until the last child is over
 	} else {
 		t["end_at"] = nil
 	}
@@ -774,7 +781,7 @@ func (d *DB) TaskUpsert(in map[string]any) (out Row, err error) {
 				st = status.(string)
 			}
 			var doneAt any
-			if status == "done" {
+			if st, _ := status.(string); ended(st) {
 				doneAt = ts
 			}
 			f = fset(f, "status", st)
@@ -792,7 +799,7 @@ func (d *DB) TaskUpsert(in map[string]any) (out Row, err error) {
 		} else {
 			if st, _ := status.(string); st != "" && st != rs(row, "status") {
 				f = fset(f, "status", st)
-				if st == "done" {
+				if ended(st) {
 					f = fset(f, "done_at", ts)
 				} else {
 					f = fset(f, "done_at", nil)
@@ -850,7 +857,8 @@ func (d *DB) SetBrief(key string, in map[string]any) (Row, error) {
 		if truthy(in["brief"]) {
 			brief = pyStr(in["brief"])
 		}
-		brief = head(strings.TrimSpace(Redact(d.scrub.Text(brief))), TextMax)
+		// a card is a program writing for a person to read and run (main token only): its text is stored as written, so a command in it stays runnable; secrets are still redacted
+		brief = head(strings.TrimSpace(Redact(brief)), TextMax)
 		if brief == "" {
 			return bad("brief required")
 		}
@@ -888,7 +896,7 @@ func (d *DB) SetBrief(key string, in map[string]any) (Row, error) {
 			if truthy(m["hint"]) {
 				hint = pyStr(m["hint"])
 			}
-			clean = append(clean, Option{m["id"], head(Redact(d.scrub.Text(strings.TrimSpace(label))), 80), head(Redact(d.scrub.Text(strings.TrimSpace(hint))), 200), truthy(m["primary"])})
+			clean = append(clean, Option{m["id"], head(Redact(strings.TrimSpace(label)), 80), head(Redact(strings.TrimSpace(hint)), 200), truthy(m["primary"])})
 			ids = append(ids, id)
 		}
 		cwd := ""
@@ -899,14 +907,16 @@ func (d *DB) SetBrief(key string, in map[string]any) (Row, error) {
 			return bad("cwd must be an absolute path")
 		}
 		cwd = head(d.scrub.Cwd(cwd), 500) // stored in the same form a hook's folder is compared in
-		ts := now()
+		// The board tells "answered" from "new card" by decision.created_at >= brief_at at second precision, so a card posted in the same
+		// second as the answer to the previous one would look answered: a card is stamped after the task's last decision.
+		ts := max(now(), ri(d.q1("SELECT MAX(created_at) m FROM decisions WHERE task_key=?", key), "m")+1)
 		// a review card means the work is waiting for review: the column and the next step follow (a done task keeps both)
 		d.x("UPDATE tasks SET brief=?, brief_options=?, brief_at=?, brief_cwd=?, waiting='me', updated_at=?, rev=?,"+
-			" status=CASE WHEN status='done' THEN status ELSE 'review' END,"+
-			" next=CASE WHEN status='done' THEN next ELSE 'Review card ready' END WHERE key=?",
+			" status=CASE WHEN status IN ('done','dropped') THEN status ELSE 'review' END,"+
+			" next=CASE WHEN status IN ('done','dropped') THEN next ELSE 'Review card ready' END WHERE key=?",
 			brief, optionsJSON(clean), ts, cwd, ts, d.bump(), key)
 		first := strings.SplitN(strings.TrimLeft(brief, "# "), "\n", 2)[0]
-		d.event("brief", "review ready: "+Clip(first, 100), evArgs{task: key, ts: ts, data: []KV{{"options", ids}}})
+		d.event("brief", "review ready: "+Clip(d.scrub.Text(first), 100), evArgs{task: key, ts: ts, data: []KV{{"options", ids}}})
 		out = d.getTask(key)
 		return nil
 	})
@@ -928,7 +938,7 @@ func (d *DB) Decide(key string, in map[string]any) (Row, error) {
 		if truthy(in["text"]) {
 			text = pyStr(in["text"])
 		}
-		text = Redact(d.scrub.Text(strings.TrimSpace(text)))
+		text = Redact(strings.TrimSpace(text)) // a reply goes to the agent as written (a path in it must stay a path); the copies shown on the board are rewritten
 		if n := runeLen(text); n > TextMax {
 			return bad(fmt.Sprintf("Too long: %d / %d characters", n, TextMax))
 		}
@@ -941,7 +951,7 @@ func (d *DB) Decide(key string, in map[string]any) (Row, error) {
 		if act != "reply" && rs(t, "brief") == "" {
 			return bad("brief required") // options and approve answer a review card; only a reply works without one
 		}
-		ts := now()
+		ts := max(now(), ri(t, "brief_at")) // never before its card, or the board would not see the answer as this card's (see SetBrief)
 		oid, label, note := "", "", ""
 		switch act {
 		case "option":
@@ -957,23 +967,23 @@ func (d *DB) Decide(key string, in map[string]any) (Row, error) {
 				return bad("unknown option")
 			}
 			oid, label = pyStr(opt.ID), opt.Label
-			note = "Decision: " + opt.Label
+			note = "Decision: " + d.scrub.Text(opt.Label)
 		case "reply":
-			label, note = "Reply", "Reply: "+text
+			label, note = "Reply", "Reply: "+d.scrub.Text(text)
 		default:
 			note = "Decision: approve and merge"
 		}
 		what := "approve and merge"
 		if act == "option" {
-			what = label
+			what = d.scrub.Text(label)
 		} else if act == "reply" {
 			what = "your reply"
 		}
 		// the ball goes back to the agent, so the column follows the work (a done task keeps its status and next)
 		notes := append(t["notes"].([]Note), Note{json.Number(fmt.Sprint(ts)), note})
 		d.x("UPDATE tasks SET notes=?, waiting='agent', updated_at=?, rev=?,"+
-			" status=CASE WHEN status='done' THEN status ELSE 'building' END,"+
-			" next=CASE WHEN status='done' THEN next ELSE ? END WHERE key=?",
+			" status=CASE WHEN status IN ('done','dropped') THEN status ELSE 'building' END,"+
+			" next=CASE WHEN status IN ('done','dropped') THEN next ELSE ? END WHERE key=?",
 			notesJSON(notes), ts, d.bump(), "Acting on: "+what, key)
 		cwd := decisionCwd(rs(t, "brief_cwd"), rs(t, "worktree"), rs(d.q1("SELECT task_cwd FROM tasks WHERE key=?", key), "task_cwd"))
 		if act != "approve" && cwd != "" {

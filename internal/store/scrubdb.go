@@ -12,10 +12,10 @@ var scrubCols = []struct {
 	text       []string
 	cwd        []string
 }{
-	{"tasks", "key", []string{"title", "project", "branch", "mr_url", "next", "brief", "notes", "brief_options"}, []string{"worktree", "brief_cwd", "task_cwd"}},
+	{"tasks", "key", []string{"title", "project", "branch", "mr_url", "next", "notes"}, []string{"worktree", "brief_cwd", "task_cwd"}},
 	{"agents", "id", []string{"name", "model", "type"}, nil},
 	{"events", "id", []string{"project", "summary", "data"}, []string{"cwd"}},
-	{"decisions", "id", []string{"label", "text"}, []string{"cwd"}},
+	{"decisions", "id", nil, []string{"cwd"}}, // a card and a reply are stored as written (README, Privacy)
 }
 
 // ScrubRows applies the Scrubber to every stored string that can carry a path or a name (rows written before the rewrite existed).

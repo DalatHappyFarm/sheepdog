@@ -1,0 +1,237 @@
+[
+ {
+  "body": {
+   "bytes": 89921,
+   "sha256": "fbd168efa76ac7ea881f04fddfb852eeb3f2da703daf1200c0442e625a831dda"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "001-linked-board-page"
+ },
+ {
+  "button": "Sign in",
+  "heading": "my-board",
+  "hint": "The token is in SHEEPDOG_TOKEN on the server (the .token file next to the sheepdog binary)",
+  "jargon": [
+   "SHEEPDOG_TOKEN",
+   "token",
+   ".token"
+  ],
+  "label": "Access token",
+  "step": "002-linked-sign-in-view-says",
+  "title": "my-board - sheepdog",
+  "token_form": true
+ },
+ {
+  "header": "<div class=hl><a href=\"http://127.0.0.1:8792/?a=1&amp;b=2\">All boards</a><a href=/signout id=so>Sign out</a></div>",
+  "step": "003-linked-board-header"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /signout",
+  "status": 302,
+  "step": "004-linked-signout-is-an-old-link"
+ },
+ {
+  "body": "",
+  "content_type": "text/plain; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Location": "/",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /signout?x=1",
+  "status": 302,
+  "step": "005-linked-signout-with-a-query"
+ },
+ {
+  "body": {
+   "error": "not found"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /signout",
+  "status": 404,
+  "step": "006-linked-signout-is-not-a-post"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "POST /signout",
+  "status": 401,
+  "step": "007-linked-signout-is-not-a-post-without-a-token"
+ },
+ {
+  "body": {
+   "bytes": 89853,
+   "sha256": "2a2d1ddb54168a63fcf8de2703c107e2955dcad21a06431f33311fbe05f38c46"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "008-alone-board-page"
+ },
+ {
+  "button": "Sign in",
+  "heading": "alpha",
+  "hint": "The token is in SHEEPDOG_TOKEN on the server (the .token file next to the sheepdog binary)",
+  "jargon": [
+   "SHEEPDOG_TOKEN",
+   "token",
+   ".token"
+  ],
+  "label": "Access token",
+  "step": "009-alone-sign-in-view-says",
+  "title": "alpha - sheepdog",
+  "token_form": true
+ },
+ {
+  "header": "<div class=hl><a href=/signout id=so>Sign out</a></div>",
+  "step": "010-alone-board-header"
+ },
+ {
+  "body": {
+   "bytes": 89865,
+   "sha256": "1d9ba52f742a8032270c310fd961b81fac774f002f2b646c341dd553db673236"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "011-no-token-board-page"
+ },
+ {
+  "header": "<div class=hl><a href=\"http://127.0.0.1:8792/\">All boards</a></div>",
+  "step": "012-no-token-board-header"
+ },
+ {
+  "body": {
+   "bytes": 89796,
+   "sha256": "7a86063e058c1eb2ce34540cbb28fbbfb399877902cc24776bc4660971276911"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "013-no-token-no-home-board-page"
+ },
+ {
+  "header": "",
+  "step": "014-no-token-no-home-board-header"
+ },
+ {
+  "body": {
+   "bytes": 89898,
+   "sha256": "d5552c7125fd042f5fa5d6e57120ee534f0dd3d3cfb839aff3d7e4e89eb3b16c"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "015-old-cookie-name-is-deleted-once"
+ },
+ {
+  "body": {
+   "bytes": 89898,
+   "sha256": "d5552c7125fd042f5fa5d6e57120ee534f0dd3d3cfb839aff3d7e4e89eb3b16c"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Set-Cookie": "board.one-1=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict, board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "016-chosen-cookie-name-and-board-token-are-both-deleted"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Set-Cookie": "board.one-1=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /api/state",
+  "status": 401,
+  "step": "017-chosen-cookie-name-is-deleted-on-an-api-answer"
+ },
+ {
+  "body": {
+   "error": "unauthorized"
+  },
+  "content_type": "application/json; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /nope",
+  "status": 401,
+  "step": "018-chosen-cookie-name-is-deleted-on-an-error-too"
+ },
+ {
+  "body": {
+   "bytes": 89898,
+   "sha256": "d5552c7125fd042f5fa5d6e57120ee534f0dd3d3cfb839aff3d7e4e89eb3b16c"
+  },
+  "content_type": "text/html; charset=utf-8",
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "frame-ancestors 'self'",
+   "X-Content-Type-Options": "nosniff"
+  },
+  "request": "GET /",
+  "status": 200,
+  "step": "019-a-cookie-of-another-name-is-left-alone"
+ }
+]

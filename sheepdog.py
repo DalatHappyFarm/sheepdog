@@ -8,17 +8,24 @@
   sheepdog.py brief T2 --file review.md --option 'merge|Approve and merge|ships it' --primary merge [--cwd DIR]
   sheepdog.py wait [--cwd DIR]            block until the developer decides on the board, print it, exit 0
   sheepdog.py done <id>                   acknowledge a board decision
+  sheepdog.py open [--print]              sign the browser in: open <SHEEPDOG_URL>/#ticket=<one-time ticket> (--print: print it)
   sheepdog.py hook                        Claude Code hook: JSON on stdin, always exits 0
 """
 import argparse
 import contextlib
+import hashlib
 import hmac
 import html
+import ipaddress
 import json
 import os
 import re
+import secrets
 import select
+import socket
 import sqlite3
+import stat
+import subprocess
 import sys
 import threading
 import time
@@ -42,7 +49,8 @@ def data_db():
     return new
 
 
-STATUSES = ["planned", "analysing", "building", "review", "testing", "done", "blocked"]
+STATUSES = ["planned", "analysing", "building", "review", "testing", "done", "blocked", "dropped"]
+ENDED = ("done", "dropped")  # a task that is over: done shipped, dropped ended without shipping; neither needs you
 AGENT_STATUSES = ["running", "done", "failed"]
 AGENT_TOOLS = ("Agent", "Task")  # the subagent tool was called Task before it was renamed Agent
 STALE_SECS = 2 * 3600
@@ -71,6 +79,8 @@ CREATE TABLE IF NOT EXISTS decisions(
   id INTEGER PRIMARY KEY AUTOINCREMENT, task_key TEXT NOT NULL, option_id TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '',
   text TEXT NOT NULL DEFAULT '', cwd TEXT NOT NULL DEFAULT '', created_at INTEGER, status TEXT NOT NULL DEFAULT 'pending',
   delivered_at INTEGER, delivered_to TEXT, done_at INTEGER, rev INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS sessions(
+  hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, last_used INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS decisions_status ON decisions(status);
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 CREATE INDEX IF NOT EXISTS events_rev ON events(rev);
@@ -429,25 +439,32 @@ def parse_options(opts, primary=None):
 BODY_MAX, HOOK_MAX, WAIT_MAX = 1 << 20, 8 << 20, 55  # request body caps (a failed Write can carry a whole file) and the longest long-poll
 # The router: (method, path regex, handler Handler.r_<name>, what it does). /architecture is generated from this table.
 ROUTES = [
-    ("GET", r"/", "page", "the board page, one HTML document"),
-    ("GET", r"/architecture", "arch", "this page"),
+    ("GET", r"/", "page", "the board page: the same for everyone, it holds no board data (the page signs in by itself)"),
+    ("GET", r"/architecture", "arch", "this page (public: routes, tables and numbers, no board data)"),
     ("GET", r"/api/state", "state", "tasks, agents and events changed since ?since=rev; the page polls it every 3 s"),
     ("GET", r"/api/standup", "standup", "plain-text standup (Copy standup)"),
     ("GET", r"/api/task/(?P<key>[^/]+)/events", "events", "one task's timeline events"),
-    ("GET", r"/api/decisions/wait", "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once"),
+    ("GET", r"/api/decisions/wait", "wait", "long-poll (up to 55 s) for decisions under ?cwd=; claims each exactly once; the main token only, as a header"),
     ("POST", r"/api/hook", "hook", "the raw Claude Code hook payload; empty reply, or the hook JSON when decisions wait"),
     ("POST", r"/api/task", "task", "create or update a task"),
     ("POST", r"/api/task/(?P<key>[^/]+)/brief", "brief", "post a review card (markdown + option buttons)"),
-    ("POST", r"/api/task/(?P<key>[^/]+)/decision", "decision", "the developer's answer: option, reply or approve"),
+    ("POST", r"/api/task/(?P<key>[^/]+)/decision", "decision", "the developer's answer: option, reply or approve (a reply needs no card)"),
     ("POST", r"/api/decision/(?P<id>\d+)/done", "done", "Claude acknowledges a decision"),
     ("POST", r"/api/agent", "agent", "create or update an agent row"),
     ("POST", r"/api/archive", "archive", "hide a task from the board"),
-    ("GET", r"/brand/(?P<name>[^/]+)", "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in page uses them)"),
-    ("POST", r"/login", "login", "token form, sets the cookie"),
+    ("POST", r"/api/tickets", "tickets", "main token only: a one-time ticket (60 s) that signs a browser in"),
+    ("POST", r"/api/session", "session", "a ticket or the main token, for a browser session; wrong tokens are throttled"),
+    ("POST", r"/api/logout", "logout", "a browser session: ends it"),
+    ("POST", r"/api/sessions/revoke", "revoke", "main token only: ends every browser session"),
+    ("GET", r"/brand/(?P<name>[^/]+)", "brand", "the four brand PNGs (fixed list, no sign-in: the sign-in view uses them)"),
+    ("GET", r"/signout", "signout", "an old link: goes to the front page (the page signs out by itself)"),
 ]
+# the routes the page calls: a browser session is good on these and on no other, so a stolen session cannot report through the hook route (a UserPromptSubmit claims pending decisions)
+# or touch an agent, a brief or a credential; the main token is good everywhere
+SESSION_ROUTES = ("state", "standup", "events", "task", "decision", "archive", "logout")
 HOOK_EVENTS = {  # the hook events DB.ingest handles; a test keeps this in step with the code
     "SessionStart": "logged", "SessionEnd": "logged", "Stop": "turn finished, logged", "Notification": "logged",
-    "UserPromptSubmit": "logged; also hands over waiting decisions for the prompt's folder",
+    "UserPromptSubmit": "logged; also hands over waiting decisions for the prompt's folder (not to the hook-only token)",
     "SubagentStart": "agent starts, or is resumed (status running)", "SubagentStop": "agent done",
     "PreToolUse": "Agent spawns an agent row; SendMessage re-links a resumed agent; other tools ignored",
     "PostToolUse": "agent finished, or an ordinary tool counted and logged (SHEEPDOG_TOOL_EVENTS=0 skips it)",
@@ -470,6 +487,90 @@ THEME_JS = web("theme.js")  # the stored System/Light/Dark choice, applied befor
 ARCH_DIAGRAM = web("arch-diagram.html")
 ARCH_TPL = web("arch.html").replace("\n", "")  # arch.html: its newlines are formatting only, not part of the page
 BASE_CSS = web("base.css")  # the board's own tokens and base type, shared by the board and architecture pages
+BOARD_TPL = web("board.html")
+
+
+_URL_RE = re.compile(r"(?i:https?)://(?:([A-Za-z0-9\-._:~!$&'()*+,;=@]*)@)?([^/?#@]*)(/[^?#]*)?(?:\?[^#]*)?(?:#(.*))?")  # scheme://[user@]host[:port][/path][?query][#fragment]
+_HOST_RE = re.compile(r"(?:\[([^\]%]*)\]|([A-Za-z0-9\-._~!$&'()*+,;=<>\]\"\u0080-\U0010ffff]+))(?::([0-9]*))?")  # a name, or an IPv6 address in brackets, then an optional :port
+
+
+def is_http_url(u):
+    """an absolute http or https URL with a host, at most 2048 characters, no spaces or control characters. The part before the path is held to what Go's url.Parse takes
+    (user and host characters, a port of digits, an IPv6 address in brackets) and may have no %: a % can hide a character from a check, and a \\ is a / to a browser.
+    The Go server's IsHTTPURL accepts exactly the same URLs; contract/board-cases.json holds the cases both read."""
+    if len(u) > 2048 or re.search(r"[\x00-\x20\x7f]", u):
+        return False
+    m = _URL_RE.fullmatch(u)
+    host = m and _HOST_RE.fullmatch(m.group(2))
+    if not host or re.search(r"%(?![0-9A-Fa-f]{2})", (m.group(3) or "") + "#" + (m.group(4) or "")):  # a bad %-escape in the path or fragment (the query is not checked, like Go's)
+        return False
+    try:
+        return host.group(1) is None or isinstance(ipaddress.ip_address(host.group(1)), ipaddress.IPv6Address)
+    except ValueError:
+        return False
+
+
+def canon_of(url):
+    """(origin, the Host header values that mean the canonical host) of a canonical URL: scheme, host and port count, a path, a query or a user name in it do not.
+    None when it is not an http or https URL with a port in range."""
+    m = is_http_url(url) and _URL_RE.fullmatch(url)
+    host = m and _HOST_RE.fullmatch(m.group(2))
+    if not host:
+        return None
+    scheme = url[:url.index(":")].lower()
+    name = ("[%s]" % host.group(1) if host.group(1) is not None else host.group(2)).lower()
+    default = 80 if scheme == "http" else 443
+    port = int(host.group(3) or default)
+    if not 1 <= port <= 65535:
+        return None
+    return "%s://%s%s" % (scheme, name, "" if port == default else ":%d" % port), {"%s:%d" % (name, port)} | ({name} if port == default else set())  # a browser leaves the default port out of the Host header
+
+
+DEFAULT_SESSION, SESSION_MAX_SECS, MAX_TICKETS = "720h", 87600 * 3600, 1000  # the session idle time and lifetime unless set, their upper limit (ten years, in seconds), and how many tickets may be outstanding
+
+
+def parse_duration(s):
+    """a session idle time or lifetime in seconds: whole hours, minutes and seconds written as in a Go duration ("720h", "90m", "1h30m"), from 1 s to ten years; None for anything else."""
+    s = s or DEFAULT_SESSION
+    if len(s) > 64 or not re.fullmatch(r"(?:[0-9]+[hms])+", s):
+        return None
+    secs = sum(int(n) * {"h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"([0-9]+)([hms])", s))
+    return secs if 1 <= secs <= SESSION_MAX_SECS else None
+
+
+def check_board(name, home_url, cookie, canonical, session_idle="", session_max=""):
+    """the board's name, home URL, sign-in cookie name, canonical URL, session idle time and session lifetime, trimmed and validated; "" means not set. ValueError says what is wrong."""
+    name, home_url, cookie, canonical, session_idle, session_max = ((x or "").strip(" \t\r\n") for x in (name, home_url, cookie, canonical, session_idle, session_max))
+    if name and not re.fullmatch(r"[^\x00-\x1f\x7f-\x9f{}\ud800-\udfff]{1,64}", name):  # braces: a name must never look like a placeholder to a fill
+        raise ValueError("the board name (--name or SHEEPDOG_NAME) must be 1 to 64 characters, with no control characters or braces")
+    if home_url and not is_http_url(home_url):
+        raise ValueError("the home URL (--home-url or SHEEPDOG_HOME_URL) must be an absolute http or https URL")
+    if cookie and not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", cookie):
+        raise ValueError("the cookie name (--cookie-name or SHEEPDOG_COOKIE) must be 1 to 64 letters, digits, - . or _")
+    if canonical and not canon_of(canonical):
+        raise ValueError("the canonical URL (--canonical-url or SHEEPDOG_CANONICAL_URL) must be an absolute http or https URL")
+    for what, v in (("the session idle time (--session-idle or SHEEPDOG_SESSION_IDLE)", session_idle), ("the session lifetime (--session-max or SHEEPDOG_SESSION_MAX)", session_max)):
+        if v and parse_duration(v) is None:
+            raise ValueError(what + " must be whole hours, minutes and seconds, such as 720h, 90m or 1h30m (1s to 87600h)")
+    return name, home_url, cookie, canonical, session_idle, session_max
+
+
+def cookie_name(port):
+    """the name the sign-in cookie of the board on this port had before sessions (browsers share cookies across ports, so each board had a name of its own): the board deletes it when a browser still brings it."""
+    return "board_token_%d" % port
+
+
+def brand(name="", home_url="", signout=False):
+    """TITLE, BOARD and HOME of web/board.html (web/README.md). With no name and no home URL they are the plain sheepdog page. HOME is the links under the name: All boards (a board with a home
+    URL) and Sign out (a board that asks for a token)."""
+    e = lambda s: html.escape(s, quote=True)
+    links = ('<a href="%s">All boards</a>' % e(home_url) if home_url else "") + ("<a href=/signout id=so>Sign out</a>" if signout else "")
+    return {"TITLE": e(name) + " - sheepdog" if name else "sheepdog", "BOARD": e(name) if name else "sheepdog", "HOME": "<div class=hl>%s</div>" % links if links else ""}
+
+
+def board_page(name="", home_url="", signout=False):
+    """the page every browser gets, signed in or not (it holds no board data)."""
+    return fill(BOARD_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, **brand(name, home_url, signout))
 
 
 BRAND = {"icon-126.png", "icon-64.png", "favicon-32.png", "hero.png"}
@@ -482,8 +583,9 @@ def hook_json(decisions):
                                               "additionalContext": "Board decisions waiting for you:\n\n" + "\n\n".join(map(decision_block, decisions))}})
 
 
-def arch_page(db):
-    """GET /architecture: a hand-written diagram and prose, plus parts generated from ROUTES, the live tables and HOOK_EVENTS."""
+def arch_page(db, page=None):
+    """GET /architecture: a hand-written diagram and prose, plus parts generated from ROUTES, the live tables and HOOK_EVENTS. `page` is the board page the server serves."""
+    page = page or PAGE
     e = html.escape
     show = lambda rx: re.sub(r"\(\?P<(\w+)>[^)]*\)", r"<\1>", rx)
     routes = "".join("<tr><td>%s</td><td><code>%s</code></td><td>%s</td></tr>" % (m, e(show(rx)), e(doc)) for m, rx, _n, doc in ROUTES)
@@ -491,11 +593,11 @@ def arch_page(db):
         tabs = [r["name"] for r in db.q("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
         tables = "".join("<tr><td><code>%s</code></td><td>%s</td></tr>" % (t, e(", ".join(c["name"] for c in db.q("PRAGMA table_info(%s)" % t)))) for t in tabs)
     events = "".join("<tr><td><code>%s</code></td><td>%s</td></tr>" % (k, e(v)) for k, v in HOOK_EVENTS.items())
-    poll = (re.search(r"setTimeout\(loop,(\d+)\)", PAGE) or [0, 0])[1]
-    nums = ["board page %.1f KB of the 90 KB budget" % (len(PAGE.encode()) / 1000), "page polls /api/state every %g s" % (int(poll) / 1000),
+    poll = (re.search(r"setTimeout\(loop,(\d+)\)", page) or [0, 0])[1]
+    nums = ["board page %.1f KB of the 90 KB budget" % (len(page.encode()) / 1000), "page polls /api/state every %g s" % (int(poll) / 1000),
             "board state: cached per revision, rebuilt after a write or after 2 s",
             "hook: curl gives up after 2 s (sheepdog hook: 1 s); the reply is empty unless decisions wait",
-            "request bodies: %d MB on /api/hook, %d MB elsewhere" % (HOOK_MAX >> 20, BODY_MAX >> 20), "long-poll: at most %d s per call" % WAIT_MAX,
+            "request bodies: JSON only (415 otherwise), %d MB on /api/hook, %d MB elsewhere" % (HOOK_MAX >> 20, BODY_MAX >> 20), "long-poll: at most %d s per call" % WAIT_MAX,
             "an agent silent for %d h shows as stale; events are pruned after 30 days" % (STALE_SECS // 3600)]
     return fill(ARCH_TPL, THEME_JS=THEME_JS, BASE_CSS=BASE_CSS, DIAGRAM=ARCH_DIAGRAM, NUMBERS="".join("<li>%s</li>" % e(n) for n in nums),
                 ROUTES=routes, TABLES=tables, EVENTS=events)
@@ -532,11 +634,11 @@ class DB:
         have = {r["name"] for r in self.q("PRAGMA table_info(tasks)")}
         for col, typ in (("next", "TEXT NOT NULL DEFAULT ''"), ("waiting", "TEXT NOT NULL DEFAULT ''"), ("done_at", "INTEGER"),
                          ("brief", "TEXT NOT NULL DEFAULT ''"), ("brief_options", "TEXT NOT NULL DEFAULT '[]'"), ("brief_at", "INTEGER"),
-                         ("brief_cwd", "TEXT NOT NULL DEFAULT ''"), ("parent", "TEXT")):
+                         ("brief_cwd", "TEXT NOT NULL DEFAULT ''"), ("parent", "TEXT"), ("task_cwd", "TEXT")):
             if col not in have:  # old DB: add the column, backfill done_at from the last update
                 self.c.execute("ALTER TABLE tasks ADD COLUMN %s %s" % (col, typ))
                 if col == "done_at":
-                    self.c.execute("UPDATE tasks SET done_at=updated_at WHERE status='done'")
+                    self.c.execute("UPDATE tasks SET done_at=updated_at WHERE status IN ('done','dropped')")
         self.c.execute("CREATE INDEX IF NOT EXISTS tasks_parent ON tasks(parent)")  # after the loop: an old DB gets the column first
         self.lock = threading.RLock()
         self.scrub = Scrubber.from_env()  # rewrites paths and names before anything is stored
@@ -612,14 +714,15 @@ class DB:
 
     # -- tasks
     def task_out(self, t):
+        t.pop("task_cwd", None)  # delivery plumbing, not part of the task the API shows
         t["notes"] = json.loads(t["notes"] or "[]")
         t["brief_options"] = json.loads(t.get("brief_options") or "[]")
         with self.lock:  # the developer's latest answer, so the page can say pending / delivered / done
             t["decision"] = self.q1("SELECT id,option_id,label,text,status,created_at,delivered_at,done_at FROM decisions WHERE task_key=?"
                                     " ORDER BY id DESC LIMIT 1", (t["key"],))
         # A done task never needs you, whatever "waiting" was left at.
-        t["end_at"] = (t["done_at"] or t["updated_at"]) if t["status"] == "done" else None  # total = end_at - created_at; null while running
-        t["needs_you"] = t["status"] != "done" and (
+        t["end_at"] = (t["done_at"] or t["updated_at"]) if t["status"] in ENDED else None  # total = end_at - created_at; null while running
+        t["needs_you"] = t["status"] not in ENDED and (
             t["waiting"] == "me" or (not t["waiting"] and t["status"] in ("review", "testing")))
         with self.lock:  # sub-task derivations: a child knows its parent, a parent rolls its children up
             pt = self.q1("SELECT title FROM tasks WHERE key=?", (t["parent"],)) if t.get("parent") else None
@@ -631,16 +734,17 @@ class DB:
         return t
 
     def rollup(self, t, kids):
-        """a parent has no status of its own: it is derived from its sub-tasks (all done -> done; any blocked -> blocked; any
+        """a parent has no status of its own: it is derived from its sub-tasks (all over and one done -> done; all dropped -> dropped; any blocked -> blocked; any
         review/testing -> review; any building/analysing -> building; else planned). It needs you when any child does."""
         st = [k["status"] for k in kids]
         by = {s: st.count(s) for s in STATUSES if s in st}
-        t["status"] = ("done" if by.get("done") == len(st) else "blocked" if "blocked" in by else "review" if "review" in by or "testing" in by
+        t["status"] = ("done" if by.get("done", 0) + by.get("dropped", 0) == len(st) and "done" in by else "dropped" if by.get("dropped") == len(st)
+                       else "blocked" if "blocked" in by else "review" if "review" in by or "testing" in by
                        else "building" if "building" in by or "analysing" in by else "planned")
         t["progress"] = {"total": len(st), "by_status": by, "done": by.get("done", 0)}
-        t["needs_you"] = any(k["status"] != "done" and (k["waiting"] == "me" or (not k["waiting"] and k["status"] in ("review", "testing"))) for k in kids)
+        t["needs_you"] = any(k["status"] not in ENDED and (k["waiting"] == "me" or (not k["waiting"] and k["status"] in ("review", "testing"))) for k in kids)
         t["created_at"] = min([k["created_at"] for k in kids if k["created_at"]] or [t["created_at"]])  # started = the earliest child
-        t["end_at"] = max(k["done_at"] or k["updated_at"] or 0 for k in kids) if t["status"] == "done" else None  # total runs until the last child is done
+        t["end_at"] = max(k["done_at"] or k["updated_at"] or 0 for k in kids) if t["status"] in ENDED else None  # total runs until the last child is over
 
     def get_task(self, key):
         t = self.q1("SELECT * FROM tasks WHERE key=?", (key,))
@@ -667,6 +771,8 @@ class DB:
             raise ValueError("mr_url must be http(s)")
         if f.get("worktree"):
             f["worktree"] = self.scrub.cwd(f["worktree"])[:500]
+        if d.get("cwd") and str(d["cwd"]).startswith("/"):  # where the caller works: never overwritten by an empty or relative value
+            f["task_cwd"] = self.scrub.cwd(str(d["cwd"]))[:500]
         status = d.get("status")
         status = "building" if status == "running" else status  # alias
         if status is not None and status not in STATUSES:
@@ -693,12 +799,12 @@ class DB:
             r = self.bump()
             if row is None:
                 f.setdefault("title", key)
-                f.update(status=status or "planned", done_at=now if status == "done" else None, notes="[]", created_at=now, updated_at=now, archived=0, rev=r, key=key)
+                f.update(status=status or "planned", done_at=now if status in ENDED else None, notes="[]", created_at=now, updated_at=now, archived=0, rev=r, key=key)
                 self.c.execute("INSERT INTO tasks(%s) VALUES(%s)" % (",".join(f), ",".join("?" * len(f))), list(f.values()))
                 self.event("status", "%s created (%s): %s" % (key, f["status"], f["title"]), task=key, ts=now)
             else:
                 if status and status != row["status"]:
-                    f.update(status=status, done_at=now if status == "done" else None)
+                    f.update(status=status, done_at=now if status in ENDED else None)
                     self.event("status", "%s: %s -> %s" % (key, row["status"], status), task=key, ts=now)
                 if f:
                     f.update(updated_at=now, rev=r)
@@ -717,7 +823,8 @@ class DB:
 
     def set_brief(self, key, d):
         """a review card: markdown + up to 5 option buttons. Replaces the previous one and hands the task to the developer."""
-        brief = redact(self.scrub.text(str(d.get("brief") or ""))).strip()[:TEXT_MAX]
+        # a card is a program writing for a person to read and run (main token only): its text is stored as written, so a command in it stays runnable; secrets are still redacted
+        brief = redact(str(d.get("brief") or "")).strip()[:TEXT_MAX]
         if not brief:
             raise ValueError("brief required")
         opts = d.get("options") or []
@@ -729,26 +836,28 @@ class DB:
                 raise ValueError("each option needs an id ([a-z0-9-], max 32) and a label")
             if any(c["id"] == o["id"] for c in clean):
                 raise ValueError("duplicate option id " + o["id"])
-            clean.append({"id": o["id"], "label": redact(self.scrub.text(str(o["label"]).strip()))[:80], "hint": redact(self.scrub.text(str(o.get("hint") or "").strip()))[:200],
+            clean.append({"id": o["id"], "label": redact(str(o["label"]).strip())[:80], "hint": redact(str(o.get("hint") or "").strip())[:200],
                           "primary": bool(o.get("primary"))})
         cwd = str(d.get("cwd") or "")
         if cwd and not cwd.startswith("/"):
             raise ValueError("cwd must be an absolute path")
         cwd = self.scrub.cwd(cwd)[:500]  # stored in the same form a hook's folder is compared in
-        now = int(time.time())
         with self.tx():
+            # The board tells "answered" from "new card" by decision.created_at >= brief_at at second precision, so a card posted in the same
+            # second as the answer to the previous one would look answered: a card is stamped after the task's last decision.
+            now = max(int(time.time()), (self.q1("SELECT MAX(created_at) m FROM decisions WHERE task_key=?", (key,))["m"] or 0) + 1)
             # a review card means the work is waiting for review: the column and the next step follow (a done task keeps both)
             self.c.execute("UPDATE tasks SET brief=?, brief_options=?, brief_at=?, brief_cwd=?, waiting='me', updated_at=?, rev=?,"
-                           " status=CASE WHEN status='done' THEN status ELSE 'review' END,"
-                           " next=CASE WHEN status='done' THEN next ELSE 'Review card ready' END WHERE key=?",
+                           " status=CASE WHEN status IN ('done','dropped') THEN status ELSE 'review' END,"
+                           " next=CASE WHEN status IN ('done','dropped') THEN next ELSE 'Review card ready' END WHERE key=?",
                            (brief, json.dumps(clean), now, cwd, now, self.bump(), key))
-            self.event("brief", "review ready: " + clip(brief.lstrip("# ").split("\n")[0], 100), task=key, ts=now, data={"options": [c["id"] for c in clean]})
+            self.event("brief", "review ready: " + clip(self.scrub.text(brief.lstrip("# ").split("\n")[0]), 100), task=key, ts=now, data={"options": [c["id"] for c in clean]})
         return self.get_task(key)
 
     def decide(self, key, d):
         """the developer's answer to a needs-you task: a timeline note, the ball goes back to the agent, and (when the task has a
-        review brief with a cwd) a pending decision row for the Claude session that owns it. Runs nothing."""
-        act, text = d.get("action"), redact(self.scrub.text(str(d.get("text") or "").strip()))
+        review brief with a cwd, or a worktree; a reply needs neither a brief) a pending decision row for the Claude session that owns it. Runs nothing."""
+        act, text = d.get("action"), redact(str(d.get("text") or "").strip())  # a reply goes to the agent as written (a path in it must stay a path); the copies shown on the board are rewritten
         if len(text) > TEXT_MAX:
             raise ValueError("Too long: %d / %d characters" % (len(text), TEXT_MAX))
         if act not in ("approve", "reply", "option"):
@@ -758,29 +867,37 @@ class DB:
         now = int(time.time())
         with self.tx():
             t = self.get_task(key)
+            if act != "reply" and not t["brief"]:
+                raise ValueError("brief required")  # options and approve answer a review card; only a reply works without one
+            now = max(now, t["brief_at"] or 0)  # never before its card, or the board would not see the answer as this card's (see set_brief)
             oid = label = ""
             if act == "option":
                 o = next((o for o in t["brief_options"] if o["id"] == d.get("option")), None)
                 if not o:
                     raise ValueError("unknown option")
-                oid, label, note = o["id"], o["label"], "Decision: " + o["label"]
+                oid, label, note = o["id"], o["label"], "Decision: " + self.scrub.text(o["label"])
             elif act == "reply":
-                label, note = "Reply", "Reply: " + text
+                label, note = "Reply", "Reply: " + self.scrub.text(text)
             else:
                 note = "Decision: approve and merge"
-            what = label if act == "option" else "your reply" if act == "reply" else "approve and merge"
+            what = self.scrub.text(label) if act == "option" else "your reply" if act == "reply" else "approve and merge"
             # the ball goes back to the agent, so the column follows the work (a done task keeps its status and next)
             self.c.execute("UPDATE tasks SET notes=?, waiting='agent', updated_at=?, rev=?,"
-                           " status=CASE WHEN status='done' THEN status ELSE 'building' END,"
-                           " next=CASE WHEN status='done' THEN next ELSE ? END WHERE key=?",
+                           " status=CASE WHEN status IN ('done','dropped') THEN status ELSE 'building' END,"
+                           " next=CASE WHEN status IN ('done','dropped') THEN next ELSE ? END WHERE key=?",
                            (json.dumps(t["notes"] + [{"ts": now, "text": note}]), now, self.bump(), "Acting on: " + what, key))
-            if act != "approve" and t["brief_cwd"]:
+            cwd = self.decision_cwd(t)
+            if act != "approve" and cwd:
                 self.c.execute("INSERT INTO decisions(task_key,option_id,label,text,cwd,created_at,rev) VALUES(?,?,?,?,?,?,?)",
-                               (key, oid, label, text if act == "reply" else "", t["brief_cwd"], now, self.bump()))
+                               (key, oid, label, text if act == "reply" else "", cwd, now, self.bump()))
             self.event("decision", clip(note), task=key, ts=now, data=dict(action=act, **({"option": oid} if oid else {})))
         t = self.get_task(key)
-        t["waiter"] = self.waiter_for(t["brief_cwd"])
+        t["waiter"] = self.waiter_for(self.decision_cwd(t))
         return t
+
+    def decision_cwd(self, t):
+        """the folder a decision is delivered to: the review card's, else the task's worktree, else where `sheepdog task` last ran"""
+        return t["brief_cwd"] or t["worktree"] or (self.q1("SELECT task_cwd FROM tasks WHERE key=?", (t["key"],)) or {})["task_cwd"] or ""
 
     def waiter_for(self, cwd):
         """is a `sheepdog.py wait` for this folder alive (a long-poll runs up to 55 s; 70 s of silence = gone)?"""
@@ -854,7 +971,8 @@ class DB:
             self.c.execute("INSERT INTO agents(%s) VALUES(%s)" % (",".join(f), ",".join("?" * len(f))), list(f.values()))
 
     # -- hook ingest
-    def ingest(self, p):
+    def ingest(self, p, deliver=True):
+        """store one hook payload; deliver=False (the hook-only token) never claims or returns a decision, whatever the event."""
         ev = str(p.get("hook_event_name") or "")
         if not ev:
             raise ValueError("hook_event_name missing")
@@ -921,7 +1039,7 @@ class DB:
             self.event(ev, summary, task=task, sid=sid, cwd=cwd, project=self.project_of(task, cwd), agent=aid,
                        data={k: v for k, v in data.items() if v is not None}, ts=now)
         # fallback delivery: a prompt typed in the owning folder picks up decisions no waiter took (only from the project folder or a subfolder/worktree of it, never a parent or sibling)
-        return self.claim(cwd, "hook:" + sid, hook=True) if ev == "UserPromptSubmit" and raw_cwd.startswith("/") else []
+        return self.claim(cwd, "hook:" + sid, hook=True) if deliver and ev == "UserPromptSubmit" and raw_cwd.startswith("/") else []
 
     def subagent_start(self, aid, atype, sid, task, now):
         if not aid:
@@ -1014,7 +1132,7 @@ class DB:
         ref = lambda t: t["key"] + " " + t["title"] + "".join(" (!%s)" % m.group(1) for m in [MR_RE.search(t["mr_url"])] if m)
         live = {r["task_key"] for r in self.q("SELECT task_key FROM agents WHERE status='running' AND COALESCE(last_event_at,started_at)>=?", (now - STALE_SECS,))}
         today = [ref(t) for t in self.q(span(d, d + 1))]
-        for t in self.q("SELECT * FROM tasks WHERE archived=0 AND status!='done'"):
+        for t in self.q("SELECT * FROM tasks WHERE archived=0 AND status NOT IN ('done','dropped')"):
             if t["status"] in ("analysing", "building", "review", "testing") or t["key"] in live:
                 today.append(ref(t))
         blocked = [ref(t) for t in self.q("SELECT * FROM tasks WHERE archived=0 AND status='blocked'")]
@@ -1032,38 +1150,127 @@ class DB:
             if mx:
                 self.c.execute("DELETE FROM events WHERE id<=?", (mx - cap,))
 
+    # -- browser sessions: a session is stored by its hash (the server's keyed hash of it), never by itself
+    def session_new(self, h, idle, life):
+        """store a new session (by its hash); sessions that have been idle for longer than `idle` seconds, or have lived for longer than `life` seconds, go with it."""
+        now = int(time.time())
+        with self.tx():
+            self.c.execute("DELETE FROM sessions WHERE last_used<? OR created_at<?", (now - idle, now - life))
+            self.c.execute("INSERT INTO sessions(hash,created_at,last_used) VALUES(?,?,?)", (h, now, now))
+
+    def session_use(self, h, idle, life):
+        """is this a good session: stored, idle for at most `idle` seconds and no more than `life` seconds old? A good one gets its last use refreshed, at most once a minute;
+        an expired one is deleted when met."""
+        now = int(time.time())
+        with self.lock:
+            r = self.q1("SELECT created_at, last_used FROM sessions WHERE hash=?", (h,))
+            if not r:
+                return False
+            age = now - r["last_used"]
+            if age > idle or now - r["created_at"] > life:
+                self.c.execute("DELETE FROM sessions WHERE hash=?", (h,))
+                return False
+            if age >= min(60, idle // 4):  # an idle time under four minutes (a test's) refreshes more often, or a session in use would run out
+                self.c.execute("UPDATE sessions SET last_used=? WHERE hash=?", (now, h))
+            return True
+
+    def session_end(self, h):
+        with self.lock:
+            self.c.execute("DELETE FROM sessions WHERE hash=?", (h,))
+
+    def sessions_revoke(self):
+        """delete every browser session; how many there were."""
+        with self.lock:
+            return self.c.execute("DELETE FROM sessions").rowcount
+
 
 # ---------------------------------------------------------------- http server
 def _eq(a, b):
     return hmac.compare_digest(a.encode(), b.encode())
 
 
-LOGIN = fill(web("login.html"), THEME_JS=THEME_JS)  # still holds {{ERR}}: "" or the wrong-token line
-
-
-def _cookie(tok):
-    return "board_token=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000" % urllib.parse.quote(tok, safe="")
+def _sha(s):
+    """what the board keeps of a ticket (in memory): its SHA-256, never the ticket itself."""
+    return hashlib.sha256(s.encode()).hexdigest()
 
 
 class Handler(BaseHTTPRequestHandler):
     timeout = 10
     server_version = "sheepdog"
+    _session = None  # parse_request resets it for every request
 
     def log_message(self, *a):
         pass
 
-    def authed(self):
-        tok = self.server.token
-        if tok is None:
+    def parse_request(self):
+        """--canonical-url comes first, before any sign-in or cookie: a request that did not arrive by the canonical host and port is sent there (302 for GET and HEAD, the same
+        path and query; 421 for any other method, since a client that posts to the wrong host is misconfigured, not following a link)."""
+        if not super().parse_request():
+            return False
+        if self.path.startswith("//"):  # read with one slash (http.server does it since 3.12; older ones must not differ from the Go server): no open redirect through //host, and <board>//#ticket= still opens the page
+            self.path = "/" + self.path.lstrip("/")
+        self._session = None  # whether the request carries a live browser session: asked once
+        c = self.server.canon
+        if not c or self.headers.get("Host", "").strip().lower() in c[1]:
             return True
-        h = self.headers.get("Authorization", "")
-        if h[:7].lower() == "bearer " and _eq(h[7:].strip(), tok):
-            return True
-        for part in self.headers.get("Cookie", "").split(";"):
-            k, _, v = part.strip().partition("=")
-            if k == "board_token" and _eq(urllib.parse.unquote(v), tok):
-                return True
+        if self.command in ("GET", "HEAD"):
+            self.send(302, b"", "text/plain", [("Location", c[0] + (self.path if self.path.startswith("/") else "/"))])  # a request-target that is not a path goes to the front page
+        else:
+            self.drain(_int(self.headers.get("Content-Length")) or 0)
+            self.send(421, {"error": "this board answers at " + c[0]})
         return False
+
+    def end_headers(self):
+        """what every answer gets. frame-ancestors: only a page of the board's own origin may frame it. Without it a page on another port of the same host could frame the board, signed in
+        (same site, so its storage is not partitioned), and collect the user's clicks, Approve included, under an invisible overlay. It is added, not set: a CSP sent before it stays, and a
+        browser enforces every CSP header it gets, so the two are merged."""
+        self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
+        # ponytail: the sign-in cookie of the boards before sessions (this board's name, and board_token) is deleted when a browser still brings it, on whatever it is answered, a redirect to the
+        # canonical host included; drop this after one release.
+        cookies = self.headers.get("Cookie", "") if getattr(self, "headers", None) else ""
+        brought = {part.strip().partition("=")[0] for part in cookies.split(";")}
+        for name in dict.fromkeys([self.server.cookie, "board_token"]):
+            if name in brought:
+                self.send_header("Set-Cookie", "%s=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict" % name)
+        super().end_headers()
+
+    def drain(self, n):
+        """read what the client is sending (up to a limit) and drop it, so it can read our answer instead of a reset."""
+        left = min(max(n, 0), 2 * HOOK_MAX)
+        while left > 0:
+            chunk = self.rfile.read(min(left, 1 << 16))
+            if not chunk:
+                break
+            left -= len(chunk)
+
+    def bearer_value(self):
+        """what follows "Bearer " in the Authorization header (the word in any case), or ""."""
+        h = self.headers.get("Authorization", "")
+        return h[7:].strip() if h[:7].lower() == "bearer " else ""
+
+    def bearer(self):
+        """the main token in the Authorization header. The cookie does not count: a browser sends it with anything a page makes it load
+        (a picture in a card, say), so a GET that changes state must not accept it."""
+        tok = self.server.token
+        return tok is None or _eq(self.bearer_value(), tok)
+
+    def session(self):
+        """a live browser session in the Authorization header (a session is only ever sent that way)."""
+        if self._session is None:
+            v = self.bearer_value()
+            self._session = bool(v) and self.server.db.session_use(self.server.session_hash(v), self.server.idle, self.server.life)
+        return self._session
+
+    def allowed(self, fn):
+        """whether the request carries the credential the route fn takes (None: no route): the main token, or on a route of the page (SESSION_ROUTES) a browser session, in the
+        Authorization header and nowhere else. A cookie authenticates nothing: a browser sends the cookies of a host name to every port on it, so a program that listens on another port
+        (a preview, say) could have the browser hand it the user's."""
+        return self.bearer() or (fn is not None and fn.__name__[2:] in SESSION_ROUTES and self.session())
+
+    def hook_authed(self):
+        """the hook-only token (Authorization header only, no cookie); allowed on POST /api/hook and nowhere else."""
+        tok = self.server.hook_token
+        return bool(tok) and _eq(self.bearer_value(), tok)
 
     def send(self, code, body, ctype="application/json", extra=()):
         if not isinstance(body, bytes):
@@ -1081,20 +1288,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         qs = urllib.parse.parse_qs(u.query)
-        tok = self.server.token
-        if u.path == "/" and tok is not None and "token" in qs and _eq(qs["token"][0], tok):
-            return self.send(302, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(tok))])
+        if u.path == "/" and self.server.token is not None and "token" in qs:
+            return self.token_link()
         if u.path.startswith("/brand/"):
             return self.r_brand(qs, name=urllib.parse.unquote(u.path[7:]))
-        if not self.authed():
-            if u.path == "/" and "text/html" in self.headers.get("Accept", ""):
-                return self.send(200, LOGIN.replace("{{ERR}}", "").encode(), "text/html")
-            return self.send(401, {"error": "unauthorized"} if u.path != "/" else b"unauthorized: open /?token=<SHEEPDOG_TOKEN> once",
-                             "application/json" if u.path != "/" else "text/plain")
         fn, g = self.find("GET", u.path)
+        if fn not in (self.r_page, self.r_arch, self.r_signout) and not self.allowed(fn):  # the board page and this page hold no board data: anyone may load them
+            return self.send(401, {"error": "unauthorized"})
         if fn is None:
             return self.send(404, {"error": "not found"})
         fn(qs, **g)
+
+    def token_link(self):
+        """an old link, /?token=<anything>: a redirect to the front page, whatever the token. It never compares it (so the answer and its timing say nothing about a guess: any page can make
+        a GET, and a GET that tells a right token from a wrong one would be a guessing oracle that nothing throttles), never mints a ticket and never counts. Old bookmarks land on the
+        sign-in view: the form, or `sheepdog open`."""
+        self.send(302, b"", "text/plain", [("Location", "/")])
 
     def find(self, method, path):
         """the ROUTES table is the only router: (handler, named groups) or (None, None)."""
@@ -1106,7 +1315,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- GET handlers: (self, query string dict, **path groups); each sends its own reply
     def r_page(self, qs):
-        self.send(200, PAGE.encode(), "text/html")
+        self.send(200, self.server.page.encode(), "text/html")
 
     def r_brand(self, qs, name):
         if name not in BRAND:  # a fixed list, so no path can leave the folder
@@ -1119,8 +1328,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def r_signout(self, qs):
+        """an old link (the Sign out of the boards before sessions): the front page. The page signs out by itself."""
+        self.send(302, b"", "text/plain", [("Location", "/")])
+
     def r_arch(self, qs):
-        self.send(200, arch_page(self.server.db).encode(), "text/html")
+        self.send(200, arch_page(self.server.db, self.server.page).encode(), "text/html")
 
     def r_standup(self, qs):
         o = qs.get("off", [""])[0]
@@ -1137,6 +1350,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, self.server.db.task_events(key))
 
     def r_wait(self, qs):  # long-poll; this is a thread per request, so other requests are not blocked
+        if not self.bearer():  # it claims decisions, and the board itself never calls it: only a client that holds the token and sends it as a header may
+            return self.send(401, {"error": "unauthorized"})
         db, cwd = self.server.db, qs.get("cwd", [""])[0]
         if not cwd.startswith("/"):
             return self.send(400, {"error": "cwd must be an absolute path"})
@@ -1155,38 +1370,38 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(0.5)
         self.send(200, got)  # ponytail: a hang-up between claim and send still loses it; the board shows "Claude is on it", `done` never comes
 
-    def login(self):
+    def throttled(self):
+        """this address has already failed five times in the last minute: a wrong token at POST /api/session is the one thing a stranger may try, so it is counted."""
         fails = self.server.fails  # ponytail: in-memory, per remote address, resets on restart
         ip, now = self.client_address[0], time.time()
         fails[ip] = [t for t in fails.get(ip, []) if now - t < 60]
-        if len(fails[ip]) >= 5:
-            return self.send(429, b"too many attempts, wait a minute", "text/plain", [("Retry-After", "60")])
-        n = min(int(self.headers.get("Content-Length") or 0), 4096)
-        tok = urllib.parse.parse_qs(self.rfile.read(n).decode("utf-8", "replace")).get("token", [""])[0]
-        if self.server.token is not None and _eq(tok, self.server.token):
-            return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", _cookie(self.server.token))])
-        fails[ip].append(now)
-        self.send(401, LOGIN.replace("{{ERR}}", "<p class=err>Wrong token</p>").encode(), "text/html")
+        return len(fails[ip]) >= 5
+
+    def failed(self):
+        self.server.fails.setdefault(self.client_address[0], []).append(time.time())
+
+    def too_many(self):
+        self.send(429, {"error": "too many attempts, wait a minute"}, extra=[("Retry-After", "60")])
 
     def do_POST(self):
+        # Every POST route takes JSON and nothing else, and says so before any credential is looked at or the throttle is touched.
+        # A page of another origin can send text/plain and form posts with no preflight (and so burn the per-address throttle of /api/session, which locks the user out);
+        # JSON makes the browser ask first, and the board refuses the preflight.
+        if self.headers.get("Content-Type", "").partition(";")[0].strip().lower() != "application/json":
+            self.drain(_int(self.headers.get("Content-Length")) or 0)  # so the client can read the 415 instead of a reset
+            return self.send(415, {"error": "send the body as JSON, with Content-Type: application/json"})
         path = urllib.parse.urlparse(self.path).path
         fn, g = self.find("POST", path)
-        if fn == self.r_login if fn else False:
-            return self.login()
-        if not self.authed():
-            return self.send(401, {"error": "unauthorized"})
+        if fn is None or fn != self.r_session:  # the way in needs nothing: nothing to show yet
+            if not self.allowed(fn) and not (fn == self.r_hook and self.hook_authed()):  # the hook route also takes the hook-only token; a session is good on the routes of the page only
+                return self.send(401, {"error": "unauthorized"})
         if fn is None:
             return self.send(404, {"error": "not found"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            cap = HOOK_MAX if fn == self.r_hook else BODY_MAX
+            cap = HOOK_MAX if fn == self.r_hook else 4096 if fn == self.r_session else BODY_MAX  # a ticket or a token is a few hundred bytes
             if n > cap:
-                left = min(n, 2 * HOOK_MAX)  # drain what the client is sending so it can read the 413 instead of a reset
-                while left > 0:
-                    chunk = self.rfile.read(min(left, 1 << 16))
-                    if not chunk:
-                        break
-                    left -= len(chunk)
+                self.drain(n)  # so the client can read the 413 instead of a reset
                 return self.send(413, {"error": "too large"})
             d = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(d, dict):
@@ -1202,7 +1417,7 @@ class Handler(BaseHTTPRequestHandler):
     # -- POST handlers: (self, JSON body dict, **path groups); return the JSON reply, or None after sending it themselves
     def r_hook(self, d):
         """the raw Claude Code hook payload (curl posts it as is). Reply: empty body, unless decisions are waiting for this prompt."""
-        got = self.server.db.ingest(d)
+        got = self.server.db.ingest(d, deliver=self.bearer())  # only the hook-only token got in: it reports, it never receives (or claims) a decision
         self.send(200, hook_json(got).encode() if got else b"")
 
     def r_task(self, d):
@@ -1228,24 +1443,149 @@ class Handler(BaseHTTPRequestHandler):
         out = self.server.db.finish_decision(int(id))
         return out if out else self.send(404, {"error": "no such decision"})
 
-    def r_login(self, d=None):
-        return self.login()
+    def r_tickets(self, d):
+        return {"ticket": self.server.mint_ticket(), "expires_in": int(self.server.ticket_ttl)}
+
+    def r_session(self, d):
+        """exactly one of {"ticket": "..."} or {"token": "<main token>"} for a browser session. Anything else is a 400. A wrong token is a 401 and counts against the address (five a minute, then 429,
+        the right token too); a ticket is never counted or held back by the throttle (256 random bits, used once, good for 60 s: nothing to guess), so no page can lock a valid ticket out."""
+        if len(d) != 1 or not isinstance(next(iter(d.values())), str) or next(iter(d)) not in ("ticket", "token"):
+            return self.send(400, {"error": 'send exactly one of "ticket" or "token", as text'})
+        kind, val = next(iter(d.items()))
+        if kind == "token" and self.throttled():
+            return self.too_many()
+        if kind == "ticket" and not self.server.take_ticket(val):
+            return self.send(401, {"error": "the ticket is unknown, used or expired"})
+        if kind == "token" and (self.server.token is None or not _eq(val, self.server.token)):
+            self.failed()
+            return self.send(401, {"error": "wrong token"})
+        session = secrets.token_hex(32)
+        self.server.db.session_new(self.server.session_hash(session), self.server.idle, self.server.life)
+        return {"session": session, "expires_in": min(self.server.idle, self.server.life)}  # what an unused session has left
+
+    def r_logout(self, d):
+        if self.bearer_value():
+            self.server.db.session_end(self.server.session_hash(self.bearer_value()))  # a main token hashes to nothing stored
+        return {}
+
+    def r_revoke(self, d):
+        return {"revoked": self.server.db.sessions_revoke()}
 
 
 class Server(ThreadingHTTPServer):
+    canon = None  # (origin, Host header values) of --canonical-url, see Handler.parse_request
+    ticket_ttl = 60  # seconds a ticket stays good (a test may shorten it)
+
+    def session_hash(self, session):
+        """what the database holds of a session: its HMAC-SHA256 with the main token as the key, so a board that starts with another token finds no session it can use:
+        rotating the token signs every browser out. A board with no token (--no-auth) makes no sessions, and keys with nothing."""
+        return hmac.new((self.token or "").encode(), session.encode(), hashlib.sha256).hexdigest()
+
+    def mint_ticket(self):
+        """a one-time ticket: good for ticket_ttl seconds, kept in memory only (a restart forgets it); at most MAX_TICKETS are outstanding, and the oldest goes."""
+        t, now = secrets.token_hex(32), time.time()
+        with self.ticket_lock:
+            for k in [k for k, exp in self.tickets.items() if exp <= now]:  # the expired ones are the oldest
+                del self.tickets[k]
+            while len(self.tickets) >= MAX_TICKETS:
+                del self.tickets[next(iter(self.tickets))]
+            self.tickets[_sha(t)] = now + self.ticket_ttl
+        return t
+
+    def take_ticket(self, t):
+        """use a ticket up: True when it was made here, is not used yet and has not expired."""
+        with self.ticket_lock:
+            exp = self.tickets.pop(_sha(t), None)
+        return exp is not None and exp > time.time()
+
+    also = ()  # the other listening addresses of the board (see listen_also)
+
+    def serve_forever(self, *a, **k):
+        for o in self.also:
+            threading.Thread(target=o.serve_forever, daemon=True).start()
+        super().serve_forever(*a, **k)
+
+    def shutdown(self):
+        for o in self.also:
+            o.shutdown()
+        super().shutdown()
+
     def server_close(self):  # closing the server closes its database
+        for o in self.also:
+            o.server_close()
         super().server_close()
         if getattr(self, "db", None):
             self.db.close()
 
 
-def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None):
+class Also(ThreadingHTTPServer):
+    """one more listening address of a board (see listen_also): it accepts the connections, and the board's own Server answers them"""
+
+    def __init__(self, addr, main):
+        self.main = main
+        if ":" in addr[0]:
+            self.address_family = socket.AF_INET6
+        super().__init__(addr, Handler)
+
+    def finish_request(self, request, client_address):
+        self.RequestHandlerClass(request, client_address, self.main)
+
+
+def listen_also(srv, host, canonical):
+    """when the canonical URL's host is a name (not an IP literal) that resolves to loopback addresses, listen on every one of them too, at the port the board has. Chrome tries [::1]
+    before 127.0.0.1 for localhost: a board that listens on 127.0.0.1 alone, addressed as localhost:<port>, could be impersonated by any program that listens on [::1]:<port>, which would
+    then be the board's origin for the browser, with its session and tickets. ValueError, one line that names the address, when one cannot be bound (srv stays as it was, closed by the
+    caller). An IP literal canonical URL, or none, is only host:port. ponytail: with port 0 the extra addresses must be free at the port the first one got; a clash is an error, run again."""
+    name = canonical_name(canonical)
+    if not name:
+        return
+    try:
+        found = {ai[4][0].split("%")[0] for ai in socket.getaddrinfo(name, None, type=socket.SOCK_STREAM)}
+    except OSError:  # a name that does not resolve has no address to guard
+        return
+    try:
+        own = ipaddress.ip_address(host)
+    except ValueError:
+        own = None
+    bound, port = {ipaddress.ip_address(srv.server_address[0])}, srv.server_address[1]
+    also = []
+    for ip in sorted((ipaddress.ip_address(a) for a in found), key=lambda i: (i.version, str(i))):
+        if not ip.is_loopback or ip in bound or (own is not None and own.is_unspecified and own.version == ip.version):  # the address of --host, or covered by its wildcard
+            continue
+        where = ("[%s]:%d" if ip.version == 6 else "%s:%d") % (ip, port)
+        try:
+            also.append(Also((str(ip), port), srv))
+        except OSError as e:
+            for o in also:
+                o.server_close()
+            raise ValueError("cannot listen on %s (an address of %s, the canonical host): %s" % (where, name, os.strerror(e.errno).lower() if e.errno else e))
+    srv.also = also
+
+
+def canonical_name(canonical):
+    """the host of the canonical URL, "" when it has none or is an IP literal (an address needs no name resolution, and nothing can split it)"""
+    try:
+        h = urllib.parse.urlsplit(canonical or "").hostname or ""
+        ipaddress.ip_address(h)
+        return ""
+    except ValueError:
+        return h
+
+
+def make_server(db_path, host="127.0.0.1", port=8787, token=None, allow=None, hook_token=None, name="", home_url="", cookie=None, canonical="", session_idle="", session_max=""):
     srv = Server((host, port), Handler)
+    srv.idle = parse_duration(session_idle)  # seconds a browser session may sit unused
+    srv.life = parse_duration(session_max)  # seconds a browser session may live, from its creation
+    srv.tickets, srv.ticket_lock = {}, threading.Lock()
     srv.db = DB(db_path)
     srv.db.allow = list(allow or [])
     srv.db.scrub = Scrubber.from_env(srv.db.allow)
     srv.token = token
+    srv.hook_token = hook_token  # a second token, accepted on POST /api/hook only (None: off)
     srv.fails = {}
+    srv.page = board_page(name, home_url, token is not None)  # name and home URL as check_board left them
+    srv.cookie = cookie or cookie_name(srv.server_address[1])  # the port it really got, also for port 0
+    srv.canon = canon_of(canonical) if canonical else None  # (origin, Host values): answer only there, see Handler.parse_request; None: any host
     return srv
 
 
@@ -1253,9 +1593,23 @@ def cmd_serve(a):
     token = env("SHEEPDOG_TOKEN", "BOARD_TOKEN")
     if token is None and not a.no_auth:
         sys.exit("SHEEPDOG_TOKEN is required (or pass --no-auth for local dev)")
+    hook_token = a.hook_token or os.environ.get("SHEEPDOG_HOOK_TOKEN") or None
+    if hook_token and hook_token == token:  # a hook-only token that equals the main token would let a hook-only session decide
+        sys.exit("SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
+    try:
+        name, home_url, cookie, canonical, session_idle, session_max = check_board(a.name or os.environ.get("SHEEPDOG_NAME"), a.home_url or os.environ.get("SHEEPDOG_HOME_URL"),
+                                                                                   a.cookie_name or os.environ.get("SHEEPDOG_COOKIE"), a.canonical_url or os.environ.get("SHEEPDOG_CANONICAL_URL"),
+                                                                                   a.session_idle or os.environ.get("SHEEPDOG_SESSION_IDLE"), a.session_max or os.environ.get("SHEEPDOG_SESSION_MAX"))
+    except ValueError as e:
+        sys.exit("sheepdog: %s" % e)
     dbp = a.db or env("SHEEPDOG_DB", "BOARD_DB") or data_db()
     allow = parse_allow(os.environ.get("SHEEPDOG_ALLOW"), a.allow)
-    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow)
+    srv = make_server(dbp, a.host, a.port, None if a.no_auth else token, allow, None if a.no_auth else hook_token, name, home_url, cookie, canonical, session_idle, session_max)
+    try:
+        listen_also(srv, a.host, canonical)
+    except ValueError as e:
+        srv.server_close()
+        sys.exit("sheepdog: %s" % e)
     srv.db.prune()
     stop = threading.Event()
 
@@ -1268,6 +1622,12 @@ def cmd_serve(a):
 
     threading.Thread(target=hourly, daemon=True).start()
     print("sheepdog on http://%s:%d (db %s, auth %s)" % (a.host, srv.server_address[1], dbp, "off" if a.no_auth else "token"), flush=True)
+    if srv.canon:
+        print("sheepdog: answering only at %s (a request on another host name is sent there)" % srv.canon[0], flush=True)
+    for o in srv.also:
+        print("sheepdog: also listening on %s (an address of %s, the canonical host)" % (("[%s]:%d" if ":" in o.server_address[0] else "%s:%d") % o.server_address[:2], canonical_name(canonical)), flush=True)
+    if srv.hook_token:
+        print("sheepdog: a hook-only token is accepted on POST /api/hook", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -1275,6 +1635,14 @@ def cmd_serve(a):
 
 
 # ---------------------------------------------------------------- client side (CLI + hook)
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a):  # the token goes to the address given and nowhere else: a redirect is an error
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def call(path, payload, timeout=10):
     url = env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/") + path
     h = {"Content-Type": "application/json"}
@@ -1282,7 +1650,7 @@ def call(path, payload, timeout=10):
         h["Authorization"] = "Bearer " + env("SHEEPDOG_TOKEN", "BOARD_TOKEN")
     req = urllib.request.Request(url, json.dumps(payload).encode(), h)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _OPENER.open(req, timeout=timeout) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         try:
@@ -1292,6 +1660,23 @@ def call(path, payload, timeout=10):
         sys.exit("error %d: %s" % (e.code, msg or e.reason))
     except OSError as e:
         sys.exit("cannot reach %s: %s" % (url, e))
+
+
+def cmd_open(print_only):
+    """sign the user's browser in: ask the running board for a one-time ticket (the main token, read like serve reads it, and no redirect followed) and open <url>/#ticket=<ticket> with `open`
+    (macOS) or `xdg-open`, or print that address. The ticket is good once, for 60 s: a fragment holding the token itself would stay in the browser's history, and `open` would put it in argv."""
+    t = call("/api/tickets", {}).get("ticket")
+    if not t:
+        sys.exit("the board gave no ticket")
+    link = "%s/#ticket=%s" % (env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/"), t)
+    if print_only:
+        print(link)
+        return
+    opener = "open" if sys.platform == "darwin" else "xdg-open"
+    try:
+        subprocess.run([opener, link], check=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        sys.exit("cannot open the browser with %s (%s); run it with --print and open the address yourself" % (opener, e))
 
 
 def reduce_hook(p, cut=True):
@@ -1317,16 +1702,71 @@ def reduce_hook(p, cut=True):
     return out
 
 
+def read_plain(path, limit, owner_only=False):
+    """up to `limit` bytes of a plain file; OSError for anything else (a folder, a device, a FIFO; with owner_only, a file group or others can access). It never waits: a FIFO with
+    no writer would block open() for ever and a hook must not hold Claude up, so the file is opened non-blocking and refused unless it is regular."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or (owner_only and st.st_mode & 0o077):
+            raise OSError("not a plain file%s: %s" % (" only its owner can read" if owner_only else "", path))
+        with os.fdopen(fd, "rb", closefd=False) as f:
+            return f.read(limit)
+    finally:
+        os.close(fd)
+
+
+def hook_route(cwd):
+    """SHEEPDOG_ROUTES names a JSON file, [{"dir": "/abs/path", "url": "http://127.0.0.1:8770", "token_file": "/abs/token"}, ...]. A hook from cwd belongs to the route whose dir is the
+    longest prefix of cwd (folder boundaries; ~ expanded, symlinks resolved, like the allowlist; a tie goes to the first in the file), and to that one only. Returns None when no route
+    holds cwd (no file, a broken one, no dir above cwd): the hook goes where it always went. Else (url, token) of that route, or ("", "") when it cannot be used: a url that is not
+    http or https, a token_file that is not an absolute path, or a file that is missing, empty, not a plain file or readable by group or others. The hook then posts nothing, to no
+    board: the folder belongs to that board and no other may get what its sessions say. Never raises, never waits."""
+    try:
+        path = os.path.expanduser(os.environ.get("SHEEPDOG_ROUTES") or "")
+        if not path or not isinstance(cwd, str) or not cwd.startswith("/"):
+            return None
+        routes, real, hits = json.loads(read_plain(path, 1 << 20).decode("utf-8")), os.path.realpath(cwd), []
+        for r in routes:
+            try:
+                d = os.path.expanduser(r["dir"])
+                if d.startswith("/"):
+                    d = os.path.realpath(d)
+                    if under(real, d):
+                        hits.append((len(d), r))
+            except (KeyError, TypeError, ValueError, AttributeError):  # an entry that is not an object, or has no usable dir
+                pass
+        if not hits:
+            return None
+        r = max(hits, key=lambda h: h[0])[1]  # the longest dir; max() keeps the first of equals, so a tie keeps file order
+    except Exception:  # noqa: BLE001
+        return None
+    try:
+        tf = os.path.expanduser(r["token_file"])
+        tok = read_plain(tf, 4096, owner_only=True).decode("utf-8", "replace").strip() if tf.startswith("/") and is_http_url(r["url"]) else ""
+        if tok:
+            return r["url"].rstrip("/"), tok
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        pass
+    return "", ""
+
+
 def cmd_hook():
     """Never raises, never blocks Claude for more than ~1 s. Prints (valid hook JSON) only when the server hands back board decisions
     for this folder on a UserPromptSubmit; ponytail: if the print fails after the server claimed them, they show as delivered but are lost."""
     try:
         p = reduce_hook(json.loads(sys.stdin.read(4_000_000)), cut=False)  # the server skips what it ignores (ordinary PreToolUse, SHEEPDOG_TOOL_EVENTS=0)
-        url = env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/") + "/api/hook"
+        url = env("SHEEPDOG_URL", "BOARD_URL", "http://127.0.0.1:8787").rstrip("/")
         h = {"Content-Type": "application/json"}
-        if env("SHEEPDOG_TOKEN", "BOARD_TOKEN"):
-            h["Authorization"] = "Bearer " + env("SHEEPDOG_TOKEN", "BOARD_TOKEN")
-        resp = urllib.request.urlopen(urllib.request.Request(url, json.dumps(p).encode(), h), timeout=1).read()
+        tok = env("SHEEPDOG_TOKEN", "BOARD_TOKEN") or os.environ.get("SHEEPDOG_HOOK_TOKEN")  # the main token when set (a normal session keeps getting decisions on its prompts), else the hook-only one: a spawned session holds only that
+        route = hook_route(p.get("cwd"))  # SHEEPDOG_ROUTES gives the folder a board, and that board alone
+        if route:
+            if not route[1]:  # whose token cannot be used: post nothing, and not to another board
+                return
+            url, tok = route
+        if tok:
+            h["Authorization"] = "Bearer " + tok
+        resp = urllib.request.urlopen(urllib.request.Request(url + "/api/hook", json.dumps(p).encode(), h), timeout=1).read()
         if resp:  # the server's reply is empty, or exactly the hook JSON
             sys.stdout.write(resp.decode("utf-8", "replace"))
             sys.stdout.flush()
@@ -1365,14 +1805,21 @@ def main():
         cmd_hook()
         sys.exit(0)
     ap = argparse.ArgumentParser(description="sheepdog: tiny task board for AI agent workflows",
-                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped; the old BOARD_* names still work)" % os.pathsep)
+                                 epilog="Env: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_ALLOW (server: folder roots separated by %s, hooks from elsewhere are dropped), SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL, SHEEPDOG_SESSION_IDLE, SHEEPDOG_SESSION_MAX (server: see serve --help), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)" % os.pathsep)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the server")
     s.add_argument("--db", help="database file (default: $SHEEPDOG_DB, else ~/.local/share/sheepdog/board.db)")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8787)
     s.add_argument("--no-auth", action="store_true", help="no token (local dev only)")
+    s.add_argument("--hook-token", metavar="TOKEN", help="a second token accepted only on POST /api/hook (default: $SHEEPDOG_HOOK_TOKEN; must differ from the main token)")
     s.add_argument("--allow", action="append", default=[], metavar="DIR", help="accept hooks only from DIR and below (repeatable; adds to $SHEEPDOG_ALLOW; none = every folder)")
+    s.add_argument("--name", help="the board's name, shown in the page title and the header (default: $SHEEPDOG_NAME)")
+    s.add_argument("--home-url", metavar="URL", help='an "All boards" link in the header, an http or https URL (default: $SHEEPDOG_HOME_URL)')
+    s.add_argument("--cookie-name", metavar="NAME", help="the name of the old sign-in cookie this board deletes when a browser still brings it; no cookie is set any more (default: $SHEEPDOG_COOKIE, else board_token_<port>)")
+    s.add_argument("--canonical-url", metavar="URL", help="the only URL the board answers at, an http or https URL; a request on another host name is sent there before any sign-in (default: $SHEEPDOG_CANONICAL_URL; none = any host)")
+    s.add_argument("--session-idle", metavar="DURATION", help="how long a browser session may sit unused before it ends: whole hours, minutes and seconds, such as 720h, 90m or 1h30m (default: $SHEEPDOG_SESSION_IDLE, else 720h)")
+    s.add_argument("--session-max", metavar="DURATION", help="how long a browser session may live in all, counted from its creation, however busy it is: written like --session-idle (default: $SHEEPDOG_SESSION_MAX, else 720h)")
     t = sub.add_parser("task", help="create or update a task")
     t.add_argument("key")
     t.add_argument("--title")
@@ -1400,6 +1847,8 @@ def main():
     w.add_argument("--cwd", default=os.environ.get("PWD") or os.getcwd())
     dn = sub.add_parser("done", help="acknowledge a board decision")
     dn.add_argument("id", type=int)
+    op = sub.add_parser("open", help="sign the browser in: open <SHEEPDOG_URL>/#ticket=<one-time ticket>")
+    op.add_argument("--print", action="store_true", dest="print_url", help="print the address instead of opening it (good once, for 60 s)")
     a = ap.parse_args()
     if a.cmd == "serve":
         return cmd_serve(a)
@@ -1416,10 +1865,13 @@ def main():
     if a.cmd == "done":
         print(json.dumps(call("/api/decision/%d/done" % a.id, {}), indent=2))
         return
+    if a.cmd == "open":
+        return cmd_open(a.print_url)
     if a.cmd == "task":
         out = call("/api/task", {"key": a.key, "title": a.title, "status": a.status, "project": a.project, "branch": a.branch,
                                  "worktree": a.worktree, "mr_url": a.mr, "note": a.note,
-                                 "next": a.next, "waiting": a.waiting, "parent": a.parent})
+                                 "next": a.next, "waiting": a.waiting, "parent": a.parent,
+                                 "cwd": os.environ.get("PWD") or os.getcwd()})  # lets a reply on a task with no review card find this folder's `sheepdog wait`
     elif a.cmd == "agent":
         out = call("/api/agent", {"id": a.id, "task": a.task, "name": a.name, "model": a.model, "status": a.status})
     else:
@@ -1428,7 +1880,7 @@ def main():
 
 
 # ---------------------------------------------------------------- the page (web/board.html)
-PAGE = fill(web("board.html"), THEME_JS=THEME_JS, BASE_CSS=BASE_CSS)
+PAGE = board_page(signout=True)  # the page of a board with no name and no home link that asks for a token; each server fills its own (make_server)
 
 if __name__ == "__main__":
     main()

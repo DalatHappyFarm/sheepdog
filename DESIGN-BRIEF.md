@@ -24,7 +24,7 @@ It is personal, single-user today; later the owner opens it from a phone while a
 ## 3. Users and jobs to be done (priority order)
 
 1. **"What needs me right now?"** Decisions to answer, reviews to do, merges to approve. Must be answerable in under 2 seconds on page load.
-2. **"Is anything stuck or broken?"** Failed agents, failed commands, blocked tasks, agents that went silent (stale).
+2. **"Is anything stuck or broken?"** Failed agents (a run that ended in failure), blocked tasks, agents that went silent (stale). A failed command inside a run is not a failure of the task: it stays visible as a quiet line in the feed.
 3. **"What is running and for how long?"** Live agents per task with elapsed time.
 4. **"Where is task N?"** Find any task fast (keyboard search), see its stage, next step, branch, MR, history.
 5. **"What did we finish today?"** And copy a standup summary.
@@ -43,7 +43,7 @@ Design so these could be added later as actions in the task panel.
 - `notes`: timestamped list.
 - `created_at` (start), `done_at` / `updated_at`; derived total time ("running 1h 23m" or "took 2h 05m").
 - `archived`.
-- Derived counts: agents running / done / failed / stale on this task; failed commands in the last 24 h.
+- Derived counts: agents running / done / failed / stale on this task; failed runs in the last 24 h. Failed commands are only counted in the feed's summary ("3 commands failed"), never as a failure.
 
 **Agent** (a sub-agent run, linked to a task by its description "Task 12 ..."):
 - `name` (e.g. "Build ingredient search"), `model` (sonnet/opus), `type` (analyst, developer, docs, general), `status` running / done / failed, plus derived **stale** (running but silent for 2 h), `started_at`, `ended_at`, `tool_uses`, `tokens`.
@@ -56,7 +56,7 @@ Realistic volumes: 5-25 active tasks, 0-8 agents running at once, 100-2,000 even
 
 1. **Header**: app name, counts ("2 need you · 3 running · 4 failed today"), live dot + "updated 14:02:31", search box, Alerts toggle (browser notification when a task newly needs you), tab title "(2) sheepdog".
 2. **Needs you** strip: rows with key, title, next step, link chips (MR, URLs in next).
-3. **Board (kanban)**: 7 status columns, colour-coded; cards show key, title, project · branch, MR chip, agent chips (running pulsing / done / failed / stale with duration), "N failed" chip, next step, "waiting: me" pill, "Started 10:42 · running 1h 23m"; each column scrolls internally after ~5.5 cards; empty columns collapse to a slim header; Done shows only the last 2 days with an "Earlier (n)" expander.
+3. **Board (kanban)**: 7 status columns, colour-coded; cards show key, title, project · branch, MR chip, agent chips (running pulsing / done / failed / stale with duration), "N agent failed" chip, next step, "waiting: me" pill, "Started 10:42 · running 1h 23m"; each column scrolls internally after ~5.5 cards; empty columns collapse to a slim header; Done shows only the last 2 days with an "Earlier (n)" expander.
 4. **Running now**: list of live agents (pulsing dot, task key, name, elapsed, model), stale ones greyed.
 5. **Today**: tasks done today (with MR) + "Also changed today: T1, T3 ..." + **Copy standup** button (Yesterday / Today / Blockers text to clipboard).
 6. **Live feed**: last 100 events, filter (all, failures, unlinked, per task), "all kinds" toggle (hides prompt/stop noise by default).
@@ -111,7 +111,7 @@ For each: anatomy, sizes, states (default, hover, focus, active, disabled, loadi
 
 Tasks:
 - T31 "Add ingredient search", recipe-app, feat/ingredient-search, status testing, waiting me, next "Review http://localhost:3000/recipes?q=basil, then say merge", started 13:05, running 4h 10m, agents 1 done.
-- T33 "Fix unit conversion rounding", recipe-app, done, PR #101, took 2h 05m, agents 4 done, 2 failed commands.
+- T33 "Fix unit conversion rounding", recipe-app, done, PR #101, took 2h 05m, agents 4 done, 1 failed agent.
 - T44 "Cut release 0.9", recipe-app, building, waiting agent, next "Changelog, tag, build, smoke test", running 12m.
 - T35 "Dark mode for the recipe card", done, #102, took 48m.
 - T27 "Shopping list: group items by aisle", shopping-list, testing, waiting me, next "Review the grouped list view".
@@ -120,5 +120,5 @@ Tasks:
 - One blocked task: T36 "Serve recipe photos from an image CDN", blocked, waiting po, next "Maintainer confirms the CDN account".
 
 Running agents: "Task 44 Release 0.9" (opus, 12m), "Task 27 Aisle grouping" (sonnet, 3m), one stale "Task 31 Measure search latency" (sonnet, idle 2h 14m).
-Failures today: 4 (e.g. "Bash failed: rg -n ... (exit 1)", "tsc: TS2322 in converter.test.ts").
+Failed runs today: 1. Failed commands in the feed: 4 (e.g. "Bash failed: rg -n ... (exit 1)", "tsc: TS2322 in converter.test.ts"), quiet lines that do not count as failures.
 Feed lines: "14:02 SubagentStop T35 Dark theme tokens done (sonnet, 3m 22s)", "13:58 status T33 building -> done", "13:41 fail T33 tsc TS2322 ...".

@@ -9,6 +9,7 @@
 //	sheepdog done <id>                   acknowledge a board decision
 //	sheepdog purge --outside-allow [--allow DIR ...] [--db PATH] [--dry-run]   drop the stored events and agents of folders outside the allowlist
 //	sheepdog scrub [--db PATH] [--dry-run] [--allow DIR ...]   rewrite the paths and names already stored (stop the server first)
+//	sheepdog open [--print]              sign the browser in: open <SHEEPDOG_URL>/#ticket=<one-time ticket> (--print: print it)
 //	sheepdog hook                        Claude Code hook: JSON on stdin, always exits 0
 //	sheepdog version                     the release this binary is, or the commit it was built from
 package main
@@ -19,10 +20,13 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -53,7 +57,7 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
-		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,version} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0 (the old BOARD_* names still work)")
+		fmt.Println("usage: sheepdog {serve,task,agent,archive,hook,brief,wait,done,open} ...\nEnv: SHEEPDOG_TOKEN, SHEEPDOG_HOOK_TOKEN (server: a second token accepted only on /api/hook, report only; hook: sent only when SHEEPDOG_TOKEN is unset), SHEEPDOG_URL (client, default http://127.0.0.1:8787), SHEEPDOG_DB, SHEEPDOG_TOOL_EVENTS=0, SHEEPDOG_NAME, SHEEPDOG_HOME_URL, SHEEPDOG_COOKIE, SHEEPDOG_CANONICAL_URL, SHEEPDOG_SESSION_IDLE, SHEEPDOG_SESSION_MAX (server: see serve --name, --home-url, --cookie-name, --canonical-url, --session-idle, --session-max), SHEEPDOG_ROUTES (hook: a JSON file that sends hooks to a board by folder; the old BOARD_* names still work)")
 		return
 	}
 	os.Exit(cli.Run(os.Args[1:]))
@@ -104,8 +108,9 @@ func dataDB() string {
 }
 
 func serve(args []string) int {
-	host, port, dbPath, noAuth := "127.0.0.1", 8787, "", false
+	host, port, dbPath, hookTok, noAuth := "127.0.0.1", 8787, "", "", false
 	var allow []string
+	var board server.Board
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		name, val, hasVal := strings.Cut(a, "=")
@@ -134,6 +139,20 @@ func serve(args []string) int {
 			port = n
 		case "--allow":
 			allow = append(allow, next())
+		case "--hook-token":
+			hookTok = next()
+		case "--name":
+			board.Name = next()
+		case "--home-url":
+			board.HomeURL = next()
+		case "--cookie-name":
+			board.Cookie = next()
+		case "--canonical-url":
+			board.Canonical = next()
+		case "--session-idle":
+			board.SessionIdle = next()
+		case "--session-max":
+			board.SessionMax = next()
 		case "--no-auth":
 			noAuth = true
 		default:
@@ -144,6 +163,23 @@ func serve(args []string) int {
 	tok := store.Env("SHEEPDOG_TOKEN", "BOARD_TOKEN", "")
 	if tok == "" && !noAuth {
 		fmt.Fprintln(os.Stderr, "SHEEPDOG_TOKEN is required (or pass --no-auth for local dev)")
+		return 1
+	}
+	if hookTok == "" {
+		hookTok = os.Getenv("SHEEPDOG_HOOK_TOKEN")
+	}
+	if hookTok != "" && hookTok == tok { // a hook-only token that equals the main token would let a hook-only session decide
+		fmt.Fprintln(os.Stderr, "SHEEPDOG_HOOK_TOKEN must differ from SHEEPDOG_TOKEN")
+		return 1
+	}
+	for setting, envName := range map[*string]string{&board.Name: "SHEEPDOG_NAME", &board.HomeURL: "SHEEPDOG_HOME_URL", &board.Cookie: "SHEEPDOG_COOKIE", &board.Canonical: "SHEEPDOG_CANONICAL_URL", &board.SessionIdle: "SHEEPDOG_SESSION_IDLE", &board.SessionMax: "SHEEPDOG_SESSION_MAX"} { // a flag beats the environment
+		if *setting == "" {
+			*setting = os.Getenv(envName)
+		}
+	}
+	board, err := server.CheckBoard(board)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "sheepdog:", err)
 		return 1
 	}
 	if dbPath == "" {
@@ -160,17 +196,24 @@ func serve(args []string) int {
 	al := store.ParseAllow(os.Getenv("SHEEPDOG_ALLOW"), allow)
 	db.SetAllow(al)
 	db.SetScrub(store.ScrubberFromEnv(al.Roots()))
-	var token *string
+	var token, hookToken *string
 	if !noAuth {
 		token = &tok
+		if hookTok != "" {
+			hookToken = &hookTok
+		}
 	}
 	if err := db.Prune(30, 200000); err != nil {
 		fmt.Fprintln(os.Stderr, "sheepdog: prune:", err)
 	}
-	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	lns, err := listenAll(host, port, board.Canonical)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "sheepdog:", err)
 		return 1
+	}
+	ln := lns[0]
+	if board.Cookie == "" {
+		board.Cookie = server.CookieName(ln.Addr().(*net.TCPAddr).Port) // the port it really got, also for --port 0
 	}
 	debug.SetGCPercent(25) // a small steady heap: the board is a few MB of live data
 	go func() {
@@ -178,14 +221,25 @@ func serve(args []string) int {
 			_ = db.Prune(30, 200000)
 		}
 	}()
-	srv := &http.Server{Handler: server.New(db, token), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
+	h := server.New(db, token, board)
+	h.HookToken = hookToken
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 	auth := "token"
 	if noAuth {
 		auth = "off"
 	}
 	fmt.Printf("sheepdog on http://%s:%d (db %s, auth %s)\n", host, ln.Addr().(*net.TCPAddr).Port, dbPath, auth)
+	if o := h.Origin(); o != "" {
+		fmt.Printf("sheepdog: answering only at %s (a request on another host name is sent there)\n", o)
+	}
+	for _, l := range lns[1:] {
+		fmt.Printf("sheepdog: also listening on %s (an address of %s, the canonical host)\n", l.Addr(), canonicalName(board.Canonical))
+	}
 	if al.Active() {
 		fmt.Printf("sheepdog: hooks accepted only from %s\n", strings.Join(al.Roots(), ", "))
+	}
+	if hookToken != nil {
+		fmt.Println("sheepdog: a hook-only token is accepted on POST /api/hook")
 	}
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
@@ -198,6 +252,9 @@ func serve(args []string) int {
 		_ = srv.Close()
 		close(done)
 	}()
+	for _, l := range lns[1:] { // ponytail: an extra listener that fails later is not reported; the first one is the board
+		go srv.Serve(l)
+	}
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		fmt.Fprintln(os.Stderr, "sheepdog:", err)
 		return 1
@@ -205,6 +262,62 @@ func serve(args []string) int {
 	<-done
 	db.Close()
 	return 0
+}
+
+// canonicalName is the host of the canonical URL, "" when it has none or is an IP literal (an address needs no name resolution, and nothing can split it).
+func canonicalName(canonical string) string {
+	u, err := url.Parse(canonical)
+	if err != nil || u.Hostname() == "" || net.ParseIP(u.Hostname()) != nil {
+		return ""
+	}
+	return u.Hostname()
+}
+
+// listenAll listens on host:port, and, when the canonical URL's host is a name (not an IP literal) that resolves to loopback addresses, on every one of them too, at the same port.
+// Chrome tries [::1] before 127.0.0.1 for localhost: a board that listens on 127.0.0.1 alone, addressed as localhost:<port>, could be impersonated by any program that listens on
+// [::1]:<port>, which would then be the board's origin for the browser, with its session and tickets. When one of the addresses cannot be bound the error is one line that names it.
+// An IP literal canonical URL, or none, is only host:port. ponytail: with port 0 the extra addresses must be free at the port the first one got; a clash is an error, run again.
+func listenAll(host string, port int, canonical string) ([]net.Listener, error) {
+	first, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		return nil, err
+	}
+	lns := []net.Listener{first}
+	name := canonicalName(canonical)
+	if name == "" {
+		return lns, nil
+	}
+	ips, _ := net.LookupIP(name) // a name that does not resolve has no address to guard
+	own, _ := netip.ParseAddr(host)
+	got := first.Addr().(*net.TCPAddr).Port
+	for _, ip := range ips {
+		a, _ := netip.AddrFromSlice(ip)
+		a = a.Unmap()
+		if !a.IsLoopback() || a == own || own.IsUnspecified() && own.Is4() == a.Is4() { // the address of --host, or covered by its wildcard
+			continue
+		}
+		if slices.ContainsFunc(lns, func(l net.Listener) bool { x, _ := netip.ParseAddrPort(l.Addr().String()); return x.Addr() == a }) {
+			continue
+		}
+		l, err := net.Listen("tcp", net.JoinHostPort(a.String(), strconv.Itoa(got)))
+		if err != nil {
+			for _, c := range lns {
+				c.Close()
+			}
+			reason := err.Error()
+			var oe *net.OpError
+			if errors.As(err, &oe) {
+				reason = oe.Err.Error()
+				var se *os.SyscallError
+				if errors.As(oe.Err, &se) {
+					reason = se.Err.Error()
+				}
+			}
+			return nil, fmt.Errorf("cannot listen on %s (an address of %s, the canonical host): %s", net.JoinHostPort(a.String(), strconv.Itoa(got)), name, reason)
+		}
+		lns = append(lns, l)
+	}
+	return lns, nil
 }
 
 // purge deletes what hooks from outside the allowlist left in the database (see store.Purge). It never touches tasks or decisions.

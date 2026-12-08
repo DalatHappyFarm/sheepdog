@@ -44,11 +44,12 @@ marker path{fill:var(--t2)}
 <ul>
 <li><code>bin/sheepdog</code>: the server, the CLI and the hook client, one static binary built from <code>cmd/sheepdog</code> with <code>internal/store</code>, <code>internal/server</code> and <code>internal/cli</code> (Go; one dependency, modernc.org/sqlite, no CGO; the <code>web/</code> pages and the <code>brand/</code> PNGs are embedded)</li>
 <li><code>web/</code>: the pages, shared by both implementations; <code>sheepdog.py</code> and <code>test_sheepdog.py</code>: the Python original, kept as the rollback and as the contract's reference</li>
-<li>tests: <code>go test ./...</code>, <code>python3 -m unittest</code>, <code>contract/run.py</code> (a 224-step contract, golden from Python, run against either server) and <code>contract/bench.py</code></li>
+<li>tests: <code>go test ./...</code>, <code>python3 -m unittest</code>, <code>contract/run.py</code> (a contract recorded from the Python server and run against either) and <code>contract/bench.py</code></li>
 <li>hooks: accepted only from the folders in <code>SHEEPDOG_ALLOW</code> (or <code>serve --allow DIR</code>) and below when it is set, every folder when it is not; <code>sheepdog purge --outside-allow</code> removes what other folders left</li>
+<li>boards: <code>serve --name</code> and <code>--home-url</code> name a board and link it to a page that lists your boards; a browser signs in with a one-time ticket (<code>sheepdog open</code>) or the token and keeps a session in its own storage (<code>--session-idle</code>, <code>--session-max</code>), and the board sets no cookie; <code>--canonical-url</code> makes it answer at one host and port only; <code>SHEEPDOG_ROUTES</code> sends <code>sheepdog hook</code> to the board of the session's folder</li>
 <li>privacy: paths and names are rewritten before anything is stored (a folder under an allowed root becomes <code>name:path</code>, the home directory <code>~</code>, temp dirs <code>&lt;tmp&gt;</code>, the user and host name <code>&lt;user&gt;</code> and <code>&lt;host&gt;</code>); <code>sheepdog scrub</code> rewrites rows stored earlier</li>
-<li><code>.token</code>: the access token (SHEEPDOG_TOKEN); <code>~/.local/share/sheepdog/board.db</code>: the SQLite data</li>
-<li><code>~/.claude/settings.json</code>: the hook entries (curl to <code>/api/hook</code>)</li>
+<li><code>.token</code>: the access token (SHEEPDOG_TOKEN; an optional second one, SHEEPDOG_HOOK_TOKEN, is accepted on <code>POST /api/hook</code> only, for sessions that may report but not decide); <code>~/.local/share/sheepdog/board.db</code>: the SQLite data</li>
+<li><code>~/.claude/settings.json</code>: the hook entries (<code>sheepdog hook</code>, which posts JSON to <code>/api/hook</code>; every POST must send <code>Content-Type: application/json</code>)</li>
 <li>your orchestrator's wrapper script (optional): it calls the CLI (<code>bin/sheepdog</code>, or <code>python3 sheepdog.py</code>)</li></ul>
 <h2>Numbers</h2>
 <ul>{{NUMBERS}}</ul>

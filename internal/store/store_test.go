@@ -354,6 +354,35 @@ func TestOutsideUserPromptNeverDelivers(t *testing.T) {
 	}
 }
 
+func TestIngestReportStoresButNeverDelivers(t *testing.T) {
+	db := open(t)
+	up(t, db, map[string]any{"key": "D1", "title": "t"})
+	if _, err := db.SetBrief("D1", map[string]any{"brief": "x", "cwd": "/work/in", "options": []any{map[string]any{"id": "go", "label": "Go"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Decide("D1", map[string]any{"action": "option", "option": "go"}); err != nil {
+		t.Fatal(err)
+	}
+	prompt := map[string]any{"hook_event_name": "UserPromptSubmit", "session_id": "p", "cwd": "/work/in/x", "prompt": "hi"}
+	n := func(q string) int64 { return ri(db.Q(q)[0], "n") }
+	events := n("SELECT COUNT(*) n FROM events")
+	if err := db.IngestReport(prompt); err != nil {
+		t.Fatal(err)
+	}
+	if n("SELECT COUNT(*) n FROM events") != events+1 {
+		t.Error("the report path must store the prompt like any other hook")
+	}
+	if n("SELECT COUNT(*) n FROM decisions WHERE status='pending'") != 1 {
+		t.Error("the report path claimed a decision")
+	}
+	if err := db.IngestReport(map[string]any{"session_id": "x"}); err == nil {
+		t.Error("a missing event name is still an error on the report path")
+	}
+	if got, err := db.Ingest(prompt); err != nil || len(got) != 1 {
+		t.Errorf("the same prompt through Ingest must deliver: %v %v", got, err)
+	}
+}
+
 func TestPurge(t *testing.T) {
 	db := open(t)
 	up(t, db, map[string]any{"key": "T1", "title": "keep me", "worktree": "/work/in/wt"})
@@ -498,12 +527,13 @@ func TestRewriteMatchesPython(t *testing.T) {
 
 func TestScrubRowsRewritesOldRowsAndIsIdempotent(t *testing.T) {
 	db := open(t)
-	db.SetScrub(NewScrubber(nil, ScrubConfig{})) // rows are written the way an old server wrote them: raw
-	up(t, db, map[string]any{"key": "T1", "title": "t", "worktree": "/Users/jdoe/dev/alpha/wt", "note": "from /Users/jdoe/x"})
-	if _, err := db.SetBrief("T1", map[string]any{"brief": "see /tmp/a/b/c.txt by jdoe", "cwd": "/Users/jdoe/dev/alpha", "options": []any{map[string]any{"id": "go", "label": "Go jdoe", "hint": "/Users/jdoe/h"}}}); err != nil {
+	db.SetScrub(NewScrubber(nil, ScrubConfig{}))                            // rows are written the way an old server wrote them: raw
+	const card = "run git -C /Users/jdoe/p pull /Users/jdoe/dev/alpha main" // a card is stored as written, then and now
+	up(t, db, map[string]any{"key": "T1", "title": "t", "worktree": "/Users/jdoe/dev/alpha/wt", "note": "from /Users/jdoe/x and /tmp/a/b/c.txt by jdoe"})
+	if _, err := db.SetBrief("T1", map[string]any{"brief": card, "cwd": "/Users/jdoe/dev/alpha", "options": []any{map[string]any{"id": "go", "label": "Go", "hint": "h"}}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Decide("T1", map[string]any{"action": "reply", "text": "ok /home/jdoe/z"}); err != nil {
+	if _, err := db.Decide("T1", map[string]any{"action": "reply", "text": "ok"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Ingest(map[string]any{"hook_event_name": "PostToolUse", "session_id": "s", "cwd": "/Users/jdoe/dev/alpha/web", "agent_id": "a", "tool_name": "Bash", "tool_input": map[string]any{"command": "ls /Users/jdoe/dev/alpha/web jdoes-mbp"}}); err != nil {
@@ -544,7 +574,7 @@ func TestScrubRowsRewritesOldRowsAndIsIdempotent(t *testing.T) {
 	}
 	after := snap()
 	for _, bad := range []string{"jdoe", "jdoes-mbp", "/Users/", "/home/", "/tmp/"} {
-		if strings.Contains(after, bad) {
+		if strings.Contains(strings.ReplaceAll(after, card, ""), bad) {
 			t.Errorf("%q survived the scrub", bad)
 		}
 	}
@@ -556,6 +586,9 @@ func TestScrubRowsRewritesOldRowsAndIsIdempotent(t *testing.T) {
 	}
 	if snap() != after {
 		t.Error("a second scrub changed the data")
+	}
+	if tk := db.getTask("T1"); rs(tk, "brief") != card {
+		t.Errorf("the scrub rewrote a card, which is stored as written: %q", rs(tk, "brief"))
 	}
 	if !strings.Contains(after, "alpha:web") || !strings.Contains(after, "tmp\\u003e/c.txt") {
 		t.Errorf("the rewritten forms must be there: %s", after)
@@ -641,5 +674,96 @@ func TestRewriteComesBeforeTheCuts(t *testing.T) {
 	up(t, db, map[string]any{"key": "C1", "title": long})
 	if title := rs(db.GetTask("C1"), "title"); strings.Contains(title, "jd") || !strings.HasSuffix(title, "alpha:zzz") {
 		t.Errorf("title tail: %q", title[max(0, len(title)-30):])
+	}
+}
+
+func TestSessionsIdleAndLifetimeExpiryAndRefresh(t *testing.T) {
+	db := open(t)
+	last := func(h string) int64 {
+		r := db.Q("SELECT last_used FROM sessions WHERE hash=?", h)
+		if len(r) == 0 {
+			return -1
+		}
+		return ri(r[0], "last_used")
+	}
+	const day, life = 24 * 3600, 30 * 24 * 3600
+	if db.SessionUse("h1", day, life) {
+		t.Fatal("a session that was never stored is good")
+	}
+	if err := db.SessionNew("h1", day, life); err != nil {
+		t.Fatal(err)
+	}
+	if !db.SessionUse("h1", day, life) {
+		t.Fatal("a new session is refused")
+	}
+	// a use refreshes the last-use time at most once a minute: 30 s old is left alone, 61 s old is refreshed
+	n := time.Now().Unix()
+	db.X("UPDATE sessions SET last_used=? WHERE hash='h1'", n-30)
+	db.SessionUse("h1", day, life)
+	if got := last("h1"); got != n-30 {
+		t.Errorf("a use 30 s after the last one wrote the row (%d, want %d)", got, n-30)
+	}
+	db.X("UPDATE sessions SET last_used=? WHERE hash='h1'", n-61)
+	db.SessionUse("h1", day, life)
+	if got := last("h1"); got < n {
+		t.Errorf("a use 61 s after the last one left the row at %d (now %d)", got, n)
+	}
+	// idle for longer than the idle time: refused, and the row is deleted when it is met
+	db.X("UPDATE sessions SET last_used=? WHERE hash='h1'", n-day-5)
+	if db.SessionUse("h1", day, life) || last("h1") != -1 {
+		t.Error("an expired session is good or was kept")
+	}
+	// an idle time of a few seconds (a test's) is refreshed under use, or the session would run out while it is used
+	if err := db.SessionNew("h2", 4, life); err != nil {
+		t.Fatal(err)
+	}
+	db.X("UPDATE sessions SET last_used=? WHERE hash='h2'", n-3)
+	if !db.SessionUse("h2", 4, life) || last("h2") < n {
+		t.Error("a short-lived session in use was not refreshed")
+	}
+	// a new session clears the expired ones away, and end / revoke delete
+	db.X("INSERT INTO sessions(hash,created_at,last_used) VALUES('old',1,1)")
+	if err := db.SessionNew("h3", day, life); err != nil {
+		t.Fatal(err)
+	}
+	if last("old") != -1 {
+		t.Error("an expired session survived a new one")
+	}
+	db.SessionEnd("h3")
+	if last("h3") != -1 || last("h2") == -1 {
+		t.Error("SessionEnd must delete that session only")
+	}
+	if err := db.SessionNew("h4", day, life); err != nil {
+		t.Fatal(err)
+	}
+	if got := db.SessionsRevoke(); got != 2 {
+		t.Errorf("revoked %d, want 2 (h2 and h4)", got)
+	}
+	if got := db.SessionsRevoke(); got != 0 || db.SessionUse("h2", day, life) {
+		t.Errorf("a second revoke: %d", got)
+	}
+	// the lifetime: a session older than it ends however busy it was, one younger does not, and a new session clears the old ones away
+	const hour = 3600
+	if err := db.SessionNew("m1", day, hour); err != nil {
+		t.Fatal(err)
+	}
+	n = time.Now().Unix()
+	db.X("UPDATE sessions SET created_at=? WHERE hash='m1'", n-hour+30)
+	if !db.SessionUse("m1", day, hour) {
+		t.Error("a session 30 s short of its lifetime is refused")
+	}
+	db.X("UPDATE sessions SET created_at=? WHERE hash='m1'", n-hour-30) // used a moment ago, and still too old
+	if db.SessionUse("m1", day, hour) || last("m1") != -1 {
+		t.Error("a session past its lifetime is good or was kept")
+	}
+	if err := db.SessionNew("m2", day, hour); err != nil {
+		t.Fatal(err)
+	}
+	db.X("UPDATE sessions SET created_at=? WHERE hash='m2'", n-hour-30)
+	if err := db.SessionNew("m3", day, hour); err != nil {
+		t.Fatal(err)
+	}
+	if last("m2") != -1 || last("m3") == -1 {
+		t.Error("a new session must clear away the sessions past their lifetime, and keep itself")
 	}
 }

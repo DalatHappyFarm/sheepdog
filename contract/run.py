@@ -15,8 +15,10 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import shlex
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -26,22 +28,26 @@ import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from harness import LOCAL_OFF, ROOT, TOKEN, Server  # noqa: E402
+from harness import LOCAL_OFF, ROOT, TOKEN, Server, free_port  # noqa: E402
 import fixture  # noqa: E402
 
-TS_KEYS = {"ts", "created_at", "updated_at", "started_at", "ended_at", "last_event_at", "done_at", "brief_at", "delivered_at", "end_at"}
+TS_KEYS = {"ts", "created_at", "updated_at", "started_at", "ended_at", "last_event_at", "done_at", "brief_at", "delivered_at", "end_at", "last_used"}
+HEX64 = re.compile(r"[0-9a-f]{64}")
 REV_KEYS = {"rev", "cursor"}
 JSON_COLS = {"notes", "data", "brief_options"}  # columns that hold JSON text
-KEEP_HEADERS = ("Cache-Control", "X-Content-Type-Options", "Location", "Set-Cookie", "Retry-After")
+KEEP_HEADERS = ("Cache-Control", "X-Content-Type-Options", "Content-Security-Policy", "Location", "Set-Cookie", "Retry-After")
 SYNTAX = "<json syntax error>"
 
 
 def norm(v):
-    """rules 1 to 3 of contract/README.md: timestamps and revs become placeholders, events' data is compared parsed, nothing else changes."""
+    """rules 1 to 3 and 8 of contract/README.md: timestamps and revs become placeholders, events' data is compared parsed, a ticket or a session (64 hex characters, random) is written
+    "<64 hex>" and a stored session hash "<hash>"; nothing else changes."""
     if isinstance(v, dict):
         return {k: (norm(jsonish(x)) if k == "data" and isinstance(x, str) and isinstance(jsonish(x), dict) else
                     "<ts>" if k in TS_KEYS and isinstance(x, int) and not isinstance(x, bool) else
-                    "<rev>" if k in REV_KEYS and isinstance(x, int) and not isinstance(x, bool) else norm(x)) for k, x in v.items()}
+                    "<rev>" if k in REV_KEYS and isinstance(x, int) and not isinstance(x, bool) else
+                    "<64 hex>" if k in ("ticket", "session") and isinstance(x, str) and HEX64.fullmatch(x) else
+                    "<hash>" if k == "hash" and isinstance(x, str) and HEX64.fullmatch(x) else norm(x)) for k, x in v.items()}
     if isinstance(v, list):
         return [norm(x) for x in v]
     return v
@@ -63,15 +69,26 @@ class Rec:
         self.n += 1
         return "%03d-%s" % (self.n, name)
 
+    @property
+    def cookie(self):
+        """the name the sign-in cookie of the server under test had before sessions (and the server still deletes): named after its port, which differs on every run"""
+        return "board_token_%d" % self.srv.port
+
+    def note(self, name, **facts):
+        """a step that records facts about what a page holds (a title, a link), for pages that are otherwise only recorded as a hash"""
+        self.http_steps.append(dict(step=self.name(name), **facts))
+
     # -- HTTP
-    def h(self, name, method, path, body=None, auth=True, hdr=None, page=None, syntax=False, token=TOKEN):
+    def h(self, name, method, path, body=None, auth=True, hdr=None, page=None, syntax=False, token=TOKEN, addr="127.0.0.1"):
         headers = dict(hdr or {})
         if auth:
             headers["Authorization"] = "Bearer " + token
         if isinstance(body, (dict, list)):
             body = json.dumps(body).encode()
-            headers.setdefault("Content-Type", "application/json")
-        c = http.client.HTTPConnection("127.0.0.1", self.srv.port, timeout=60)
+        if method == "POST":
+            headers.setdefault("Content-Type", "application/json")  # every POST route takes JSON; a step that sends something else says so ("" sends no Content-Type)
+        headers = {k: v for k, v in headers.items() if v != ""}
+        c = http.client.HTTPConnection(addr, self.srv.port, timeout=60)
         c.request(method, path, body, headers)
         r = c.getresponse()
         data = r.read()
@@ -82,6 +99,8 @@ class Rec:
             if syntax and r.status == 400 and isinstance(parsed, dict) and "error" in parsed:
                 parsed = dict(parsed, error=SYNTAX)  # rule 4
             shown = norm(parsed)
+            if r.status == 421 and isinstance(shown, dict) and isinstance(shown.get("error"), str):
+                shown["error"] = shown["error"].replace(":%d" % self.srv.port, ":<port>")  # rule 7: the canonical URL in the answer names the port of the server under test
         elif ct.startswith("text/html") or ct.startswith("image/"):
             shown = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
             if page:
@@ -94,9 +113,10 @@ class Rec:
         else:
             parsed = data.decode("utf-8", "replace")
             shown = parsed
+        self.last = r  # for a stage that needs a header the record leaves out (the value of a Set-Cookie)
         # the zone shift (LOCAL_OFF) is not part of the contract: it is recorded as off=0
         step = {"step": self.name(name), "request": ("%s %s" % (method, path)).replace("off=%d" % LOCAL_OFF, "off=0"), "status": r.status, "content_type": ct,
-                "headers": {k: r.getheader(k) for k in KEEP_HEADERS if r.getheader(k) is not None}, "body": shown}
+                "headers": {k: re.sub(r"#ticket=[0-9a-f]{64}", "#ticket=<64 hex>", r.getheader(k).replace(self.cookie, "board_token_<port>").replace(":%d" % self.srv.port, ":<port>")) for k in KEEP_HEADERS if r.getheader(k) is not None}, "body": shown}
         self.http_steps.append(step)
         return r.status, parsed
 
@@ -108,15 +128,16 @@ class Rec:
 
     # -- CLI
     def cli_env(self):
-        return dict(os.environ, SHEEPDOG_URL=self.srv.url, SHEEPDOG_TOKEN=TOKEN, TZ="UTC", PWD="/work/cli")
+        return dict(os.environ, SHEEPDOG_URL=self.srv.url, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_ROUTES="", TZ="UTC", PWD="/work/cli")
 
     def cli(self, name, args, stdin=None):
         p = subprocess.run(self.cli_cmd + args, env=self.cli_env(), input=stdin, capture_output=True, text=True, timeout=60)
         return self.cli_record(name, args, p.returncode, p.stdout, p.stderr, stdin)
 
     def cli_record(self, name, args, code, out, err, stdin=None):
+        shown = re.sub(r"#ticket=[0-9a-f]{64}", "#ticket=<64 hex>", out).replace(":%d" % self.srv.port, ":<port>")  # an address `open --print` gives: the port and the ticket differ on every run
         step = {"step": self.name(name), "args": " ".join(args).replace(self.tmp, "<tmp>"), "stdin": stdin and stdin[:80], "exit": code,
-                "stdout": norm(jsonish(out)) if out.strip() else "", "stderr": err.strip()}
+                "stdout": norm(jsonish(shown)) if shown.strip() else "", "stderr": err.strip()}
         self.cli_steps.append(step)
         return jsonish(out)
 
@@ -134,20 +155,21 @@ def hook(sid="sess-e2e", cwd="/work/e2e", **p):
 def scenario(r):
     # ---------------------------------------------------------------- pages and auth
     r.get("board-page", "/", page="board.html")
-    r.get("login-page-no-token", "/", auth=False, hdr={"Accept": "text/html"}, page="login.html")
-    r.get("root-no-token-plain", "/", auth=False)
+    r.get("board-page-no-token", "/", auth=False, hdr={"Accept": "text/html"}, page="board.html")  # the same bytes for everyone: it holds no board data
+    r.get("board-page-no-token-plain", "/", auth=False, page="board.html")
+    r.get("board-page-bad-token", "/", token="nope", page="board.html")
     r.get("state-no-token", "/api/state", auth=False)
     r.get("state-bad-token", "/api/state", token="nope")
-    r.get("standup-lowercase-bearer", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Authorization": "bearer " + TOKEN})
-    r.get("token-query-signs-in", "/?token=" + TOKEN, auth=False)
-    r.get("token-query-wrong", "/?token=wrong", auth=False)
-    r.get("token-query-wrong-html", "/?token=wrong", auth=False, hdr={"Accept": "text/html"}, page="login.html")
-    r.get("cookie-ok", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Cookie": "other=1; board_token=" + urllib.parse.quote(TOKEN)})
-    r.get("cookie-bad", "/api/standup?off=%d" % LOCAL_OFF, auth=False, hdr={"Cookie": "board_token=wrong"})
+    r.get("standup-lowercase-bearer", "/api/standup?off=0", auth=False, hdr={"Authorization": "bearer " + TOKEN})
+    r.get("token-query-right-token-goes-to-the-front-page", "/?token=" + TOKEN, auth=False)  # an old link: the front page whatever the token, never compared: no ticket, no cookie, the same answer as a wrong one
+    r.get("token-query-wrong", "/?token=wrong", auth=False)  # to the front page; it never counts against the throttle at the end
+    r.get("token-query-wrong-html", "/?token=wrong", auth=False, hdr={"Accept": "text/html"})
+    r.get("cookie-signs-nobody-in", "/api/standup?off=0", auth=False, hdr={"Cookie": "other=1; %s=%s" % (r.cookie, urllib.parse.quote(TOKEN))})  # no cookie authenticates anything; the old one is deleted
+    r.get("cookie-wrong-value", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=wrong"})
     r.post("post-no-token", "/api/task", {"key": "X"}, auth=False)
     r.post("post-unknown-no-token", "/api/nope", auth=False)
     r.get("architecture", "/architecture", page="architecture.html")
-    r.get("architecture-no-token", "/architecture", auth=False)
+    r.get("architecture-no-token", "/architecture", auth=False, page="architecture.html")  # public: routes, tables and numbers are no board data
     for n in ("icon-126.png", "icon-64.png", "favicon-32.png", "hero.png"):
         r.get("brand-" + n, "/brand/" + n, auth=False)
     r.get("brand-with-token-too", "/brand/icon-64.png", auth=True)
@@ -157,9 +179,15 @@ def scenario(r):
     r.get("brand-traversal-encoded", "/brand/..%2Fsheepdog.py", auth=False)
     r.get("brand-traversal-encoded-dots", "/brand/%2e%2e/README.md", auth=False)
     r.get("brand-empty-name", "/brand/", auth=False)
-    r.post("login-wrong", "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"}, page="login-error.html")
-    r.post("login-json-body", "/login", {"token": TOKEN}, auth=False)
-    r.post("login-ok", "/login", ("token=" + urllib.parse.quote(TOKEN)).encode(), auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
+    r.post("login-is-gone-no-token", "/login", {"token": "wrong"}, auth=False, hdr={"Accept": "text/html"})
+    r.post("login-is-gone", "/login", {})
+    r.post("login-form-of-an-old-page", "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"})  # not JSON: refused before the route is looked at
+    r.get("signout-is-an-old-link", "/signout", auth=False)  # the page signs out by itself
+    # a request-target that starts with // is read with one slash, by both servers (<board>//#ticket= still opens the page)
+    r.get("board-page-double-slash", "//", auth=False, hdr={"Accept": "text/html"}, page="board.html")
+    r.get("board-page-double-slash-and-query", "//?x=1", auth=False, page="board.html")
+    r.get("standup-double-slash", "//api/standup?off=0")
+    r.get("unknown-triple-slash", "///nope", auth=False)
 
     # ---------------------------------------------------------------- reads on the fixture
     _, st = r.get("state-full", "/api/state")
@@ -187,6 +215,9 @@ def scenario(r):
     r.post("task-update-same-status", "/api/task", {"key": "N1", "status": "building", "title": "Renamed"})
     r.post("task-done", "/api/task", {"key": "N1", "status": "done", "note": "token=abc123secret all good"})
     r.post("task-reopen", "/api/task", {"key": "N1", "status": "testing"})
+    r.post("task-dropped-create", "/api/task", {"key": "N4", "title": "Dropped job", "status": "dropped", "waiting": "me"})  # over, never needs you, has an end
+    r.post("task-drop-running", "/api/task", {"key": "N5", "title": "Dropped later", "status": "building", "waiting": "me"})
+    r.post("task-drop-running-then", "/api/task", {"key": "N5", "status": "dropped"})
     r.post("task-secrets-redacted", "/api/task", {"key": "N1", "next": "use Authorization: Bearer abcdefghijkl123 and password=hunter22", "note": "AKIA" + "ABCDEFGHIJKLMNOP key"})
     r.post("task-minimal", "/api/task", {"key": "N2"})
     r.post("task-title-clip-500", "/api/task", {"key": "N3", "title": "t" * 600})
@@ -228,6 +259,7 @@ def scenario(r):
     r.post("brief-ok", "/api/task/N1/brief", {"brief": "# Review N1\n\nAll good, token=zzzzzzzz1\n", "cwd": "/work/n1",
                                               "options": [{"id": "merge", "label": "Approve and merge", "hint": "ships it", "primary": True}, {"id": "hold", "label": "Hold"}]})
     r.post("brief-on-done-task-keeps-status", "/api/task/F6/brief", {"brief": "late card"})
+    r.post("brief-on-dropped-task-keeps-status", "/api/task/N4/brief", {"brief": "late card"})
     r.post("brief-empty", "/api/task/N1/brief", {"brief": "   "})
     r.post("brief-too-many-options", "/api/task/N1/brief", {"brief": "x", "options": [{"id": "o%d" % i, "label": "L"} for i in range(6)]})
     r.post("brief-options-not-list", "/api/task/N1/brief", {"brief": "x", "options": "merge"})
@@ -339,14 +371,31 @@ def scenario(r):
     # ---------------------------------------------------------------- the CLI (client side of the same routes)
     cli_scenario(r)
 
-    # ---------------------------------------------------------------- login throttle (last: five failures per address per minute)
-    for i in range(3):
-        r.post("login-wrong-%d" % (i + 3), "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"})
-    r.post("login-sixth-attempt-throttled", "/login", b"token=wrong", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
-    r.post("login-right-token-also-throttled", "/login", ("token=" + urllib.parse.quote(TOKEN)).encode(), auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
+    # ---------------------------------------------------------------- sign-in throttle (last: only a wrong token at /api/session counts, five per address per minute)
+    r.post("session-wrong-ticket-is-not-counted", "/api/session", {"ticket": "0" * 64}, auth=False)  # a wrong ticket: 401, never counted
+    r.get("token-query-wrong-again", "/?token=wrong", auth=False)  # nor is a wrong /?token= link: four uncounted failures by now (three wrong links and a wrong ticket)
+    for n in range(1, 6):
+        r.post("session-wrong-token-%d-of-5" % n, "/api/session", {"token": "wrong"}, auth=False)
+    r.post("session-sixth-wrong-token-throttled", "/api/session", {"token": "wrong"}, auth=False)
+    r.post("session-right-token-also-throttled", "/api/session", {"token": TOKEN}, auth=False)
+    r.get("token-query-right-token-is-not-throttled", "/?token=" + TOKEN, auth=False)  # the old link is not the form: the front page, throttle or not
+    r.post("session-ticket-is-not-throttled", "/api/session", {"ticket": r.post("ticket-while-throttled", "/api/tickets")[1]["ticket"]}, auth=False)
+    r.post("session-wrong-ticket-is-not-throttled", "/api/session", {"ticket": "0" * 64}, auth=False)  # a 401, not a 429
+    r.post("session-bad-body-is-not-throttled", "/api/session", {}, auth=False)  # a 400: it is no guess
 
 
 def cli_scenario(r):
+    # the long-poll of the wait step starts here, long before the decision is made: starting a process and having it connect took longer than a fixed sleep on a busy machine
+    wait = subprocess.Popen(r.cli_cmd + ["wait", "--cwd", "/work/gamma"], env=r.cli_env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        cli_steps(r, wait)
+    finally:
+        if wait.poll() is None:  # a step failed before it delivered: `wait` would retry for ever against a server that is gone
+            wait.kill()
+            wait.wait()
+
+
+def cli_steps(r, wait):
     r.cli("task-create", ["task", "G1", "--title", "CLI task", "--project", "gamma", "--branch", "feat/g1", "--worktree", "/work/gamma/g1",
                           "--mr", "https://gitlab.example.com/g/p/-/merge_requests/11", "--next", "begin", "--waiting", "agent", "--note", "created by the CLI"])
     r.cli("task-status-running", ["task", "G1", "--status", "running"])
@@ -363,17 +412,18 @@ def cli_scenario(r):
     r.cli("brief-bad-primary", ["brief", "G1", "--file", brief, "--option", "go|Go", "--primary", "nope"])
     r.cli("brief-too-many", ["brief", "G1", "--file", brief] + sum([["--option", "o%d|L" % i] for i in range(6)], []))
     r.cli("brief-unknown-task", ["brief", "NOPE", "--file", brief])
-    # wait: the long-poll starts first, the developer then decides on the board, the poll delivers it
-    p = subprocess.Popen(r.cli_cmd + ["wait", "--cwd", "/work/gamma"], env=r.cli_env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    # wait: the long-poll started first (see the top), the developer then decides on the board, the poll delivers it
     time.sleep(1.5)
     _, dec = r.post("cli-wait-decision-while-waiting", "/api/task/G1/decision", {"action": "option", "option": "go"})
-    out, err = p.communicate(timeout=30)
-    r.cli_record("wait-delivers-decision", ["wait", "--cwd", "/work/gamma"], p.returncode, out, err)
+    out, err = wait.communicate(timeout=30)
+    r.cli_record("wait-delivers-decision", ["wait", "--cwd", "/work/gamma"], wait.returncode, out, err)
     did = int(out.split("#", 1)[1].split()[0])
     r.cli("done", ["done", str(did)])
     r.cli("done-unknown", ["done", "99999"])
     r.cli("archive", ["archive", "G2"])
     r.cli("archive-unknown", ["archive", "NOPE"])
+    link = r.cli("open-print-gives-a-ticket-address", ["open", "--print"])  # `open` itself starts a browser: --print is what a contract can run
+    r.post("open-ticket-signs-in", "/api/session", {"ticket": link.strip().split("#ticket=")[1]}, auth=False)
     # the hook command: reduces the payload, posts it, prints the reply only when decisions wait, always exits 0
     r.post("cli-hook-task", "/api/task", {"key": "H1", "title": "Hook CLI task", "worktree": "/work/hk/h1"})
     r.post("cli-hook-brief", "/api/task/H1/brief", {"brief": "## H1\ngo?", "cwd": "/work/hk", "options": [{"id": "yes", "label": "Yes"}]})
@@ -424,14 +474,15 @@ def alt_stage(cmd, tmp, cli_cmd):
     r = Rec(srv, cli_cmd, tmp)
     try:
         r.get("state-without-token", "/api/state", auth=False)
-        r.get("board-without-token", "/", auth=False, page="board.html")
+        r.get("board-without-token", "/", auth=False)
         r.get("token-query-ignored", "/?token=anything", auth=False)
-        r.post("login-when-no-auth", "/login", b"token=x", auth=False, hdr={"Content-Type": "application/x-www-form-urlencoded"})
+        r.post("login-is-gone-when-no-auth", "/login", {"token": "x"}, auth=False)
         r.post("task-without-token", "/api/task", {"key": "A1", "title": "no auth"}, auth=False)
         r.post("hook-ordinary-tool-skipped", "/api/hook", hook(hook_event_name="PostToolUse", tool_name="Bash", tool_input={"command": "ls"}), auth=False)
         r.post("hook-ordinary-failure-still-logged", "/api/hook", hook(hook_event_name="PostToolUseFailure", tool_name="Bash", tool_input={"command": "ls"}, error="Exit code 1"), auth=False)
         r.post("hook-agent-tool-still-logged", "/api/hook", hook(hook_event_name="PostToolUse", tool_name="Agent", tool_use_id="tu-a", tool_input={"description": "Task 5 alt"}, tool_response={"status": "completed"}), auth=False)
         r.get("state-end", "/api/state", auth=False)
+        r.get("wait-without-token", "/api/decisions/wait?cwd=/work/x&timeout=0", auth=False)  # no token to send, so none is asked for
     finally:
         srv.stop()
     return {"steps": r.http_steps, "db": dump_db(db)}, r.page_diffs
@@ -467,6 +518,507 @@ def allow_stage(cmd, tmp, cli_cmd):
     return {"steps": r.http_steps + r.cli_steps, "db": dump_db(db)}, r.page_diffs
 
 
+HOOK_TOKEN = "contract-hook-token-9876543210"
+TOKEN2 = "contract-token-rotated-0123456789"  # the main token a board is restarted with when the token is rotated
+
+
+def hook_token_stage(cmd, tmp, cli_cmd):
+    """SHEEPDOG_HOOK_TOKEN (env) and --hook-token (flag): a second token that is accepted on POST /api/hook and on no other route, so a session that holds
+    only it can report but not read the board, answer a card or change a task, and a prompt it sends never claims a decision. The main token keeps working
+    everywhere. Run with a card waiting for the user; the same server holds the wait route to the Authorization header (a cookie alone is refused)."""
+    db = os.path.join(tmp, "hooktoken.db")
+    srv = Server(cmd, db, env={"SHEEPDOG_HOOK_TOKEN": HOOK_TOKEN})
+    r = Rec(srv, cli_cmd, tmp)
+    try:
+        r.post("task-with-main-token", "/api/task", {"key": "K1", "title": "A card waits", "status": "review"})
+        r.post("brief-with-main-token", "/api/task/K1/brief", {"brief": "## K1\nship it?", "cwd": "/work/k1", "options": [{"id": "ship", "label": "Ship"}]})
+        _, st = r.get("state-before", "/api/state")
+        r.post("hook-with-hook-token", "/api/hook", hook(cwd="/work/k1", hook_event_name="Notification", message="from a spawned session"), token=HOOK_TOKEN)
+        for name, path in (("state", "/api/state"), ("standup", "/api/standup?off=0"), ("events", "/api/task/K1/events"), ("wait", "/api/decisions/wait?cwd=/work/k1&timeout=0"),
+                           ("get-on-the-hook-route", "/api/hook")):
+            r.get(name + "-with-hook-token-401", path, token=HOOK_TOKEN)
+        r.get("board-page-with-hook-token", "/", token=HOOK_TOKEN, page="board.html")  # the pages hold no board data: anyone may load them
+        r.get("architecture-with-hook-token", "/architecture", token=HOOK_TOKEN, page="architecture.html")
+        for name, path, body in (("task", "/api/task", {"key": "K1", "next": "changed"}), ("brief", "/api/task/K1/brief", {"brief": "overwritten"}),
+                                 ("decision", "/api/task/K1/decision", {"action": "option", "option": "ship"}), ("done", "/api/decision/1/done", {}),
+                                 ("agent", "/api/agent", {"id": "a1"}), ("archive", "/api/archive", {"key": "K1"})):
+            r.post(name + "-with-hook-token-401", path, body, token=HOOK_TOKEN)
+        r.get("token-query-with-hook-token-does-not-sign-in", "/?token=" + HOOK_TOKEN, auth=False)  # to the front page, like any token
+        r.post("session-with-hook-token-does-not-sign-in", "/api/session", {"token": HOOK_TOKEN}, auth=False)
+        for name, cookie in (("cookie-never-carries-the-hook-token", r.cookie), ("old-cookie-name-never-carries-the-hook-token", "board_token")):
+            r.post(name, "/api/hook", hook(hook_event_name="Stop"), auth=False, hdr={"Cookie": cookie + "=" + HOOK_TOKEN})
+        r.post("hook-with-wrong-token-401", "/api/hook", hook(hook_event_name="Stop"), token="wrong")
+        r.post("hook-with-no-token-401", "/api/hook", hook(hook_event_name="Stop"), auth=False)
+        r.post("hook-with-main-token", "/api/hook", hook(cwd="/work/k1", hook_event_name="Stop"))
+        r.get("state-delta-only-the-hooks-changed-anything", "/api/state?since=%d" % st["cursor"])
+        r.get("state-with-main-token", "/api/state")
+        # the user answers the card while nobody waits: the decision is pending, and only the waiter or a prompt that comes with the main token may take it
+        r.post("decision-with-main-token", "/api/task/K1/decision", {"action": "option", "option": "ship"})
+        r.post("prompt-hook-with-hook-token-delivers-nothing", "/api/hook", hook(sid="forged", cwd="/work/k1", hook_event_name="UserPromptSubmit", prompt="forged"), token=HOOK_TOKEN)
+        r.get("state-decision-still-pending", "/api/state")
+        for name, cookie in (("wait-with-cookie-only-401", r.cookie), ("wait-with-old-cookie-only-401", "board_token")):
+            r.get(name, "/api/decisions/wait?cwd=/work/k1&timeout=0", auth=False, hdr={"Cookie": cookie + "=" + urllib.parse.quote(TOKEN)})
+        r.get("wait-with-main-token-still-gets-the-decision", "/api/decisions/wait?cwd=/work/k1&timeout=0")
+    finally:
+        srv.stop()
+    db2 = os.path.join(tmp, "hooktoken-flag.db")
+    r.srv = srv = Server(cmd, db2, args=["--hook-token", HOOK_TOKEN])  # the flag, with no SHEEPDOG_HOOK_TOKEN in the environment
+    try:
+        r.post("flag-hook-with-hook-token", "/api/hook", hook(hook_event_name="Stop"), token=HOOK_TOKEN)
+        r.get("flag-state-with-hook-token-401", "/api/state", token=HOOK_TOKEN)
+        r.get("flag-state-with-main-token", "/api/state")
+    finally:
+        srv.stop()
+    return {"steps": r.http_steps, "db": dump_db(db)}, r.page_diffs
+
+
+def page_facts(page):
+    """what is recorded about a board page besides its hash: the <title>, and the brand block of the header (the name, and the links under it)"""
+    text = page.decode()
+    brand = re.search(r'<div class="brand">.*?</div></div>', text)
+    return {"title": re.search(r"<title>(.*?)</title>", text).group(1), "brand": brand and brand.group(0)}
+
+
+def sign_in_view(page):
+    """the sign-in view of a board page: the markup, as the server filled it"""
+    text = page.decode()
+    return text[text.index("<div id=si"):text.index("</div>\n<script>")]
+
+
+def refused(r, cmd, tmp, name, args, env=None, port=None):
+    """record that `serve` with these flags and environment ends with exit 1, the message, and no database created (a `port` of the test's own is written <port>)"""
+    db = os.path.join(tmp, "boards-refused-%s.db" % name)
+    e = dict(os.environ, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_HOOK_TOKEN="", SHEEPDOG_NAME="", SHEEPDOG_HOME_URL="", SHEEPDOG_COOKIE="", SHEEPDOG_CANONICAL_URL="", SHEEPDOG_SESSION_IDLE="", SHEEPDOG_SESSION_MAX="", TZ="UTC")
+    e.update(env or {})
+    p = subprocess.run(shlex.split(cmd) + ["--host", "127.0.0.1", "--port", str(port or free_port()), "--db", db] + args, cwd=ROOT, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+    hide = lambda text: text.replace(":%d" % port, ":<port>") if port else text
+    r.http_steps.append({"step": r.name("refused-" + name), "args": hide(" ".join(args)), "env": sorted((env or {}).items()), "exit": p.returncode, "stdout": p.stdout.strip(), "stderr": hide(p.stderr.strip()),
+                         "database_created": os.path.exists(db)})
+
+
+def boards_stage(cmd, tmp, cli_cmd):
+    """one board per project, side by side on one host: the board's name (page title, header and sign-in view, escaped), a link home, and nothing that a browser shares
+    between the ports of a host: no cookie, a session of its own in each page. A flag beats the environment. Bad settings are refused before the database is opened.
+    The cookie name setting is what the board deletes when a browser still brings the cookie of the boards before sessions."""
+    r = Rec(None, cli_cmd, tmp)
+    started = []
+    signed = urllib.parse.quote(TOKEN)
+
+    def start(name, **kw):
+        srv = Server(cmd, os.path.join(tmp, "boards-%s.db" % name), **kw)
+        started.append(srv)
+        r.srv = srv
+        return srv
+    try:
+        start("named", env={"SHEEPDOG_NAME": "from the environment", "SHEEPDOG_HOME_URL": "http://127.0.0.1:1/"}, args=["--name", "my-board", "--home-url", "http://127.0.0.1:8792/?a=1&b=2"])
+        page = r.get("named-board-page", "/", auth=False)[1]  # the same page with or without a token
+        r.note("named-board-page-facts", under_90000_bytes=len(page) < 90000, **page_facts(page))  # the budget holds for a board with a name and a link, not only for the plain page
+        r.note("named-sign-in-view", view=sign_in_view(page))
+        r.get("named-token-query-goes-to-the-front-page", "/?token=" + TOKEN, auth=False)
+        r.get("named-cookie-signs-nobody-in", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=" + signed})  # and it is deleted
+        r.get("named-old-cookie-name-is-deleted-too", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=" + signed})
+        r.get("named-old-cookie-name-wrong-value-is-deleted-too", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=wrong"})
+        r.get("named-cookie-of-another-board-is-left-alone", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token_1=" + signed})
+        start("escaped", args=["--name", "<b>\"x\" & 'y'</b>", "--home-url", 'http://127.0.0.1:8792/?a=1&b="2"'])
+        page = r.get("escaped-board-page", "/", auth=False)[1]
+        r.note("escaped-board-page-facts", **page_facts(page))
+        r.note("escaped-sign-in-view", view=sign_in_view(page))
+        start("env", env={"SHEEPDOG_NAME": "from-env", "SHEEPDOG_HOME_URL": "https://boards.example.com/boards", "SHEEPDOG_COOKIE": "from.env"})
+        r.note("env-board-page-facts", **page_facts(r.get("env-board-page", "/", auth=False)[1]))
+        r.get("env-chosen-cookie-name-is-deleted", "/api/standup?off=0", auth=False, hdr={"Cookie": "from.env=" + signed})
+        r.get("env-default-cookie-name-is-not-deleted", "/api/standup?off=0", auth=False, hdr={"Cookie": r.cookie + "=" + signed})
+        r.get("env-old-cookie-name-is-deleted", "/api/standup?off=0", auth=False, hdr={"Cookie": "board_token=" + signed})
+        start("flag", env={"SHEEPDOG_COOKIE": "from.env"}, args=["--cookie-name", "from-flag"])
+        r.get("flag-cookie-name-of-the-flag-is-deleted", "/api/standup?off=0", auth=False, hdr={"Cookie": "from-flag=" + signed})
+        r.get("flag-cookie-name-of-the-environment-is-left-alone", "/api/standup?off=0", auth=False, hdr={"Cookie": "from.env=" + signed})
+        # two boards on one host, one browser: no cookie to share, and a session of one board is nothing to the other
+        t1, t2 = "board-one-token-0123456789", "board-two-token-9876543210"
+        one, two = start("one", token=t1), start("two", token=t2)
+        sessions = {}
+        for label, srv, tok in (("one", one, t1), ("two", two, t2)):
+            r.srv = srv
+            r.get("board-%s-token-query" % label, "/?token=" + tok, auth=False)  # no Set-Cookie in the recording
+            sessions[label] = r.post("board-%s-session" % label, "/api/session", {"token": tok}, auth=False)[1]["session"]
+        for label, srv, sess, other in (("one", one, sessions["one"], sessions["two"]), ("two", two, sessions["two"], sessions["one"])):
+            r.srv = srv
+            r.get("board-%s-with-its-own-session" % label, "/api/standup?off=0", token=sess)
+            r.get("board-%s-with-the-session-of-the-other" % label, "/api/standup?off=0", token=other)
+            r.get("board-%s-with-the-token-of-the-other" % label, "/api/standup?off=0", token=t2 if label == "one" else t1)
+        r.srv = two
+        r.post("board-two-logout-with-the-session-of-one", "/api/logout", token=sessions["one"])
+        r.srv = one
+        r.get("board-one-session-after-that", "/api/standup?off=0", token=sessions["one"])
+    finally:
+        for srv in started:
+            srv.stop()
+
+    def refuse(name, args, env=None):
+        refused(r, cmd, tmp, name, args, env)
+    refuse("name-flag", ["--name", "x{y"])
+    refuse("name-too-long", ["--name", "n" * 65])
+    refuse("home-url-flag", ["--home-url", "javascript:alert(1)"])
+    refuse("home-url-no-host", ["--home-url", "http:///boards"])
+    refuse("cookie-name-flag", ["--cookie-name", "a b"])
+    refuse("name-env", [], {"SHEEPDOG_NAME": "x}y"})
+    refuse("home-url-env", [], {"SHEEPDOG_HOME_URL": "ftp://example.com/"})
+    refuse("cookie-name-env", [], {"SHEEPDOG_COOKIE": "a;b"})
+    refuse("bad-flag-over-a-good-env", ["--name", "tab\there"], {"SHEEPDOG_NAME": "fine"})
+    refuse("home-url-bad-port", ["--home-url", "http://example.com:abc"])  # the URLs Python used to take and Go never did
+    refuse("home-url-escaped-host", ["--home-url", "http://%41.com"])
+    refuse("home-url-backslash", ["--home-url", "http://evil.com\\@example.com"])
+    return r.http_steps
+
+
+def canonical_stage(cmd, tmp, cli_cmd):
+    """--canonical-url: the board answers at its canonical host and port only. A request with any other Host header is sent there before a sign-in or a cookie (302 for GET and HEAD,
+    with the same path and query; 421 for any other method), and the canonical host answers as always. Only the scheme, host and port of the URL count, the default port may be left out,
+    a flag beats the environment, and a bad URL ends `serve` before the database is created."""
+    r = Rec(None, cli_cmd, tmp)
+    started = []
+    html_ = {"Accept": "text/html"}
+    signed = urllib.parse.quote(TOKEN)
+
+    def start(name, **kw):
+        srv = Server(cmd, os.path.join(tmp, "canonical-%s.db" % name), **kw)
+        started.append(srv)
+        r.srv = srv
+        return srv
+    try:
+        port = free_port()  # the canonical URL names the port the board will listen on
+        start("flag", port=port, env={"SHEEPDOG_CANONICAL_URL": "http://localhost:1"}, args=["--canonical-url", "http://localhost:%d/ignored/path?x=1" % port])  # a flag beats the environment
+        here, other = {"Host": "localhost:%d" % port}, {"Host": "127.0.0.1:%d" % port}
+        r.get("canonical-host-board-page", "/", hdr=here)
+        r.get("canonical-host-over-ipv6", "/", hdr=here, addr="::1")  # localhost has two addresses and the board holds both: a program on [::1]:<port> cannot be its origin
+        r.get("canonical-host-api-over-ipv6", "/api/state", hdr=here, addr="::1")
+        r.get("canonical-host-token-query-goes-to-the-front-page", "/?token=" + TOKEN, auth=False, hdr=here)
+        r.get("canonical-host-written-in-capitals", "/api/standup?off=0", hdr={"Host": "LOCALHOST:%d" % port})
+        r.get("other-host-double-slash-is-one-slash", "//x?y=1", auth=False, hdr=other)  # the redirect never starts with //
+        for label, host in (("other-host", other), ("no-port", {"Host": "localhost"}), ("other-name", {"Host": "evil.example:%d" % port})):
+            r.get(label + "-front-page", "/", auth=False, hdr=host)
+            r.get(label + "-token-query-is-sent-on-and-sets-no-cookie", "/?token=" + TOKEN + "&x=a%20b", auth=False, hdr=host)
+        r.get("other-host-api-with-the-token-in-the-header", "/api/state?since=3", hdr=other)
+        r.get("other-host-sign-in-page", "/", auth=False, hdr=dict(other, **html_))
+        r.get("other-host-brand-image", "/brand/icon-64.png", auth=False, hdr=other)
+        r.h("other-host-head", "HEAD", "/?token=" + TOKEN, auth=False, hdr=other)
+        r.post("other-host-session", "/api/session", {"token": TOKEN}, auth=False, hdr=other)
+        r.get("other-host-old-cookie-is-deleted-by-the-redirect", "/", auth=False, hdr=dict(other, Cookie=r.cookie + "=" + signed + "; board_token=x"))  # the deletion rides the redirect
+        r.post("other-host-task", "/api/task", {"key": "X1", "title": "never stored"}, hdr=other)
+        r.post("other-host-hook", "/api/hook", {}, hdr=other)
+        r.get("canonical-host-nothing-was-stored", "/api/state", hdr=here)
+        start("env", env={"SHEEPDOG_CANONICAL_URL": "https://Boards.Example.com:443/"})  # from the environment; the default port is left out
+        r.get("env-other-host", "/x", auth=False)
+        r.get("env-default-port-may-be-left-out", "/", hdr={"Host": "boards.example.com"})
+        r.get("env-default-port-written-out", "/", hdr={"Host": "boards.example.com:443"})
+    finally:
+        for srv in started:
+            srv.stop()
+    for name, args, env in (("flag", ["--canonical-url", "localhost:8770"], None), ("port-out-of-range", ["--canonical-url", "http://localhost:99999"], None),
+                            ("env", [], {"SHEEPDOG_CANONICAL_URL": "ftp://localhost/"}), ("escaped-host", ["--canonical-url", "http://%6Cocalhost:8770"], None),
+                            ("bad-flag-over-a-good-env", ["--canonical-url", "http://localhost:abc"], {"SHEEPDOG_CANONICAL_URL": "http://localhost:8770"})):
+        refused(r, cmd, tmp, "canonical-url-" + name, args, env)
+    held = socket.socket(socket.AF_INET6)  # a program on [::1]:<port>: the board must refuse to start, in one line that names the address
+    try:
+        held.bind(("::1", 0))
+        held_port = held.getsockname()[1]
+        refused(r, cmd, tmp, "canonical-url-localhost-with-ipv6-taken", ["--canonical-url", "http://localhost:%d" % held_port], port=held_port)
+    finally:
+        held.close()
+    return r.http_steps
+
+
+def routes_stage(cmd, tmp, cli_cmd):
+    """SHEEPDOG_ROUTES: `sheepdog hook` posts to the board whose dir is the longest prefix of the session's folder (whole folders, ~ expanded), with that board's token. That route is the
+    only one that can take the hook: when its token file cannot be used (others can read it, it is missing, it is a FIFO) the hook posts nothing, to no board, and never waits. With no
+    route that holds the folder it posts to SHEEPDOG_URL; a broken, missing or FIFO routes file is no routes at all; whatever happens the hook exits 0 and prints nothing but a
+    decision. The folders are made up (/work/...): a folder under the temp dir would be rewritten before the board compares it with a card's."""
+    root = os.path.realpath(tmp) + "/routes"
+
+    def token_file(name, content, mode):
+        p = os.path.join(root, name)
+        os.makedirs(root, exist_ok=True)
+        with open(p, "w") as f:
+            f.write(content)
+        os.chmod(p, mode)
+        return p
+    def fifo(name):
+        p = os.path.join(root, name)
+        os.makedirs(root, exist_ok=True)
+        os.mkfifo(p, 0o600)
+        return p
+    toks = {"alpha": "token-alpha-0123456789", "inner": "token-inner-0123456789", "beta": "token-beta-0123456789", "default": TOKEN}
+    boards = {n: Server(cmd, os.path.join(tmp, "routes-%s.db" % n), token=t) for n, t in toks.items()}
+    r = Rec(boards["default"], cli_cmd, tmp)
+
+    def api(n, method, path, body=None):
+        c = http.client.HTTPConnection("127.0.0.1", boards[n].port, timeout=30)
+        c.request(method, path, json.dumps(body) if body is not None else None, {"Authorization": "Bearer " + toks[n], "Content-Type": "application/json"})
+        data = c.getresponse().read()
+        c.close()
+        return json.loads(data) if data else None
+    try:
+        routes = [{"dir": "/work/alpha", "url": boards["alpha"].url, "token_file": token_file("alpha.token", toks["alpha"] + "\n", 0o600)},
+                  {"dir": "~/alpha/inner", "url": boards["inner"].url + "/", "token_file": token_file("inner.token", toks["inner"], 0o600)},  # ~ is /work below
+                  {"dir": "/work/beta", "url": boards["beta"].url, "token_file": token_file("beta.token", toks["beta"], 0o400)},
+                  {"dir": "/work/beta/secret", "url": boards["default"].url, "token_file": token_file("open.token", toks["default"], 0o644)},  # readable by others: that route cannot be used, and beta's does not take its place
+                  {"dir": "/work/beta/gone", "url": boards["default"].url, "token_file": os.path.join(root, "missing.token")},  # a token file that is not there
+                  {"dir": "/work/beta/empty", "url": boards["default"].url, "token_file": token_file("empty.token", "", 0o600)},
+                  {"dir": "/work/beta/pipe", "url": boards["default"].url, "token_file": fifo("token.fifo")}]  # a FIFO: opening it would wait for ever
+        routes_file = os.path.join(root, "routes.json")
+        with open(routes_file, "w") as f:
+            json.dump(routes, f)
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("SHEEPDOG_", "BOARD_"))}
+        env.update(HOME="/work", TZ="UTC", SHEEPDOG_URL=boards["default"].url, SHEEPDOG_TOKEN=TOKEN, SHEEPDOG_ROUTES=routes_file)  # where the hook goes when no route applies
+
+        def send(name, cwd, event="Notification", env=env, timeout=60, **extra):
+            payload = dict({"hook_event_name": event, "session_id": "s-" + name, "message": "marker-" + name, "prompt": "marker-" + name}, **extra)  # the marker is what the board stores of it
+            if cwd is not None:
+                payload["cwd"] = cwd
+            p = subprocess.run(cli_cmd + ["hook"], input=json.dumps(payload), env=env, capture_output=True, text=True, timeout=timeout)  # a hook that waits for a FIFO times out and fails the run
+            went = sorted(n for n in boards if boards[n].p.poll() is None and "marker-" + name in json.dumps(api(n, "GET", "/api/state")["events"]))
+            r.http_steps.append({"step": r.name(name), "cwd": cwd, "event": event, "exit": p.returncode, "stdout": p.stdout, "stderr": p.stderr, "went_to": went})
+        send("alpha-subfolder", "/work/alpha/src")
+        send("alpha-itself", "/work/alpha")
+        send("the-longest-dir-wins", "/work/alpha/inner/deep/er")
+        send("alpha-is-not-a-prefix-of-alphabet", "/work/alphabet")
+        send("beta", "/work/beta/x")
+        send("a-token-file-others-can-read-posts-nothing", "/work/beta/secret/x")
+        send("elsewhere", "/elsewhere")
+        send("the-root-folder", "/")
+        send("no-folder-at-all", None)
+        send("relative-folder", "work/alpha")
+        api("alpha", "POST", "/api/task", {"key": "R1", "title": "routed card", "status": "review"})  # a card waits on alpha for this folder, and the user has answered it
+        api("alpha", "POST", "/api/task/R1/brief", {"brief": "## R1\ngo?", "cwd": "/work/alpha", "options": [{"id": "go", "label": "Go ahead"}]})
+        api("alpha", "POST", "/api/task/R1/decision", {"action": "option", "option": "go"})
+        send("a-prompt-from-elsewhere-gets-nothing", "/elsewhere", event="UserPromptSubmit")
+        send("a-prompt-gets-the-decision-of-its-board", "/work/alpha/src", event="UserPromptSubmit")
+        boards["inner"].stop()  # a routed board that is down: the hook stays quiet and does not fall back to another board
+        send("a-routed-board-that-is-down", "/work/alpha/inner/x")
+        for name, raw in (("broken-routes-file", "{not json"), ("empty-routes-file", ""), ("no-routes", "[]")):
+            with open(routes_file, "w") as f:
+                f.write(raw)
+            send(name, "/work/alpha/src")
+        os.remove(routes_file)
+        send("missing-routes-file", "/work/alpha/src")
+        with open(routes_file, "w") as f:
+            json.dump(routes, f)
+        send("routes-unset", "/work/alpha/src", env=dict(env, SHEEPDOG_ROUTES=""))
+        # a route that cannot be used takes the folder and posts nothing, to no board; a hook never waits for a FIFO
+        send("a-token-file-that-is-missing-posts-nothing", "/work/beta/gone/x")
+        send("an-empty-token-file-posts-nothing", "/work/beta/empty/x")
+        send("a-token-file-that-is-a-fifo-posts-nothing-and-does-not-wait", "/work/beta/pipe/x", timeout=5)
+        send("the-rest-of-beta-is-not-affected", "/work/beta/other")
+        send("a-routes-file-that-is-a-fifo-is-no-routes-and-does-not-wait", "/work/alpha/src", env=dict(env, SHEEPDOG_ROUTES=fifo("routes.fifo")), timeout=5)
+    finally:
+        for b in boards.values():
+            b.stop()
+    return r.http_steps
+
+
+def sessions_stage(cmd, tmp, cli_cmd):
+    """what a browser signs in with instead of a cookie: a one-time ticket (made with the main token) or the main token itself, exchanged at POST /api/session for a session.
+    A session is accepted wherever the main token is, except the routes that claim decisions or make and end credentials; logout ends one, revoke ends all; wrong tickets and tokens
+    are throttled (five a minute); the idle time is a flag or a variable and a bad one ends `serve`. A board with no token needs no session."""
+    db = os.path.join(tmp, "sessions.db")
+    srv = Server(cmd, db)
+    r = Rec(srv, cli_cmd, tmp)
+    started = []
+
+    def start(name, **kw):
+        s = Server(cmd, os.path.join(tmp, "sessions-%s.db" % name), **kw)
+        started.append(s)
+        r.srv = s
+        return s
+    try:
+        _, t = r.post("ticket-with-the-main-token", "/api/tickets")
+        r.post("ticket-with-an-empty-body", "/api/tickets", b"")
+        r.post("ticket-with-no-credential", "/api/tickets", auth=False)
+        r.post("ticket-with-a-wrong-token", "/api/tickets", token="nope")
+        _, a = r.post("session-from-a-ticket", "/api/session", {"ticket": t["ticket"]}, auth=False)
+        r.post("the-ticket-is-used-up", "/api/session", {"ticket": t["ticket"]}, auth=False)  # a 401, never counted: only wrong tokens count
+        _, b = r.post("session-from-the-main-token", "/api/session", {"token": TOKEN}, auth=False)
+        sa, sb = a["session"], b["session"]
+        # a session works on the routes the page calls (state, standup, a task's events, task, decision, archive, and logout below)
+        r.get("state-with-a-session", "/api/state", token=sa)
+        r.get("standup-with-a-session", "/api/standup?off=0", token=sa)
+        r.post("task-with-a-session", "/api/task", {"key": "S1", "title": "made with a session"}, token=sa)
+        r.get("events-with-a-session", "/api/task/S1/events", token=sa)
+        r.post("brief-with-the-main-token", "/api/task/S1/brief", {"brief": "## S1\nship it?", "cwd": "/work/s1", "options": [{"id": "go", "label": "Go"}]})  # the agent's route
+        r.post("decision-with-a-session", "/api/task/S1/decision", {"action": "option", "option": "go"}, token=sa)
+        # and on no other: not the hook route (a prompt there claims the pending decision), the brief, done and agent routes, the wait, tickets and revoke routes, nor an unknown route
+        r.post("hook-with-a-session", "/api/hook", hook(hook_event_name="Stop", cwd="/work/s1"), token=sa)
+        r.post("prompt-hook-with-a-session-claims-nothing", "/api/hook", hook(hook_event_name="UserPromptSubmit", cwd="/work/s1", prompt="next"), token=sa)
+        r.post("brief-with-a-session", "/api/task/S1/brief", {"brief": "overwritten"}, token=sa)
+        r.post("done-with-a-session", "/api/decision/1/done", {}, token=sa)
+        r.post("agent-with-a-session", "/api/agent", {"id": "a1"}, token=sa)
+        r.get("wait-with-a-session", "/api/decisions/wait?cwd=/work/s1&timeout=0", token=sa)
+        r.post("ticket-with-a-session", "/api/tickets", token=sa)
+        r.post("revoke-with-a-session", "/api/sessions/revoke", token=sa)
+        r.get("unknown-route-with-a-session", "/api/nope", token=sa)
+        r.get("wait-with-the-main-token-finds-the-decision-pending", "/api/decisions/wait?cwd=/work/s1&timeout=0")
+        r.post("archive-with-a-session", "/api/archive", {"key": "S1"}, token=sa)
+        r.get("state-with-an-unknown-session", "/api/state", token="0" * 64)
+        # the body of /api/session: exactly one of the two, as text
+        for name, body in (("empty", b""), ("empty-object", {}), ("both", {"ticket": "a", "token": "b"}), ("not-text", {"ticket": 5}), ("null", {"token": None}), ("other-key", {"password": "x"}), ("array", ["x"])):
+            r.post("session-body-" + name, "/api/session", body, auth=False)
+        r.post("session-body-bad-json", "/api/session", b'{"token":', auth=False, syntax=True)
+        r.post("session-body-over-4096-bytes", "/api/session", b'{"token":"' + b"x" * 5000 + b'"}', auth=False)
+        # JSON and nothing else: another content type is a 415 before any credential is looked at, and it never counts against the throttle (a page of another origin can send
+        # text/plain and form posts without asking first, and everything local is one address); five of them here, before the first wrong token
+        for name, ct in (("text-plain", "text/plain"), ("a-form", "application/x-www-form-urlencoded"), ("no-content-type", ""), ("multipart", "multipart/form-data; boundary=x"), ("a-json-lookalike", "application/jsonx")):
+            r.post("session-as-" + name, "/api/session", {"token": TOKEN}, auth=False, hdr={"Content-Type": ct})
+        r.post("task-as-text-plain", "/api/task", {"key": "S2", "title": "never made"}, hdr={"Content-Type": "text/plain"})
+        r.post("hook-as-a-form", "/api/hook", hook(hook_event_name="Stop", cwd="/work/s1"), hdr={"Content-Type": "application/x-www-form-urlencoded"})
+        r.post("ticket-as-text-plain", "/api/tickets", hdr={"Content-Type": "text/plain"})
+        r.post("unknown-post-route-as-text-plain", "/nowhere", {}, hdr={"Content-Type": "text/plain"})
+        r.post("logout-as-text-plain", "/api/logout", token=sa, hdr={"Content-Type": "text/plain"})  # the session is not ended
+        r.get("state-after-the-refused-logout", "/api/standup?off=0", token=sa)
+        for name, ct in (("a-charset", "application/json; charset=utf-8"), ("upper-case", "Application/JSON")):  # parameters and case are fine
+            r.post("session-with-" + name, "/api/session", {"token": TOKEN}, auth=False, hdr={"Content-Type": ct})
+        r.post("session-from-an-unknown-ticket", "/api/session", {"ticket": "0" * 64}, auth=False)  # a 401, never counted
+        r.post("session-from-a-wrong-token", "/api/session", {"token": "wrong"}, auth=False)  # a wrong token: 1 of 5
+        # logout ends that session only
+        r.post("logout-with-a-session", "/api/logout", token=sa)
+        r.get("state-with-the-ended-session", "/api/state", token=sa)
+        r.post("logout-again", "/api/logout", token=sa)
+        r.post("logout-with-no-credential", "/api/logout", auth=False)
+        r.get("state-with-the-other-session", "/api/standup?off=0", token=sb)
+        r.post("logout-with-the-main-token", "/api/logout")  # it has no session to end
+        r.get("state-with-the-other-session-still", "/api/standup?off=0", token=sb)
+        # revoke ends every session and not the main token
+        _, c = r.post("session-for-the-revoke", "/api/session", {"ticket": r.post("ticket-for-the-revoke", "/api/tickets")[1]["ticket"]}, auth=False)
+        r.post("revoke-with-the-main-token", "/api/sessions/revoke", {})
+        r.get("state-with-a-revoked-session", "/api/state", token=c["session"])
+        r.get("state-with-the-main-token-after-revoke", "/api/standup?off=0")
+        r.post("revoke-with-no-session-left", "/api/sessions/revoke")
+        # the throttle: five wrong tokens a minute, then 429 for a token, the right one too; a ticket is never counted or held back
+        r.post("session-from-a-wrong-token-again", "/api/session", {"token": "wrong"}, auth=False)  # 2 of 5
+        r.post("session-from-a-wrong-token-third", "/api/session", {"token": "wrong"}, auth=False)  # 3 of 5
+        r.post("session-from-a-wrong-token-fourth", "/api/session", {"token": "wrong"}, auth=False)  # 4 of 5
+        r.post("session-from-a-wrong-token-last", "/api/session", {"token": "wrong"}, auth=False)  # 5 of 5
+        r.post("session-throttled", "/api/session", {"token": "wrong"}, auth=False)
+        r.post("session-right-token-throttled", "/api/session", {"token": TOKEN}, auth=False)
+        r.post("session-ticket-not-throttled", "/api/session", {"ticket": r.post("ticket-while-throttled", "/api/tickets")[1]["ticket"]}, auth=False)
+        r.post("session-wrong-ticket-not-throttled", "/api/session", {"ticket": "wrong"}, auth=False)  # a 401, not a 429
+        r.post("session-bad-body-not-throttled", "/api/session", {}, auth=False)  # a 400: it is no guess
+        r.get("token-query-not-throttled", "/?token=" + TOKEN, auth=False)  # the old link is not the form
+    finally:
+        srv.stop()
+    out = {"steps": r.http_steps, "db": dump_db(db)}
+    try:
+        # the idle time: the flag beats the environment, the default is 720 h
+        s = start("default")
+        r.post("expires-in-by-default", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("env", env={"SHEEPDOG_SESSION_IDLE": "1h30m"})
+        r.post("expires-in-from-the-environment", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("flag", env={"SHEEPDOG_SESSION_IDLE": "1h30m"}, args=["--session-idle", "45m"])
+        r.post("expires-in-from-the-flag", "/api/session", {"token": TOKEN}, auth=False)
+        # the lifetime, counted from the creation however busy the session is: the same two ways, 720 h by default, and what an unused session has left is the smaller of it and the idle time
+        s = start("max-env", env={"SHEEPDOG_SESSION_MAX": "2h"})
+        r.post("expires-in-with-a-lifetime-from-the-environment", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("max-flag", env={"SHEEPDOG_SESSION_MAX": "2h"}, args=["--session-max", "45m"])
+        r.post("expires-in-with-a-lifetime-from-the-flag", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("idle-under-max", args=["--session-idle", "1h", "--session-max", "2h"])
+        r.post("expires-in-idle-time-under-the-lifetime", "/api/session", {"token": TOKEN}, auth=False)
+        s = start("max-under-idle", args=["--session-idle", "2h", "--session-max", "1h"])
+        r.post("expires-in-lifetime-under-the-idle-time", "/api/session", {"token": TOKEN}, auth=False)
+        # a session ends at its lifetime (here 3 s, in real time) though it was in use a moment ago
+        s = start("short-life", args=["--session-max", "3s"])
+        _, short = r.post("lifetime-session", "/api/session", {"token": TOKEN}, auth=False)
+        r.get("lifetime-state-at-once", "/api/standup?off=0", token=short["session"])
+        time.sleep(4.2)
+        r.get("lifetime-state-after-the-lifetime", "/api/standup?off=0", token=short["session"])
+        # restarting keeps the browsers signed in; restarting with another main token signs every one of them out (the database holds an HMAC of each session under the main token)
+        s = start("rotate")
+        _, old = r.post("rotate-session", "/api/session", {"token": TOKEN}, auth=False)
+        r.get("rotate-state-with-the-session", "/api/standup?off=0", token=old["session"])
+        s.stop()
+        s = start("rotate")  # the same database, the same token
+        r.get("rotate-state-after-a-restart", "/api/standup?off=0", token=old["session"])
+        s.stop()
+        s = start("rotate", token=TOKEN2)  # the same database, another token
+        r.get("rotate-state-with-the-old-session", "/api/standup?off=0", token=old["session"])
+        r.post("rotate-the-old-token-is-no-token", "/api/session", {"token": TOKEN}, auth=False)
+        _, new = r.post("rotate-session-with-the-new-token", "/api/session", {"token": TOKEN2}, auth=False)
+        r.get("rotate-state-with-the-new-session", "/api/standup?off=0", token=new["session"])
+        r.get("rotate-state-with-the-new-token", "/api/standup?off=0", token=TOKEN2)
+        c = sqlite3.connect(os.path.join(tmp, "sessions-rotate.db"))
+        stored = [h for (h,) in c.execute("SELECT hash FROM sessions ORDER BY rowid")]
+        c.close()
+        for h in stored:  # a copy of the database holds no session that works: what it stores is not a credential
+            r.get("rotate-state-with-a-stored-hash", "/api/standup?off=0", token=h)
+        # a board with no token needs no session; the tickets and the session routes still answer
+        s = start("noauth", no_auth=True)
+        r.get("no-token-state", "/api/state", auth=False)
+        r.get("no-token-state-with-a-stale-session", "/api/standup?off=0", token="0" * 64)
+        r.post("no-token-ticket", "/api/tickets", auth=False)
+        r.post("no-token-session-from-a-token", "/api/session", {"token": "x"}, auth=False)
+        out["steps"] = r.http_steps
+    finally:
+        for s in started:
+            s.stop()
+    for name, args, env in (("flag-not-a-duration", ["--session-idle", "1d"], None), ("flag-zero", ["--session-idle", "0s"], None), ("flag-fraction", ["--session-idle", "1.5h"], None),
+                            ("flag-too-long", ["--session-idle", "87601h"], None), ("env", [], {"SHEEPDOG_SESSION_IDLE": "ninety minutes"}), ("bad-flag-over-a-good-env", ["--session-idle", "abc"], {"SHEEPDOG_SESSION_IDLE": "1h"})):
+        refused(r, cmd, tmp, "session-idle-" + name, args, env)
+    for name, args, env in (("flag-not-a-duration", ["--session-max", "1d"], None), ("flag-zero", ["--session-max", "0s"], None), ("flag-fraction", ["--session-max", "1.5h"], None),
+                            ("flag-too-long", ["--session-max", "87601h"], None), ("env", [], {"SHEEPDOG_SESSION_MAX": "ninety minutes"}), ("bad-flag-over-a-good-env", ["--session-max", "abc"], {"SHEEPDOG_SESSION_MAX": "1h"})):
+        refused(r, cmd, tmp, "session-max-" + name, args, env)
+    out["steps"] = r.http_steps
+    return out, r.page_diffs
+
+
+def signin_stage(cmd, tmp, cli_cmd):
+    """what a browser is given before it has a session: the board page, the same for everyone, with a sign-in view that holds a token form (the page posts it by script). A board with a home URL
+    has Sign out next to All boards in the header (when the board asks for a token), one without has Sign out alone. GET /signout is an old link: the front page, no cookie. A cookie signs
+    nobody in and what the boards before sessions set is deleted when a browser still brings it: this board's cookie name and board_token."""
+    r = Rec(None, cli_cmd, tmp)
+    started = []
+
+    def start(name, **kw):
+        srv = Server(cmd, os.path.join(tmp, "signin-%s.db" % name), **kw)
+        started.append(srv)
+        r.srv = srv
+        return srv
+
+    def says(page):
+        """what a person reads in the sign-in view, and whether it has a form or jargon"""
+        view = sign_in_view(page)
+        label, hint, button = re.search(r"<label class=fl>(.*?)<input", view), re.search(r"<p class=sm>(The token.*?)</p>", view), re.search(r'<button class="bt p">(.*?)</button>', view)
+        return {"title": re.search(r"<title>(.*?)</title>", page.decode()).group(1), "heading": re.search(r"<h1>(.*?)</h1>", view).group(1),
+                "token_form": "<input" in view and "id=tk" in view, "label": label and label.group(1), "hint": hint and hint.group(1), "button": button and button.group(1),
+                "jargon": [w for w in ("SHEEPDOG_TOKEN", "token", "Token", ".token") if w in view]}
+
+    def header(page):
+        return re.search(r'<div class="col2"><span>.*?</span>(.*?)</div></div>\n<nav', page.decode()).group(1)  # what sits under the name: nothing, or the links
+    try:
+        start("linked", args=["--name", "my-board", "--home-url", "http://127.0.0.1:8792/?a=1&b=2"])
+        page = r.get("linked-board-page", "/", auth=False, hdr={"Accept": "text/html"})[1]  # no token, no session: the page is the same
+        r.note("linked-sign-in-view-says", **says(page))
+        r.note("linked-board-header", header=header(page))
+        r.get("linked-signout-is-an-old-link", "/signout", auth=False)
+        r.get("linked-signout-with-a-query", "/signout?x=1", auth=False)
+        r.post("linked-signout-is-not-a-post", "/signout", {})
+        r.post("linked-signout-is-not-a-post-without-a-token", "/signout", {}, auth=False)
+        start("alone", args=["--name", "alpha"])
+        page = r.get("alone-board-page", "/", auth=False)[1]
+        r.note("alone-sign-in-view-says", **says(page))
+        r.note("alone-board-header", header=header(page))
+        start("noauth", no_auth=True, args=["--name", "gamma", "--home-url", "http://127.0.0.1:8792/"])
+        r.note("no-token-board-header", header=header(r.get("no-token-board-page", "/", auth=False)[1]))
+        start("plain-noauth", no_auth=True)
+        r.note("no-token-no-home-board-header", header=header(r.get("no-token-no-home-board-page", "/", auth=False)[1]))
+        start("oldname", args=["--cookie-name", "board_token", "--home-url", "http://127.0.0.1:8792/"])
+        r.get("old-cookie-name-is-deleted-once", "/", auth=False, hdr={"Cookie": "board_token=x"})
+        start("chosen", args=["--cookie-name", "board.one-1", "--home-url", "http://127.0.0.1:8792/"])
+        r.get("chosen-cookie-name-and-board-token-are-both-deleted", "/", auth=False, hdr={"Cookie": "board.one-1=x; board_token=y; other=1"})
+        r.get("chosen-cookie-name-is-deleted-on-an-api-answer", "/api/state", auth=False, hdr={"Cookie": "board.one-1=x"})
+        r.get("chosen-cookie-name-is-deleted-on-an-error-too", "/nope", auth=False, hdr={"Cookie": "board_token=y"})
+        r.get("a-cookie-of-another-name-is-left-alone", "/", auth=False, hdr={"Cookie": "other=1; board_token_1=x"})
+    finally:
+        for srv in started:
+            srv.stop()
+    return r.http_steps
+
+
 PRIVACY_ENV = {"HOME": "/Users/jdoe", "USER": "jdoe", "LOGNAME": "jdoe", "SHEEPDOG_HOSTNAME": "jdoes-mbp.local", "TMPDIR": "/private/var/folders/xy/abc123/T/",
                "SHEEPDOG_ALLOW": "/Users/jdoe/dev/alpha"}
 LEAKS = ("jdoe", "jdoes-mbp", "/Users/", "/home/", "/private/var/folders", "var/folders", "/tmp/", "abc123")
@@ -483,9 +1035,11 @@ def privacy_stage(cmd, tmp, cli_cmd):
         r.cli("task", ["task", "P1", "--title", "fix %s/x.go for jdoe" % a, "--project", "jdoes-mbp", "--branch", "jdoe/fix", "--worktree", a + "/wt",
                        "--next", "ask jdoe@example.com about %s/.ssh" % home, "--note", "ran in %s/run1 on jdoes-mbp.local" % tmpd])
         r.cli("agent", ["agent", "ag-1", "--task", "P1", "--name", "jdoe's helper in " + a, "--model", "model-jdoe"])
-        md = r.md("## Review %s/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and %s/out.txt\n" % (a, tmpd))
+        card = "## Review %s/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and %s/out.txt" % (a, tmpd)
+        md = r.md(card + "\n")
         r.cli("brief", ["brief", "P1", "--file", md, "--option", "go|Go for jdoe|%s/hint" % home, "--cwd", a + "/web"])
-        r.post("decision-reply", "/api/task/P1/decision", {"action": "reply", "text": "use %s/other and ask jdoe" % a})
+        reply = "use %s/other and ask jdoe" % a
+        r.post("decision-reply", "/api/task/P1/decision", {"action": "reply", "text": reply})
         for name, extra in (("SessionStart", {"source": "startup in /Users/jdoe", "model": "m-jdoe"}), ("SessionEnd", {"reason": "done at /Users/jdoe/x"}), ("Stop", {}),
                             ("UserPromptSubmit", {"prompt": "look at %s/z.go, jdoe@example.com, token=abc123secret, %s/f" % (a, tmpd)}),
                             ("Notification", {"message": "jdoe needs %s/perm" % a, "notification_type": "permission_prompt"}),
@@ -517,7 +1071,14 @@ def privacy_stage(cmd, tmp, cli_cmd):
     out = {"steps": r.http_steps + r.cli_steps, "db": dump_db(db)}
     answers = [{k: v for k, v in s.items() if k not in ("request", "args", "stdin")} for s in out["steps"]]  # what the server and the CLI said, not what was sent
     blob = json.dumps([answers, out["db"]])
+    # what is written for a person to read and run is stored as written: the card, its option and the reply (the lines derived from them are rewritten and checked below)
+    written = [json.dumps(x)[1:-1] for x in (card, "Go for jdoe", home + "/hint", reply)]
+    kept = [w for w in written if w in blob]
+    for w in written:
+        blob = blob.replace(w, "")
     found = [m for m in LEAKS if m in blob]
+    if len(kept) != len(written):
+        found.append("a card, option or reply that was not stored as written")
     return out, r.page_diffs + (["privacy: %s found in the recorded privacy stage" % found] if found else [])
 
 
@@ -559,9 +1120,13 @@ def run_all(cmd, cli_cmd, tmp):
     mig, d3 = migrate_stage(cmd, tmp, cli_cmd)
     alw, d4 = allow_stage(cmd, tmp, cli_cmd)
     prv, d5 = privacy_stage(cmd, tmp, cli_cmd)
+    hkt, d6 = hook_token_stage(cmd, tmp, cli_cmd)
+    brd, rts, cnl, sgn = boards_stage(cmd, tmp, cli_cmd), routes_stage(cmd, tmp, cli_cmd), canonical_stage(cmd, tmp, cli_cmd), signin_stage(cmd, tmp, cli_cmd)
+    ses, d7 = sessions_stage(cmd, tmp, cli_cmd)
     if (int(time.time()) + LOCAL_OFF) // 86400 != day0:
         sys.exit("the local date changed during the run (standup depends on it); run again")
-    return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv}, diffs + d2 + d3 + d4 + d5
+    return {"http.json": r.http_steps, "cli.json": r.cli_steps, "db.json": dump_db(db), "alt-server.json": alt, "migrate.json": mig, "allow.json": alw, "privacy.json": prv, "hook-token.json": hkt,
+            "boards.json": brd, "routes.json": rts, "canonical.json": cnl, "signin.json": sgn, "sessions.json": ses}, diffs + d2 + d3 + d4 + d5 + d6 + d7
 
 
 # ---------------------------------------------------------------- compare
@@ -608,7 +1173,7 @@ def main():
             with open(os.path.join(a.golden, fn), "w") as f:
                 json.dump(doc, f, indent=1, sort_keys=True, ensure_ascii=False)
                 f.write("\n")
-        steps = sum(len(v) for k, v in results.items() if k in ("http.json", "cli.json")) + len(results["alt-server.json"]["steps"]) + len(results["migrate.json"]["steps"]) + len(results["allow.json"]["steps"]) + len(results["privacy.json"]["steps"])
+        steps = sum(len(v) if isinstance(v, list) else len(v["steps"]) for k, v in results.items() if k != "db.json")
         print("recorded %d files in %s (%d steps)" % (len(results), a.golden, steps))
         print("\n".join(page_diffs))
         return 1 if page_diffs else 0

@@ -38,7 +38,11 @@ def build(path, now=None, off=0):
     try:
         clock[0] = prev_workday_noon(now, off)
         db.task_upsert({"key": "F6", "title": "Finished last working day", "status": "done", "project": "alpha", "mr_url": "https://gitlab.example.com/g/p/-/merge_requests/7"})
-        at(4 * 3600)
+        # The standup files a done task under the day it finished, so these dates must not slip to yesterday in the first hours of a (UTC) day:
+        # the tasks that are done at creation (F9, C2) are dated 4 h ago, or just after midnight when that is earlier, and F7 stays a step behind them.
+        tasks_ago = max(2, min(4 * 3600, now % 86400 - 120))
+        f7_ago = max(1, min(1800, tasks_ago - 1))
+        at(tasks_ago)
         db.task_upsert({"key": "F1", "title": "Planned work", "project": "alpha", "next": "Pick it up", "waiting": "none", "note": "first planning note"})
         db.task_upsert({"key": "F2", "title": "Analysing the problem", "status": "analysing", "project": "alpha"})
         db.task_upsert({"key": "F3", "title": "Building the thing", "status": "building", "project": "alpha", "branch": "feat/f3", "worktree": "/work/alpha/f3",
@@ -80,7 +84,7 @@ def build(path, now=None, off=0):
         db.task_upsert({"key": "F13", "title": "Waiting for the developer", "project": "alpha"})
         db.set_brief("F13", {"brief": "## F13\nyour call", "options": OPTS, "cwd": "/work/alpha/f13"})  # a review card nobody answered yet
 
-        at(1800)
+        at(f7_ago)
         db.task_upsert({"key": "F7", "title": "Done a moment ago", "status": "done"})
         sid, base = "sess-fixture", {"session_id": "sess-fixture", "cwd": "/work/alpha/f3"}
         for p in ({"hook_event_name": "SessionStart", "source": "startup", "model": "claude-opus"},

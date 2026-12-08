@@ -232,7 +232,7 @@ func (d *DB) Standup(nowTS int64, off *int64) (string, error) {
 		for _, t := range ex(span(day, day+1)) {
 			today = append(today, ref(t))
 		}
-		for _, t := range ex("SELECT * FROM tasks WHERE archived=0 AND status!='done'") {
+		for _, t := range ex("SELECT * FROM tasks WHERE archived=0 AND status NOT IN ('done','dropped')") {
 			switch st := rs(t, "status"); {
 			case st == "analysing" || st == "building" || st == "review" || st == "testing" || live[rs(t, "key")]:
 				today = append(today, ref(t))

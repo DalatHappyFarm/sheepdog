@@ -1,0 +1,1144 @@
+{
+ "db": {
+  "rows": {
+   "agents": [],
+   "decisions": [
+    {
+     "created_at": "<ts>",
+     "cwd": "/work/k1",
+     "delivered_at": "<ts>",
+     "delivered_to": "waiter",
+     "done_at": null,
+     "id": 1,
+     "label": "Ship",
+     "option_id": "ship",
+     "rev": "<rev>",
+     "status": "delivered",
+     "task_key": "K1",
+     "text": ""
+    }
+   ],
+   "events": [
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {},
+     "id": 1,
+     "kind": "status",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "K1 created (review): A card waits",
+     "task_key": "K1",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {
+      "options": [
+       "ship"
+      ]
+     },
+     "id": 2,
+     "kind": "brief",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "review ready: K1",
+     "task_key": "K1",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "/work/k1",
+     "data": {},
+     "id": 3,
+     "kind": "Notification",
+     "project": "k1",
+     "rev": "<rev>",
+     "session_id": "sess-e2e",
+     "summary": "notification: from a spawned session",
+     "task_key": null,
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "/work/k1",
+     "data": {},
+     "id": 4,
+     "kind": "Stop",
+     "project": "k1",
+     "rev": "<rev>",
+     "session_id": "sess-e2e",
+     "summary": "turn finished",
+     "task_key": null,
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "",
+     "data": {
+      "action": "option",
+      "option": "ship"
+     },
+     "id": 5,
+     "kind": "decision",
+     "project": "",
+     "rev": "<rev>",
+     "session_id": "",
+     "summary": "Decision: Ship",
+     "task_key": "K1",
+     "ts": "<ts>"
+    },
+    {
+     "agent_id": null,
+     "cwd": "/work/k1",
+     "data": {},
+     "id": 6,
+     "kind": "UserPromptSubmit",
+     "project": "k1",
+     "rev": "<rev>",
+     "session_id": "forged",
+     "summary": "prompt: forged",
+     "task_key": null,
+     "ts": "<ts>"
+    }
+   ],
+   "sessions": [],
+   "sqlite_sequence": [
+    {
+     "name": "events",
+     "seq": 6
+    },
+    {
+     "name": "decisions",
+     "seq": 1
+    }
+   ],
+   "tasks": [
+    {
+     "archived": 0,
+     "branch": "",
+     "brief": "## K1\nship it?",
+     "brief_at": "<ts>",
+     "brief_cwd": "/work/k1",
+     "brief_options": [
+      {
+       "hint": "",
+       "id": "ship",
+       "label": "Ship",
+       "primary": false
+      }
+     ],
+     "created_at": "<ts>",
+     "done_at": null,
+     "key": "K1",
+     "last_event_at": "<ts>",
+     "mr_url": "",
+     "next": "Acting on: Ship",
+     "notes": [
+      {
+       "text": "Decision: Ship",
+       "ts": "<ts>"
+      }
+     ],
+     "parent": null,
+     "project": "",
+     "rev": "<rev>",
+     "status": "building",
+     "task_cwd": null,
+     "title": "A card waits",
+     "updated_at": "<ts>",
+     "waiting": "agent",
+     "worktree": ""
+    }
+   ]
+  },
+  "schema": {
+   "index agents_rev": "CREATE INDEX agents_rev ON agents(rev)",
+   "index agents_tu": "CREATE INDEX agents_tu ON agents(tool_use_id)",
+   "index decisions_status": "CREATE INDEX decisions_status ON decisions(status)",
+   "index events_rev": "CREATE INDEX events_rev ON events(rev)",
+   "index events_task": "CREATE INDEX events_task ON events(task_key, id)",
+   "index events_ts": "CREATE INDEX events_ts ON events(ts)",
+   "index tasks_parent": "CREATE INDEX tasks_parent ON tasks(parent)",
+   "index tasks_rev": "CREATE INDEX tasks_rev ON tasks(rev)",
+   "table agents": "CREATE TABLE agents( id TEXT PRIMARY KEY, task_key TEXT, name TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', type TEXT NOT NULL DEFAULT '', session_id TEXT NOT NULL DEFAULT '', tool_use_id TEXT, status TEXT NOT NULL DEFAULT 'running', started_at INTEGER, ended_at INTEGER, last_event_at INTEGER, tool_uses INTEGER NOT NULL DEFAULT 0, tokens INTEGER, rev INTEGER NOT NULL DEFAULT 0)",
+   "table decisions": "CREATE TABLE decisions( id INTEGER PRIMARY KEY AUTOINCREMENT, task_key TEXT NOT NULL, option_id TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', cwd TEXT NOT NULL DEFAULT '', created_at INTEGER, status TEXT NOT NULL DEFAULT 'pending', delivered_at INTEGER, delivered_to TEXT, done_at INTEGER, rev INTEGER NOT NULL DEFAULT 0)",
+   "table events": "CREATE TABLE events( id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, session_id TEXT, cwd TEXT, project TEXT, task_key TEXT, agent_id TEXT, kind TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '{}', rev INTEGER NOT NULL DEFAULT 0)",
+   "table sessions": "CREATE TABLE sessions( hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, last_used INTEGER NOT NULL)",
+   "table sqlite_sequence": "CREATE TABLE sqlite_sequence(name,seq)",
+   "table tasks": "CREATE TABLE tasks( key TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'planned', project TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', worktree TEXT NOT NULL DEFAULT '', mr_url TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '[]', created_at INTEGER, updated_at INTEGER, last_event_at INTEGER, archived INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, next TEXT NOT NULL DEFAULT '', waiting TEXT NOT NULL DEFAULT '', done_at INTEGER, brief TEXT NOT NULL DEFAULT '', brief_options TEXT NOT NULL DEFAULT '[]', brief_at INTEGER, brief_cwd TEXT NOT NULL DEFAULT '', parent TEXT, task_cwd TEXT)"
+  }
+ },
+ "steps": [
+  {
+   "body": {
+    "archived": 0,
+    "branch": "",
+    "brief": "",
+    "brief_at": null,
+    "brief_cwd": "",
+    "brief_options": [],
+    "children": [],
+    "created_at": "<ts>",
+    "decision": null,
+    "done_at": null,
+    "end_at": null,
+    "key": "K1",
+    "last_event_at": "<ts>",
+    "mr_url": "",
+    "needs_you": true,
+    "next": "",
+    "notes": [],
+    "parent": null,
+    "parent_title": null,
+    "progress": null,
+    "project": "",
+    "rev": "<rev>",
+    "status": "review",
+    "title": "A card waits",
+    "updated_at": "<ts>",
+    "waiting": "",
+    "worktree": ""
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task",
+   "status": 200,
+   "step": "001-task-with-main-token"
+  },
+  {
+   "body": {
+    "archived": 0,
+    "branch": "",
+    "brief": "## K1\nship it?",
+    "brief_at": "<ts>",
+    "brief_cwd": "/work/k1",
+    "brief_options": [
+     {
+      "hint": "",
+      "id": "ship",
+      "label": "Ship",
+      "primary": false
+     }
+    ],
+    "children": [],
+    "created_at": "<ts>",
+    "decision": null,
+    "done_at": null,
+    "end_at": null,
+    "key": "K1",
+    "last_event_at": "<ts>",
+    "mr_url": "",
+    "needs_you": true,
+    "next": "Review card ready",
+    "notes": [],
+    "parent": null,
+    "parent_title": null,
+    "progress": null,
+    "project": "",
+    "rev": "<rev>",
+    "status": "review",
+    "title": "A card waits",
+    "updated_at": "<ts>",
+    "waiting": "me",
+    "worktree": ""
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task/K1/brief",
+   "status": 200,
+   "step": "002-brief-with-main-token"
+  },
+  {
+   "body": {
+    "agents": [],
+    "cursor": "<rev>",
+    "events": [
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {
+       "options": [
+        "ship"
+       ]
+      },
+      "id": 2,
+      "kind": "brief",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "review ready: K1",
+      "task_key": "K1",
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {},
+      "id": 1,
+      "kind": "status",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "K1 created (review): A card waits",
+      "task_key": "K1",
+      "ts": "<ts>"
+     }
+    ],
+    "failed": {},
+    "tasks": [
+     {
+      "archived": 0,
+      "branch": "",
+      "brief": "## K1\nship it?",
+      "brief_at": "<ts>",
+      "brief_cwd": "/work/k1",
+      "brief_options": [
+       {
+        "hint": "",
+        "id": "ship",
+        "label": "Ship",
+        "primary": false
+       }
+      ],
+      "children": [],
+      "created_at": "<ts>",
+      "decision": null,
+      "done_at": null,
+      "end_at": null,
+      "key": "K1",
+      "last_event_at": "<ts>",
+      "mr_url": "",
+      "needs_you": true,
+      "next": "Review card ready",
+      "notes": [],
+      "parent": null,
+      "parent_title": null,
+      "progress": null,
+      "project": "",
+      "rev": "<rev>",
+      "status": "review",
+      "title": "A card waits",
+      "updated_at": "<ts>",
+      "waiting": "me",
+      "worktree": ""
+     }
+    ]
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 200,
+   "step": "003-state-before"
+  },
+  {
+   "body": "",
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 200,
+   "step": "004-hook-with-hook-token"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 401,
+   "step": "005-state-with-hook-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/standup?off=0",
+   "status": 401,
+   "step": "006-standup-with-hook-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/task/K1/events",
+   "status": 401,
+   "step": "007-events-with-hook-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
+   "status": 401,
+   "step": "008-wait-with-hook-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/hook",
+   "status": 401,
+   "step": "009-get-on-the-hook-route-with-hook-token-401"
+  },
+  {
+   "body": {
+    "bytes": 89851,
+    "sha256": "09efd9519537dea9cdc236259583a54454b7d3ac65364977a52b46f3e5b515b2"
+   },
+   "content_type": "text/html; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /",
+   "status": 200,
+   "step": "010-board-page-with-hook-token"
+  },
+  {
+   "body": {
+    "bytes": 16339,
+    "sha256": "5ee77ab36441bdb79d3f0f0329a6c9d9b024aea5172bb4785f0f91724bd755c0"
+   },
+   "content_type": "text/html; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /architecture",
+   "status": 200,
+   "step": "011-architecture-with-hook-token"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task",
+   "status": 401,
+   "step": "012-task-with-hook-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task/K1/brief",
+   "status": 401,
+   "step": "013-brief-with-hook-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task/K1/decision",
+   "status": 401,
+   "step": "014-decision-with-hook-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/decision/1/done",
+   "status": 401,
+   "step": "015-done-with-hook-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/agent",
+   "status": 401,
+   "step": "016-agent-with-hook-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/archive",
+   "status": 401,
+   "step": "017-archive-with-hook-token-401"
+  },
+  {
+   "body": "",
+   "content_type": "text/plain; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "Location": "/",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /?token=contract-hook-token-9876543210",
+   "status": 302,
+   "step": "018-token-query-with-hook-token-does-not-sign-in"
+  },
+  {
+   "body": {
+    "error": "wrong token"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/session",
+   "status": 401,
+   "step": "019-session-with-hook-token-does-not-sign-in"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "Set-Cookie": "board_token_<port>=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 401,
+   "step": "020-cookie-never-carries-the-hook-token"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 401,
+   "step": "021-old-cookie-name-never-carries-the-hook-token"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 401,
+   "step": "022-hook-with-wrong-token-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 401,
+   "step": "023-hook-with-no-token-401"
+  },
+  {
+   "body": "",
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 200,
+   "step": "024-hook-with-main-token"
+  },
+  {
+   "body": {
+    "agents": [],
+    "cursor": "<rev>",
+    "events": [
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 4,
+      "kind": "Stop",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "sess-e2e",
+      "summary": "turn finished",
+      "task_key": null,
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 3,
+      "kind": "Notification",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "sess-e2e",
+      "summary": "notification: from a spawned session",
+      "task_key": null,
+      "ts": "<ts>"
+     }
+    ],
+    "failed": {},
+    "tasks": []
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state?since=4",
+   "status": 200,
+   "step": "025-state-delta-only-the-hooks-changed-anything"
+  },
+  {
+   "body": {
+    "agents": [],
+    "cursor": "<rev>",
+    "events": [
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 4,
+      "kind": "Stop",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "sess-e2e",
+      "summary": "turn finished",
+      "task_key": null,
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 3,
+      "kind": "Notification",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "sess-e2e",
+      "summary": "notification: from a spawned session",
+      "task_key": null,
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {
+       "options": [
+        "ship"
+       ]
+      },
+      "id": 2,
+      "kind": "brief",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "review ready: K1",
+      "task_key": "K1",
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {},
+      "id": 1,
+      "kind": "status",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "K1 created (review): A card waits",
+      "task_key": "K1",
+      "ts": "<ts>"
+     }
+    ],
+    "failed": {},
+    "tasks": [
+     {
+      "archived": 0,
+      "branch": "",
+      "brief": "## K1\nship it?",
+      "brief_at": "<ts>",
+      "brief_cwd": "/work/k1",
+      "brief_options": [
+       {
+        "hint": "",
+        "id": "ship",
+        "label": "Ship",
+        "primary": false
+       }
+      ],
+      "children": [],
+      "created_at": "<ts>",
+      "decision": null,
+      "done_at": null,
+      "end_at": null,
+      "key": "K1",
+      "last_event_at": "<ts>",
+      "mr_url": "",
+      "needs_you": true,
+      "next": "Review card ready",
+      "notes": [],
+      "parent": null,
+      "parent_title": null,
+      "progress": null,
+      "project": "",
+      "rev": "<rev>",
+      "status": "review",
+      "title": "A card waits",
+      "updated_at": "<ts>",
+      "waiting": "me",
+      "worktree": ""
+     }
+    ]
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 200,
+   "step": "026-state-with-main-token"
+  },
+  {
+   "body": {
+    "archived": 0,
+    "branch": "",
+    "brief": "## K1\nship it?",
+    "brief_at": "<ts>",
+    "brief_cwd": "/work/k1",
+    "brief_options": [
+     {
+      "hint": "",
+      "id": "ship",
+      "label": "Ship",
+      "primary": false
+     }
+    ],
+    "children": [],
+    "created_at": "<ts>",
+    "decision": {
+     "created_at": "<ts>",
+     "delivered_at": null,
+     "done_at": null,
+     "id": 1,
+     "label": "Ship",
+     "option_id": "ship",
+     "status": "pending",
+     "text": ""
+    },
+    "done_at": null,
+    "end_at": null,
+    "key": "K1",
+    "last_event_at": "<ts>",
+    "mr_url": "",
+    "needs_you": false,
+    "next": "Acting on: Ship",
+    "notes": [
+     {
+      "text": "Decision: Ship",
+      "ts": "<ts>"
+     }
+    ],
+    "parent": null,
+    "parent_title": null,
+    "progress": null,
+    "project": "",
+    "rev": "<rev>",
+    "status": "building",
+    "title": "A card waits",
+    "updated_at": "<ts>",
+    "waiter": false,
+    "waiting": "agent",
+    "worktree": ""
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/task/K1/decision",
+   "status": 200,
+   "step": "027-decision-with-main-token"
+  },
+  {
+   "body": "",
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 200,
+   "step": "028-prompt-hook-with-hook-token-delivers-nothing"
+  },
+  {
+   "body": {
+    "agents": [],
+    "cursor": "<rev>",
+    "events": [
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 6,
+      "kind": "UserPromptSubmit",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "forged",
+      "summary": "prompt: forged",
+      "task_key": null,
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {
+       "action": "option",
+       "option": "ship"
+      },
+      "id": 5,
+      "kind": "decision",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "Decision: Ship",
+      "task_key": "K1",
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 4,
+      "kind": "Stop",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "sess-e2e",
+      "summary": "turn finished",
+      "task_key": null,
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "/work/k1",
+      "data": {},
+      "id": 3,
+      "kind": "Notification",
+      "project": "k1",
+      "rev": "<rev>",
+      "session_id": "sess-e2e",
+      "summary": "notification: from a spawned session",
+      "task_key": null,
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {
+       "options": [
+        "ship"
+       ]
+      },
+      "id": 2,
+      "kind": "brief",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "review ready: K1",
+      "task_key": "K1",
+      "ts": "<ts>"
+     },
+     {
+      "agent_id": null,
+      "cwd": "",
+      "data": {},
+      "id": 1,
+      "kind": "status",
+      "project": "",
+      "rev": "<rev>",
+      "session_id": "",
+      "summary": "K1 created (review): A card waits",
+      "task_key": "K1",
+      "ts": "<ts>"
+     }
+    ],
+    "failed": {},
+    "tasks": [
+     {
+      "archived": 0,
+      "branch": "",
+      "brief": "## K1\nship it?",
+      "brief_at": "<ts>",
+      "brief_cwd": "/work/k1",
+      "brief_options": [
+       {
+        "hint": "",
+        "id": "ship",
+        "label": "Ship",
+        "primary": false
+       }
+      ],
+      "children": [],
+      "created_at": "<ts>",
+      "decision": {
+       "created_at": "<ts>",
+       "delivered_at": null,
+       "done_at": null,
+       "id": 1,
+       "label": "Ship",
+       "option_id": "ship",
+       "status": "pending",
+       "text": ""
+      },
+      "done_at": null,
+      "end_at": null,
+      "key": "K1",
+      "last_event_at": "<ts>",
+      "mr_url": "",
+      "needs_you": false,
+      "next": "Acting on: Ship",
+      "notes": [
+       {
+        "text": "Decision: Ship",
+        "ts": "<ts>"
+       }
+      ],
+      "parent": null,
+      "parent_title": null,
+      "progress": null,
+      "project": "",
+      "rev": "<rev>",
+      "status": "building",
+      "title": "A card waits",
+      "updated_at": "<ts>",
+      "waiting": "agent",
+      "worktree": ""
+     }
+    ]
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 200,
+   "step": "029-state-decision-still-pending"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "Set-Cookie": "board_token_<port>=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
+   "status": 401,
+   "step": "030-wait-with-cookie-only-401"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "Set-Cookie": "board_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
+   "status": 401,
+   "step": "031-wait-with-old-cookie-only-401"
+  },
+  {
+   "body": [
+    {
+     "created_at": "<ts>",
+     "cwd": "/work/k1",
+     "delivered_at": "<ts>",
+     "delivered_to": "waiter",
+     "done_at": null,
+     "id": 1,
+     "label": "Ship",
+     "option_id": "ship",
+     "rev": "<rev>",
+     "status": "delivered",
+     "task_key": "K1",
+     "text": ""
+    }
+   ],
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/decisions/wait?cwd=/work/k1&timeout=0",
+   "status": 200,
+   "step": "032-wait-with-main-token-still-gets-the-decision"
+  },
+  {
+   "body": "",
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "POST /api/hook",
+   "status": 200,
+   "step": "033-flag-hook-with-hook-token"
+  },
+  {
+   "body": {
+    "error": "unauthorized"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 401,
+   "step": "034-flag-state-with-hook-token-401"
+  },
+  {
+   "body": {
+    "agents": [],
+    "cursor": "<rev>",
+    "events": [
+     {
+      "agent_id": null,
+      "cwd": "/work/e2e",
+      "data": {},
+      "id": 1,
+      "kind": "Stop",
+      "project": "e2e",
+      "rev": "<rev>",
+      "session_id": "sess-e2e",
+      "summary": "turn finished",
+      "task_key": null,
+      "ts": "<ts>"
+     }
+    ],
+    "failed": {},
+    "tasks": []
+   },
+   "content_type": "application/json; charset=utf-8",
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Content-Type-Options": "nosniff"
+   },
+   "request": "GET /api/state",
+   "status": 200,
+   "step": "035-flag-state-with-main-token"
+  }
+ ]
+}

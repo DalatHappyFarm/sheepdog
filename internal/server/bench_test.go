@@ -17,7 +17,7 @@ func benchServer(b *testing.B) *server.Server {
 	}
 	b.Cleanup(db.Close)
 	tok := token
-	s := server.New(db, &tok)
+	s := server.New(db, &tok, server.Board{})
 	for _, k := range []string{"F1", "F2", "F3"} {
 		if _, err := db.TaskUpsert(map[string]any{"key": k, "title": "t", "worktree": "/work/" + k}); err != nil {
 			b.Fatal(err)

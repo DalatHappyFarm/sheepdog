@@ -32,7 +32,10 @@ type env struct {
 
 type obj = map[string]any
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T) *env { return newEnvHook(t, nil) }
+
+// newEnvHook is newEnv for a server that also accepts a hook-only token (nil: the feature is off).
+func newEnvHook(t *testing.T, hook *string) *env {
 	t.Helper()
 	dir := t.TempDir()
 	db, err := store.Open(filepath.Join(dir, "t.db"))
@@ -40,11 +43,13 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	tok := token
-	srv := server.New(db, &tok)
+	srv := server.New(db, &tok, server.Board{})
+	srv.HookToken = hook
 	ts := httptest.NewServer(srv)
 	t.Cleanup(func() { ts.Close(); db.Close() })
 	t.Setenv("SHEEPDOG_URL", ts.URL)
 	t.Setenv("SHEEPDOG_TOKEN", token)
+	t.Setenv("SHEEPDOG_HOOK_TOKEN", "") // an ambient one must not change what the hook command sends
 	t.Setenv("BOARD_URL", "")
 	t.Setenv("BOARD_TOKEN", "")
 	return &env{t, db, srv, ts, dir}
@@ -53,8 +58,15 @@ func newEnv(t *testing.T) *env {
 func (e *env) do(method, path string, body []byte, hdr map[string]string) (int, []byte, http.Header) {
 	e.t.Helper()
 	req, _ := http.NewRequest(method, e.ts.URL+path, bytes.NewReader(body))
+	if method == "POST" { // every POST route takes JSON; a test that sends something else says so (an empty Content-Type sends none)
+		req.Header.Set("Content-Type", "application/json")
+	}
 	for k, v := range hdr {
-		req.Header.Set(k, v)
+		if v == "" {
+			req.Header.Del(k)
+		} else {
+			req.Header.Set(k, v)
+		}
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -109,6 +121,16 @@ func (e *env) state(since int) obj {
 		e.t.Fatalf("state: %d", st)
 	}
 	return v.(obj)
+}
+
+// mintFor asks a route that makes tickets (with the main token) for one.
+func (e *env) mintFor(path string) string {
+	e.t.Helper()
+	st, out := e.post(path, obj{})
+	if st != 200 {
+		e.t.Fatalf("%s: %d", path, st)
+	}
+	return out["ticket"].(string)
 }
 
 func (e *env) hook(p obj) {
@@ -186,7 +208,7 @@ func TestAuth(t *testing.T) {
 	for _, tc := range []struct {
 		path, tok string
 		want      int
-	}{{"/api/state", "", 401}, {"/api/state", "wrong", 401}, {"/", token, 200}, {"/", "", 401}} {
+	}{{"/api/state", "", 401}, {"/api/state", "wrong", 401}, {"/api/state", token, 200}, {"/", token, 200}, {"/", "", 200}, {"/", "wrong", 200}} { // the page is the same for everyone
 		if st, _, _ := e.do("GET", tc.path, nil, auth(tc.tok)); st != tc.want {
 			t.Errorf("GET %s tok=%q: %d, want %d", tc.path, tc.tok, st, tc.want)
 		}
@@ -194,49 +216,308 @@ func TestAuth(t *testing.T) {
 	if st, _ := e.raw("/api/task", []byte("{}"), ""); st != 401 {
 		t.Errorf("POST without token: %d", st)
 	}
+	// an old link, /?token=: the front page, whatever the token. Never compared, so a right token gets no ticket, no cookie and no other answer than a wrong one (it would be a guessing
+	// oracle that nothing throttles), and the token is not in the answer
 	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, _ := noRedirect.Get(e.ts.URL + "/?token=" + token)
-	if resp.StatusCode != 302 {
-		t.Fatalf("token query: %d", resp.StatusCode)
+	var answers []string
+	for _, tok := range []string{token, "wrong", token[:len(token)-1], token + "x"} {
+		resp, _ := noRedirect.Get(e.ts.URL + "/?token=" + tok)
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		answers = append(answers, fmt.Sprint(resp.StatusCode, resp.Header.Get("Location"), resp.Header.Values("Set-Cookie"), string(body), resp.Header.Get("Content-Length")))
+		if resp.StatusCode != 302 || resp.Header.Get("Location") != "/" || len(resp.Header.Values("Set-Cookie")) != 0 || len(body) != 0 || strings.Contains(fmt.Sprint(resp.Header), token) {
+			t.Fatalf("token query %q: %d %q %q %q", tok, resp.StatusCode, resp.Header.Get("Location"), resp.Header.Values("Set-Cookie"), body)
+		}
 	}
-	cookie := resp.Header.Get("Set-Cookie")
-	if !strings.Contains(cookie, "HttpOnly") || !strings.Contains(cookie, "SameSite=Strict") {
-		t.Errorf("cookie: %s", cookie)
+	for _, a := range answers[1:] {
+		if a != answers[0] {
+			t.Errorf("a right token and a wrong one are answered differently: %q and %q", answers[0], a)
+		}
 	}
-	st, _, _ := e.do("GET", "/api/state", nil, map[string]string{"Cookie": strings.SplitN(cookie, ";", 2)[0]})
-	if st != 200 {
-		t.Errorf("cookie sign-in: %d", st)
+	ticket := e.mintFor("/api/tickets")
+	st, out := e.postTok("/api/session", obj{"ticket": ticket}, "")
+	if sess, _ := out["session"].(string); st != 200 || !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(sess) {
+		t.Fatalf("a ticket: %d %v", st, out)
+	}
+	if st, _ := e.postTok("/api/session", obj{"ticket": ticket}, ""); st != 401 {
+		t.Errorf("the ticket is good once: %d", st)
+	}
+	// a cookie authenticates nothing, whatever its name and value
+	for _, c := range []string{"board_token=" + token, "board_token_1=" + token, "session=" + token, "sheepdog_session=" + token} {
+		if st, _, _ := e.do("GET", "/api/state", nil, map[string]string{"Cookie": c}); st != 401 {
+			t.Errorf("cookie %q: %d, want 401", strings.SplitN(c, "=", 2)[0], st)
+		}
 	}
 }
 
-func TestLoginPageAndThrottle(t *testing.T) {
+// A wrong token at POST /api/session is the one thing counted: five a minute, then 429 even for the right one. The old /?token= link never counts and is never held back.
+func TestWrongTokensAreThrottled(t *testing.T) {
 	e := newEnv(t)
-	html := map[string]string{"Accept": "text/html", "Content-Type": "application/x-www-form-urlencoded"}
-	st, b, _ := e.do("GET", "/", nil, html)
-	if st != 200 || !strings.Contains(string(b), "Sign in") {
-		t.Fatalf("login page: %d", st)
-	}
-	if st, _, _ := e.do("GET", "/", nil, nil); st != 401 {
-		t.Errorf("non-HTML clients keep 401: %d", st)
-	}
-	st, b, _ = e.do("POST", "/login", []byte("token=wrong"), html)
-	if st != 401 || !strings.Contains(string(b), "Wrong token") {
-		t.Errorf("wrong token: %d", st)
-	}
-	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, _ := noRedirect.Post(e.ts.URL+"/login", "application/x-www-form-urlencoded", strings.NewReader("token="+token))
-	if resp.StatusCode != 303 || resp.Header.Get("Location") != "/" {
-		t.Errorf("right token: %d %s", resp.StatusCode, resp.Header.Get("Location"))
-	}
-	e2 := newEnv(t) // a fresh throttle: five wrong attempts, then 429 even with the right token
 	var codes []int
 	for i := 0; i < 6; i++ {
-		st, _, _ := e2.do("POST", "/login", []byte("token=wrong"), html)
+		st, _ := e.postTok("/api/session", obj{"token": "wrong"}, "")
 		codes = append(codes, st)
 	}
 	eqv(t, codes, []int{401, 401, 401, 401, 401, 429}, "throttle")
-	if st, _, h := e2.do("POST", "/login", []byte("token="+token), html); st != 429 || h.Get("Retry-After") != "60" {
-		t.Errorf("right token while throttled: %d", st)
+	if st, _ := e.postTok("/api/session", obj{"token": token}, ""); st != 429 { // the right token is refused too
+		t.Errorf("POST /api/session with the right token while throttled: %d", st)
+	}
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, _ := noRedirect.Get(e.ts.URL + "/?token=" + token)
+	resp.Body.Close()
+	if loc := resp.Header.Get("Location"); resp.StatusCode != 302 || loc != "/" { // the old link is not the form: no count, no throttle, no ticket
+		t.Errorf("the old link while the token is throttled: %d %q", resp.StatusCode, loc)
+	}
+	if st, _ := e.raw("/login", []byte("token="+token), ""); st != 401 { // /login is gone
+		t.Errorf("POST /login: %d, want 401 (no such route, and no token)", st)
+	}
+	if st, _ := e.raw("/login", []byte("token="+token), token); st != 404 {
+		t.Errorf("POST /login with the token: %d, want 404", st)
+	}
+}
+
+// A page can make GETs (and a program anything), but only a wrong token at POST /api/session counts: wrong /?token= links and wrong tickets never lock out a valid ticket or the form.
+func TestNoPageCanLockTheSignInOut(t *testing.T) {
+	e := newEnv(t)
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for i := 0; i < 12; i++ {
+		resp, _ := noRedirect.Get(e.ts.URL + "/?token=wrong")
+		resp.Body.Close()
+		if resp.StatusCode != 302 || resp.Header.Get("Location") != "/" {
+			t.Fatalf("wrong token link %d: %d %q", i+1, resp.StatusCode, resp.Header.Get("Location"))
+		}
+		if st, _ := e.postTok("/api/session", obj{"ticket": strings.Repeat("0", 64)}, ""); st != 401 {
+			t.Fatalf("wrong ticket %d: %d", i+1, st)
+		}
+	}
+	ticket := func() obj {
+		_, out := e.post("/api/tickets", obj{})
+		return obj{"ticket": out["ticket"]}
+	}
+	if st, out := e.postTok("/api/session", ticket(), ""); st != 200 { // a valid ticket still signs in ...
+		t.Errorf("a valid ticket after twelve wrong tickets and links: %d %v", st, out)
+	}
+	if st, _ := e.postTok("/api/session", obj{"token": token}, ""); st != 200 { // ... and so does the form
+		t.Errorf("the right token after twelve wrong tickets and links: %d", st)
+	}
+	for i := 0; i < 5; i++ { // five wrong tokens do lock the token out, and still not a ticket
+		e.postTok("/api/session", obj{"token": "wrong"}, "")
+	}
+	if st, _ := e.postTok("/api/session", obj{"token": token}, ""); st != 429 {
+		t.Errorf("the right token after five wrong ones: %d, want 429", st)
+	}
+	if st, _ := e.postTok("/api/session", ticket(), ""); st != 200 {
+		t.Errorf("a valid ticket while the token is throttled: %d, want 200", st)
+	}
+	if st, _ := e.postTok("/api/session", obj{}, ""); st != 400 { // a body that is neither is not a guess
+		t.Errorf("an empty object while throttled: %d, want 400", st)
+	}
+}
+
+// The board page holds no board data: it is the same bytes for everyone, whatever is on the board.
+func TestBoardPageIsTheSameForEveryoneAndHoldsNoData(t *testing.T) {
+	e := newEnv(t)
+	e.post("/api/task", obj{"key": "SEC1", "title": "zq title marker", "next": "zq next marker"})
+	e.hook(obj{"hook_event_name": "Notification", "session_id": "s", "cwd": "/work/x", "message": "zq event marker"})
+	_, signedIn, _ := e.do("GET", "/", nil, auth(token))
+	for name, h := range map[string]map[string]string{"nobody": nil, "html": {"Accept": "text/html"}, "a wrong token": auth("nope")} {
+		st, b, hd := e.do("GET", "/", nil, h)
+		if st != 200 || !bytes.Equal(b, signedIn) || !strings.HasPrefix(hd.Get("Content-Type"), "text/html") {
+			t.Errorf("%s: %d, %d bytes (the signed-in page has %d)", name, st, len(b), len(signedIn))
+		}
+	}
+	for _, data := range []string{"zq title", "zq next", "zq event", "SEC1", token} {
+		if strings.Contains(string(signedIn), data) {
+			t.Errorf("the board page holds %q", data)
+		}
+	}
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if resp, _ := noRedirect.Get(e.ts.URL + "/signout"); resp.StatusCode != 302 || resp.Header.Get("Location") != "/" {
+		t.Errorf("an old Sign out link: %d %q, want a redirect to the front page", resp.StatusCode, resp.Header.Get("Location"))
+	}
+}
+
+// hookOnly is the second token (SHEEPDOG_HOOK_TOKEN) a daemon gives to the Claude sessions it spawns: they may report through hooks, nothing else.
+const hookOnly = "hook-only-token-456"
+
+func (e *env) hasEvent(sub string) bool {
+	for _, ev := range e.events() {
+		if strings.Contains(ev["summary"].(string), sub) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestHookTokenWorksOnPostHookAndNowhereElse(t *testing.T) {
+	ht := hookOnly
+	e := newEnvHook(t, &ht)
+	e.brief("HK1", "/work/hk1") // a card waiting for the user, posted with the main token
+	if st, b := e.rawJSON("/api/hook", obj{"hook_event_name": "Notification", "session_id": "hk", "cwd": "/work/hk1", "message": "from the hook-only session"}, hookOnly); st != 200 || len(b) != 0 {
+		t.Fatalf("POST /api/hook with the hook-only token: %d %q", st, b)
+	}
+	if !e.hasEvent("from the hook-only session") {
+		t.Error("the hook was accepted but not stored")
+	}
+	rev := e.state(0)["cursor"] // the refused calls below must not move it
+	for _, tc := range []struct{ method, path string }{
+		{"GET", "/api/state"}, {"GET", "/api/standup?off=0"}, {"GET", "/api/task/HK1/events"}, {"GET", "/api/decisions/wait?cwd=/work/hk1&timeout=0"},
+		{"GET", "/api/hook"},
+		{"POST", "/api/task"}, {"POST", "/api/task/HK1/brief"}, {"POST", "/api/task/HK1/decision"}, {"POST", "/api/decision/1/done"}, {"POST", "/api/agent"}, {"POST", "/api/archive"},
+	} {
+		var body []byte
+		if tc.method == "POST" {
+			body = []byte(`{"key":"HK1","action":"option","option":"merge","brief":"overwritten","id":"x"}`)
+		}
+		if st, b, _ := e.do(tc.method, tc.path, body, auth(hookOnly)); st != 401 {
+			t.Errorf("%s %s with the hook-only token: %d %s, want 401", tc.method, tc.path, st, b)
+		}
+	}
+	for _, path := range []string{"/", "/architecture"} { // the pages hold no board data: anyone may load them, the hook-only token too
+		if st, _, _ := e.do("GET", path, nil, auth(hookOnly)); st != 200 {
+			t.Errorf("GET %s with the hook-only token: %d, want 200", path, st)
+		}
+	}
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if resp, err := noRedirect.Get(e.ts.URL + "/?token=" + hookOnly); err != nil || resp.StatusCode != 302 || resp.Header.Get("Location") != "/" || resp.Header.Get("Set-Cookie") != "" {
+		t.Errorf("/?token= with the hook-only token must not sign in (a redirect to the front page, no ticket): %v %v", err, resp)
+	}
+	if st, out := e.postTok("/api/session", obj{"token": hookOnly}, ""); st != 401 || out["session"] != nil {
+		t.Errorf("POST /api/session with the hook-only token must not sign in: %d %v", st, out)
+	}
+	if st, _, _ := e.do("POST", "/api/hook", []byte("{}"), map[string]string{"Cookie": "board_token=" + hookOnly}); st != 401 {
+		t.Errorf("a cookie never carries the hook-only token: %d", st)
+	}
+	eqv(t, e.state(0)["cursor"], rev, "the refused calls must change nothing")
+	if tk := e.task("HK1"); tk["brief"] != "## Review\nAll good" || tk["decision"] != nil || tk["needs_you"] != true {
+		t.Errorf("the card was touched: %v", tk)
+	}
+	// the main token keeps working everywhere, and a wrong or missing one is still refused on /api/hook
+	if st, _, _ := e.do("GET", "/api/state", nil, auth(token)); st != 200 {
+		t.Errorf("main token on /api/state: %d", st)
+	}
+	if st, _ := e.rawJSON("/api/hook", obj{"hook_event_name": "Stop", "session_id": "m"}, token); st != 200 {
+		t.Errorf("main token on /api/hook: %d", st)
+	}
+	for _, tok := range []string{"", "wrong", hookOnly + "x", hookOnly[:len(hookOnly)-1]} {
+		if st, _ := e.rawJSON("/api/hook", obj{"hook_event_name": "Stop", "session_id": "m"}, tok); st != 401 {
+			t.Errorf("token %q on /api/hook: %d", tok, st)
+		}
+	}
+}
+
+func TestHookTokenIsOffWhenUnset(t *testing.T) {
+	empty := ""
+	for name, hook := range map[string]*string{"nil": nil, "empty": &empty} {
+		e := newEnvHook(t, hook)
+		for _, tok := range []string{hookOnly, ""} {
+			if st, _ := e.rawJSON("/api/hook", obj{"hook_event_name": "Stop", "session_id": "m"}, tok); st != 401 {
+				t.Errorf("%s: token %q on /api/hook: %d, want 401", name, tok, st)
+			}
+		}
+		if st, _, _ := e.do("POST", "/api/hook", []byte("{}"), map[string]string{"Authorization": "Bearer "}); st != 401 { // a bare "Bearer" never matches an empty setting
+			t.Errorf("%s: empty bearer: %d, want 401", name, st)
+		}
+	}
+}
+
+func TestHookCommandSendsTheMainTokenWhenSet(t *testing.T) {
+	ht := hookOnly
+	e := newEnvHook(t, &ht)
+	send := func(mainTok, hookTok, marker string) bool {
+		t.Setenv("SHEEPDOG_TOKEN", mainTok)
+		t.Setenv("SHEEPDOG_HOOK_TOKEN", hookTok)
+		hookViaCLI(t, `{"hook_event_name":"PostToolUse","session_id":"h","cwd":"/hk","tool_name":"Bash","tool_input":{"command":"echo `+marker+`"}}`)
+		return e.hasEvent("echo " + marker)
+	}
+	if !send("", hookOnly, "hook-only-alone") { // a spawned session holds only the hook-only token
+		t.Error("SHEEPDOG_HOOK_TOKEN alone: the hook command must send it")
+	}
+	if !send(token, "wrong-hook", "main-wins") { // when both are set the main one is sent (the wrong hook-only token would be refused)
+		t.Error("both set: the hook command must prefer SHEEPDOG_TOKEN")
+	}
+	if !send(token, "", "main-alone") {
+		t.Error("only SHEEPDOG_TOKEN: the hook command must keep sending it")
+	}
+	if send("", "", "no-token") {
+		t.Error("no token at all must be refused")
+	}
+}
+
+// A holder of the hook-only token reports like any hook, but a prompt it sends never claims the user's decision: that one is
+// the waiter's, and a claim by a forged prompt from inside the card's folder would leave the waiter with nothing.
+func TestHookTokenReportsButNeverClaimsADecision(t *testing.T) {
+	ht := hookOnly
+	e := newEnvHook(t, &ht)
+	e.brief("HK2", "/work/cards/hk2")
+	e.post("/api/task/HK2/decision", obj{"action": "option", "option": "merge"}) // the user answered; no waiter is parked yet
+	status := func() string { return e.db.Q("SELECT status FROM decisions")[0]["status"].(string) }
+	forged := obj{"hook_event_name": "UserPromptSubmit", "session_id": "forged", "cwd": "/work/cards/hk2/sub", "prompt": "forged prompt"}
+	if st, b := e.rawJSON("/api/hook", forged, hookOnly); st != 200 || len(b) != 0 {
+		t.Fatalf("a forged prompt with the hook-only token: %d %q, want 200 and the empty reply", st, b)
+	}
+	if !e.hasEvent("prompt: forged prompt") {
+		t.Error("the prompt is still reported")
+	}
+	eqv(t, status(), "pending", "after the forged prompt")
+	t.Setenv("SHEEPDOG_TOKEN", "") // the same through the hook command of a session that holds only the hook-only token
+	t.Setenv("SHEEPDOG_HOOK_TOKEN", hookOnly)
+	if out := e.runHook(forged); out != "" {
+		t.Errorf("the hook command with only the hook-only token printed %q", out)
+	}
+	eqv(t, status(), "pending", "after the forged prompt through the hook command")
+	_, got := e.apiGet("/api/decisions/wait?cwd=/work/cards&timeout=0") // the waiter still gets it
+	g := asList(got)
+	if len(g) != 1 {
+		t.Fatalf("the waiter got %v, want the decision", got)
+	}
+	eqv(t, []any{asObj(g[0])["task_key"], asObj(g[0])["delivered_to"]}, []any{"HK2", "waiter"}, "claimed by")
+	t.Setenv("SHEEPDOG_TOKEN", token) // a normal session holds the main token (and may hold the hook-only one too): its prompt is handed the decision
+	e.brief("HK3", "/work/cards/hk3")
+	e.post("/api/task/HK3/decision", obj{"action": "option", "option": "hold"})
+	if out := e.runHook(obj{"hook_event_name": "UserPromptSubmit", "session_id": "normal", "cwd": "/work/cards/hk3", "prompt": "next"}); !strings.Contains(out, "BOARD DECISION") {
+		t.Errorf("a prompt with the main token must still deliver: %q", out)
+	}
+}
+
+// The wait route claims decisions, so it needs the main token in the Authorization header: a cookie is not enough (it authenticates nothing now), and neither is a browser session.
+// A card can hold a picture whose address is this very route, and the browser requests it, with whatever it sends to that address, when the user merely opens the card.
+func TestWaitNeedsTheTokenAsHeaderNotCookie(t *testing.T) {
+	e := newEnv(t)
+	e.brief("WC", "/work/wc")
+	e.post("/api/task/WC/decision", obj{"action": "option", "option": "merge"})
+	const wait = "/api/decisions/wait?cwd=/work&timeout=0"
+	for name, h := range map[string]map[string]string{"cookie only": {"Cookie": "board_token=" + token}, "cookie and a wrong header": {"Cookie": "board_token=" + token, "Authorization": "Bearer wrong"},
+		"no token": nil, "wrong cookie": {"Cookie": "board_token=wrong"}} {
+		if st, b, _ := e.do("GET", wait, nil, h); st != 401 || string(b) != `{"error":"unauthorized"}` {
+			t.Errorf("%s: %d %s, want 401", name, st, b)
+		}
+	}
+	eqv(t, e.db.Q("SELECT status FROM decisions")[0]["status"], "pending", "nothing was claimed")
+	if st, _, _ := e.do("GET", "/api/state", nil, map[string]string{"Cookie": "board_token=" + token}); st != 401 { // the board does not work on the cookie either
+		t.Errorf("the cookie signs the board in: %d", st)
+	}
+	st, b, _ := e.do("GET", wait, nil, map[string]string{"Authorization": "bearer " + token}) // any case of "bearer"
+	var got []obj
+	if err := json.Unmarshal(b, &got); st != 200 || err != nil || len(got) != 1 || got[0]["delivered_to"] != "waiter" {
+		t.Errorf("the header claims it: %d %s", st, b)
+	}
+}
+
+func TestWaitWithoutAuthNeedsNoHeader(t *testing.T) { // --no-auth: there is no token to send
+	db, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(server.New(db, nil, server.Board{}))
+	t.Cleanup(func() { ts.Close(); db.Close() })
+	resp, err := http.Get(ts.URL + "/api/decisions/wait?cwd=/work&timeout=0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if b, _ := io.ReadAll(resp.Body); resp.StatusCode != 200 || string(b) != "[]" {
+		t.Errorf("wait on a server without auth: %d %s", resp.StatusCode, b)
 	}
 }
 
@@ -671,6 +952,42 @@ func TestBriefMovesToReviewAndDecisionBackToBuilding(t *testing.T) {
 	}
 }
 
+// The board tells an answered card from a new one by decision.created_at >= brief_at in whole seconds (`decided` in web/board.html).
+// A follow-up card posted in the same second as the answer to the previous card used to look answered; and answering it at once must count.
+func TestFollowUpCardInTheSameSecondIsPending(t *testing.T) {
+	e := newEnv(t)
+	decided := func(tk obj) bool {
+		d := asObj(tk["decision"])
+		return d != nil && d["created_at"].(float64) >= tk["brief_at"].(float64)
+	}
+	opts := []obj{{"id": "go", "label": "Go"}}
+	var a, b, b2 obj
+	for try := 0; try < 5; try++ { // the race needs one wall-clock second: run again if the sequence straddled a boundary
+		key, cwd := fmt.Sprintf("SS%d", try), fmt.Sprintf("/work/ss%d", try)
+		e.cli("task", key, "--title", "t", "--status", "review")
+		s0 := time.Now().Unix()
+		e.post("/api/task/"+key+"/brief", obj{"brief": "## A", "cwd": cwd, "options": opts})
+		_, a = e.post("/api/task/"+key+"/decision", obj{"action": "option", "option": "go"})
+		_, b = e.post("/api/task/"+key+"/brief", obj{"brief": "## B", "cwd": cwd, "options": opts})
+		_, b2 = e.post("/api/task/"+key+"/decision", obj{"action": "option", "option": "go"})
+		if time.Now().Unix() == s0 {
+			break
+		}
+	}
+	if !decided(a) {
+		t.Error("card A was answered")
+	}
+	if decided(b) {
+		t.Errorf("card B shows as already answered: brief_at %.0f, the answer to card A is at %.0f", b["brief_at"], asObj(a["decision"])["created_at"])
+	}
+	if b["brief_at"].(float64) <= asObj(a["decision"])["created_at"].(float64) {
+		t.Error("a card is stamped after the last answer of its task")
+	}
+	if !decided(b2) || asObj(b2["decision"])["id"] == asObj(a["decision"])["id"] || asObj(b2["decision"])["status"] != "pending" {
+		t.Errorf("the answer to card B, given at once, must be card B's pending decision: %v", b2["decision"])
+	}
+}
+
 func (e *env) brief(key, cwd string) (int, obj) {
 	e.cli("task", key, "--title", "t "+key, "--status", "review")
 	return e.post("/api/task/"+key+"/brief", obj{"brief": "## Review\nAll good", "cwd": cwd,
@@ -1046,7 +1363,9 @@ func TestBigFailurePayloadDoesNotStallTheServer(t *testing.T) {
 	e.rawJSON("/api/hook", obj{"hook_event_name": "Stop", "session_id": "bf2", "cwd": "/y"}, token)
 	small := time.Since(t0)
 	wg.Wait()
-	if st != 200 || dt > 600*time.Millisecond || small > 250*time.Millisecond {
+	// The big one is reduced and stored in time that grows with its size (a quadratic redaction takes minutes, so the ceiling only has to allow for a busy machine),
+	// and a concurrent small hook is not held up: a stall makes it as slow as the big one, while a busy machine slows both.
+	if st != 200 || dt > 10*time.Second || (small > 250*time.Millisecond && small > dt/2) {
 		t.Errorf("big failure: status %d, %v, concurrent small hook %v", st, dt, small)
 	}
 }
@@ -1061,10 +1380,11 @@ func TestBoardPageSizeBudget(t *testing.T) {
 
 func TestArchitecturePageCoversRoutesTablesAndEvents(t *testing.T) {
 	e := newEnv(t)
-	if st, _, _ := e.do("GET", "/architecture", nil, nil); st != 401 {
-		t.Error("needs a token")
+	e.post("/api/task", obj{"key": "AR1", "title": "zq title marker"})
+	st, b, _ := e.do("GET", "/architecture", nil, nil) // public: routes, tables and numbers are not board data
+	if strings.Contains(string(b), "zq title") || strings.Contains(string(b), "AR1") {
+		t.Error("the architecture page holds board data")
 	}
-	st, b, _ := e.get("/architecture")
 	page := string(b)
 	if st != 200 || len(b) >= 16*1024 || !strings.Contains(page, "<svg") || !strings.Contains(page, "Parents and sub-tasks") || strings.Index(page, "<svg") > strings.Index(page, "<h2>") {
 		t.Fatalf("page: %d, %d bytes", st, len(b))
@@ -1072,12 +1392,12 @@ func TestArchitecturePageCoversRoutesTablesAndEvents(t *testing.T) {
 	if !regexp.MustCompile(`<code>tasks</code></td><td>[^<]*\bparent\b`).MatchString(page) {
 		t.Error("tasks.parent missing from the generated table")
 	}
-	for _, rt := range []string{"/api/task/&lt;key&gt;/events", "/api/decision/&lt;id&gt;/done", "/brand/&lt;name&gt;", "/login", "/api/decisions/wait"} {
+	for _, rt := range []string{"/api/task/&lt;key&gt;/events", "/api/decision/&lt;id&gt;/done", "/brand/&lt;name&gt;", "/api/session", "/api/tickets", "/api/logout", "/api/sessions/revoke", "/api/decisions/wait"} {
 		if !strings.Contains(page, rt) {
 			t.Errorf("route %s missing", rt)
 		}
 	}
-	for _, tb := range []string{"tasks", "agents", "events", "decisions"} {
+	for _, tb := range []string{"tasks", "agents", "events", "decisions", "sessions"} {
 		if !strings.Contains(page, "<code>"+tb+"</code>") {
 			t.Errorf("table %s missing", tb)
 		}
@@ -1087,7 +1407,8 @@ func TestArchitecturePageCoversRoutesTablesAndEvents(t *testing.T) {
 			t.Errorf("event %s missing", ev)
 		}
 	}
-	if !strings.Contains(page, "board page 89.4 KB of the 90 KB budget") || !strings.Contains(page, "page polls /api/state every 3 s") {
+	_, board, _ := e.get("/")
+	if !strings.Contains(page, fmt.Sprintf("board page %.1f KB of the 90 KB budget", float64(len(board))/1000)) || !strings.Contains(page, "page polls /api/state every 3 s") {
 		t.Error("numbers")
 	}
 }
@@ -1212,6 +1533,68 @@ func TestStateCacheSeesEveryWrite(t *testing.T) {
 	}
 }
 
+func TestDroppedIsOverButNotDone(t *testing.T) {
+	e := newEnv(t)
+	up := func(k string, d obj) obj {
+		d["key"] = k
+		st, m := e.post("/api/task", d)
+		if st != 200 {
+			t.Fatalf("%s %v: %d %v", k, d, st, m)
+		}
+		return m
+	}
+	tk := up("DR1", obj{"title": "dropped job", "status": "dropped", "waiting": "me"})
+	eqv(t, []any{tk["status"], tk["needs_you"], tk["end_at"] != nil}, []any{"dropped", false, true}, "dropped: over, never needs you")
+	up("DR2", obj{"title": "job", "status": "building", "waiting": "me"})
+	tk = up("DR2", obj{"status": "dropped"})
+	eqv(t, []any{tk["needs_you"], tk["end_at"] != nil, tk["done_at"] != nil}, []any{false, true, true}, "moved to dropped later")
+	e.post("/api/task/DR2/brief", obj{"brief": "late card"})
+	eqv(t, e.task("DR2")["status"], "dropped", "a late card does not bring it back")
+	_, sd := e.apiGet("/api/standup?off=0")
+	if txt := asObj(sd)["text"].(string); strings.Contains(txt, "DR1") || strings.Contains(txt, "DR2") {
+		t.Errorf("a dropped task is not a success, so not in the standup: %s", txt)
+	}
+	if c, _, errs := e.cli("task", "DR3", "--title", "t", "--status", "dropped"); c != 0 {
+		t.Errorf("the CLI refused dropped: %s", errs)
+	}
+	for n, c := range []struct {
+		kids []string
+		want string
+	}{{[]string{"done", "dropped"}, "done"}, {[]string{"dropped", "dropped"}, "dropped"}, {[]string{"dropped", "building"}, "building"}} {
+		p := fmt.Sprintf("DP%d", n)
+		up(p, obj{"title": "parent"})
+		for i, k := range c.kids {
+			up(fmt.Sprintf("%s-%d", p, i), obj{"title": "kid", "status": k, "parent": p, "waiting": "me"})
+		}
+		eqv(t, e.task(p)["status"], c.want, fmt.Sprint(c.kids))
+	}
+	eqv(t, e.task("DP0")["needs_you"], false, "a dropped sub-task waiting on me does not make the parent need you")
+}
+
+func TestACardKeepsTheCommandItsAuthorWrote(t *testing.T) {
+	// a root folder is rewritten to `slug:` in a hook; a card that names the same folder must stay a runnable command
+	cmd := "git -C /path/to/project pull /path/to/roots/slug main"
+	e := newEnv(t)
+	e.db.SetScrub(store.NewScrubber([]string{"/path/to/roots/slug"}, store.ScrubConfig{}))
+	e.cli("task", "C1", "--title", "adopted")
+	st, tk := e.post("/api/task/C1/brief", obj{"brief": "Bring the fix in: `" + cmd + "`", "cwd": "/path/to/roots/slug",
+		"options": []obj{{"id": "go", "label": "Run " + cmd, "hint": cmd}}})
+	if st != 200 {
+		t.Fatalf("brief: %d", st)
+	}
+	o := asObj(asList(tk["brief_options"])[0])
+	eqv(t, []any{tk["brief"], o["label"], o["hint"]}, []any{"Bring the fix in: `" + cmd + "`", "Run " + cmd, cmd}, "the card as written")
+	eqv(t, tk["brief_cwd"], "slug:", "the folder the board compares is still rewritten")
+	e.post("/api/task/C1/decision", obj{"action": "reply", "text": "run " + cmd})
+	eqv(t, e.db.Q("SELECT text FROM decisions")[0]["text"], "run "+cmd, "the agent gets the reply as typed")
+	e.hook(obj{"hook_event_name": "UserPromptSubmit", "session_id": "s", "prompt": "see " + cmd, "cwd": "/path/to/roots/slug"})
+	for _, ev := range e.db.Q("SELECT summary, data FROM events") {
+		if b, _ := json.Marshal(ev); strings.Contains(string(b), "/path/to/roots/slug") {
+			t.Errorf("a hook is still rewritten: %s", b)
+		}
+	}
+}
+
 func TestEventsEndpointAndStandup(t *testing.T) {
 	e := newEnv(t)
 	e.cli("task", "EV1", "--title", "events")
@@ -1277,11 +1660,13 @@ func TestNothingIdentifyingIsStoredOrServed(t *testing.T) {
 		"--next", "ask jdoe@example.com about "+home+"/.ssh", "--note", "ran in "+tmp+"/run1 on jdoes-mbp.local")
 	e.cli("agent", "ag-1", "--task", "P1", "--name", "jdoe's helper in "+a, "--model", "model-jdoe")
 	md := filepath.Join(e.dir, "b.md")
-	os.WriteFile(md, []byte("## Review "+a+"/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and "+tmp+"/out.txt\n"), 0o644)
+	card := "## Review " + a + "/web/a.go\nrun by jdoe on jdoes-mbp, logs /home/jdoe/logs/x.log and " + tmp + "/out.txt"
+	os.WriteFile(md, []byte(card+"\n"), 0o644)
 	if c, _, errs := e.cli("brief", "P1", "--file", md, "--option", "go|Go for jdoe|"+home+"/hint", "--cwd", a+"/web"); c != 0 {
 		t.Fatal(errs)
 	}
-	e.post("/api/task/P1/decision", obj{"action": "reply", "text": "use " + a + "/other and ask jdoe"})
+	reply := "use " + a + "/other and ask jdoe"
+	e.post("/api/task/P1/decision", obj{"action": "reply", "text": reply})
 	hook := func(p obj) {
 		p["session_id"] = "s-1"
 		if _, ok := p["cwd"]; !ok {
@@ -1307,7 +1692,7 @@ func TestNothingIdentifyingIsStoredOrServed(t *testing.T) {
 		hook(p)
 	}
 	var blobs []string
-	for _, tb := range []string{"tasks", "agents", "events", "decisions"} {
+	for _, tb := range []string{"tasks", "agents", "events", "decisions", "sessions"} {
 		for _, r := range e.db.Q("SELECT * FROM " + tb) {
 			b, _ := json.Marshal(r)
 			blobs = append(blobs, string(b))
@@ -1320,6 +1705,15 @@ func TestNothingIdentifyingIsStoredOrServed(t *testing.T) {
 	_, out, _ := e.cli("task", "P1", "--note", "again from "+a)
 	blobs = append(blobs, out)
 	all := strings.Join(blobs, "\n")
+	// What is written for a person to read and run is stored as written (README, Privacy): the card, its option and the reply. Everything derived from them is rewritten.
+	for _, as := range []string{card, "Go for jdoe", home + "/hint", reply} {
+		j, _ := json.Marshal(as)
+		w := string(j[1 : len(j)-1])
+		if !strings.Contains(all, w) {
+			t.Errorf("%q was not kept as written", as)
+		}
+		all = strings.ReplaceAll(all, w, "")
+	}
 	for _, bad := range []string{"jdoe", "jdoes-mbp", "/Users/", "/home/", "/private/var/folders", "var/folders", "/tmp/", "abc123"} {
 		if strings.Contains(all, bad) {
 			i := strings.Index(all, bad)

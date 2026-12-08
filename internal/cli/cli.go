@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +19,7 @@ import (
 )
 
 var (
-	statuses      = []string{"planned", "analysing", "building", "review", "testing", "done", "blocked"}
+	statuses      = []string{"planned", "analysing", "building", "review", "testing", "done", "blocked", "dropped"}
 	agentStatuses = []string{"running", "done", "failed"}
 	waiting       = []string{"me", "agent", "qc", "po", "none"}
 )
@@ -38,7 +40,17 @@ func baseURL() string {
 
 func token() string { return store.Env("SHEEPDOG_TOKEN", "BOARD_TOKEN", "") }
 
-// call posts JSON to the server and returns the reply body; an HTTP error or an unreachable server ends the command.
+// hookToken is what `sheepdog hook` sends: the main token when one is set (a normal session keeps getting decisions on its prompts),
+// else the hook-only one (a spawned session holds only that, and the server never hands it a decision).
+func hookToken() string {
+	if t := token(); t != "" {
+		return t
+	}
+	return os.Getenv("SHEEPDOG_HOOK_TOKEN")
+}
+
+// call posts JSON to the server and returns the reply body; an HTTP error, a redirect (never followed: the token goes to the address given and nowhere else) or an unreachable
+// server ends the command.
 func call(path string, payload any, timeout time.Duration) ([]byte, error) {
 	b, _ := json.Marshal(payload)
 	u := baseURL() + path
@@ -50,13 +62,13 @@ func call(path string, payload any, timeout time.Duration) ([]byte, error) {
 	if t := token(); t != "" {
 		req.Header.Set("Authorization", "Bearer "+t)
 	}
-	resp, err := (&http.Client{Timeout: timeout}).Do(req)
+	resp, err := (&http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
 	if err != nil {
 		return nil, fail(fmt.Sprintf("cannot reach %s: %v", u, err))
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		var e struct {
 			Error string `json:"error"`
 		}
@@ -82,7 +94,7 @@ func printJSON(raw []byte) {
 // ---------------------------------------------------------------- arguments (argparse-like: flags may come after the positionals)
 
 type spec struct {
-	flags   map[string]bool // flag name -> takes a value
+	flags   map[string]bool // flag name -> takes a value (false: it stands alone, like --print)
 	choices map[string][]string
 }
 
@@ -116,6 +128,13 @@ func parseArgs(args []string, sp spec) (parsed, error) {
 		name, val, hasVal := strings.Cut(a[2:], "=")
 		if _, known := sp.flags[name]; !known {
 			return p, usage("unrecognized arguments: " + a)
+		}
+		if !sp.flags[name] {
+			if hasVal {
+				return p, usage("argument --" + name + ": ignored explicit argument '" + val + "'")
+			}
+			p.opts[name] = append(p.opts[name], "")
+			continue
 		}
 		if !hasVal {
 			if i+1 >= len(args) {
@@ -268,8 +287,47 @@ func run(args []string) error {
 			return usage(fmt.Sprintf("argument id: invalid int value: '%s'", p.pos[0]))
 		}
 		return postAndPrint(fmt.Sprintf("/api/decision/%d/done", id), map[string]any{})
+	case "open":
+		p, err := parseArgs(rest, spec{flags: map[string]bool{"print": false}})
+		if err != nil {
+			return err
+		}
+		if err := need(p, 0, ""); err != nil {
+			return err
+		}
+		_, printOnly := p.get("print")
+		return open(printOnly)
 	default:
-		return usage(fmt.Sprintf("argument cmd: invalid choice: '%s' (choose from 'serve', 'task', 'agent', 'archive', 'hook', 'brief', 'wait', 'done')", args[0]))
+		return usage(fmt.Sprintf("argument cmd: invalid choice: '%s' (choose from 'serve', 'task', 'agent', 'archive', 'hook', 'brief', 'wait', 'done', 'open')", args[0]))
+	}
+	return nil
+}
+
+// open signs the user's browser in: it asks the running board for a one-time ticket (the main token, read like serve reads it, and no redirect followed) and opens
+// <url>/#ticket=<ticket> with `open` (macOS) or `xdg-open`, or prints that address (printOnly). The ticket is good once, for 60 s: a fragment holding the token itself would stay in the
+// browser's history, and `open` would put it in argv.
+func open(printOnly bool) error {
+	out, err := call("/api/tickets", map[string]any{}, 10*time.Second)
+	if err != nil {
+		return err
+	}
+	var t struct {
+		Ticket string `json:"ticket"`
+	}
+	if json.Unmarshal(out, &t) != nil || t.Ticket == "" {
+		return fail("the board gave no ticket")
+	}
+	link := baseURL() + "/#ticket=" + t.Ticket
+	if printOnly {
+		fmt.Println(link)
+		return nil
+	}
+	opener := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		opener = "open"
+	}
+	if err := exec.Command(opener, link).Run(); err != nil {
+		return fail(fmt.Sprintf("cannot open the browser with %s (%v); run it with --print and open the address yourself", opener, err))
 	}
 	return nil
 }
@@ -393,13 +451,20 @@ func Hook(stdin io.Reader) {
 		return
 	}
 	b, _ := json.Marshal(store.ReduceHookFields(m))
-	req, err := http.NewRequest("POST", baseURL()+"/api/hook", bytes.NewReader(b))
+	base, tok := baseURL(), hookToken()
+	if u, t, matched := routeFor(str(m["cwd"])); matched { // SHEEPDOG_ROUTES gives this folder a board, and that board alone
+		if t == "" { // whose token cannot be used: post nothing, and not to another board
+			return
+		}
+		base, tok = u, t
+	}
+	req, err := http.NewRequest("POST", base+"/api/hook", bytes.NewReader(b))
 	if err != nil {
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if t := token(); t != "" {
-		req.Header.Set("Authorization", "Bearer "+t)
+	if tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	resp, err := (&http.Client{Timeout: time.Second}).Do(req)
 	if err != nil {

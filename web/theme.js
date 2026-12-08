@@ -1,1 +1,1 @@
-(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}})()
+(function(){var d=document.documentElement,m=matchMedia('(prefers-color-scheme:dark)'),t;try{t=localStorage.getItem('theme')}catch(e){}function f(){d.dataset.theme=t==='dark'||t==='light'?t:m.matches?'dark':'light'}f();m.onchange=f;window.setTheme=function(v){t=v;f()}})()
