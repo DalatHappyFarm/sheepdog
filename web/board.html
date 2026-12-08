@@ -665,7 +665,7 @@ const pq=queue.indexOf(k);$('pqw').hidden=!(pq>=0&&queue.length>1);$('pq').textC
 if(rvOn(t)){const op=(t.brief_options||[]).slice().sort((a,b)=>!!b.primary-!!a.primary),d=decided(t);
 if(t.brief){const ckk=k+':'+t.brief_at;if(ckk!==curCk){curCk=ckk;try{ck0=JSON.parse(ls('ck:'+ckk)||'[]')}catch(e){ck0=[]}}
 $('rv-at').textContent='Review posted '+when(t.brief_at);put('rv-md',md(t.brief,ck0))}
-else{$('rv-at').textContent='';put('rv-md','<p>Claude posted no review card for this task. Reply to tell it what to do.</p>')}
+else{$('rv-at').textContent='';put('rv-md','<p>The agent posted no review card for this task. Reply to tell it what to do.</p>')}
 ckCount();
 put('rv-opts',d?'':op.map((o,i)=>'<button class="bt ob'+(o.primary?' p':'')+'" data-opt="'+esc(o.id)+'" data-lb="'+esc(o.label)+'"><span class="kh">'+(i+1)+'</span><span class="ol"><span>'+esc(o.label)+'</span>'+(o.hint?'<small>'+esc(o.hint)+'</small>':'')+'</span></button>').join('')+
 (pr.open?'':'<button class="bt ob" id="rv-rb"><span class="kh">R</span>Reply</button>'));

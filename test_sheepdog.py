@@ -436,6 +436,7 @@ class BoardTest(unittest.TestCase):
 
     def test_decision_endpoint(self):
         self.cli("task", "D1", "--title", "decide me", "--status", "review", "--waiting", "me", "--next", "Check http://localhost:3000/x")
+        self.post("/api/task/D1/brief", {"brief": "## r"})
         p = "/api/task/D1/decision"
         self.assertEqual(self.post(p, {"action": "approve"}, token=None)[0], 401)  # token required
         self.assertEqual(self.post(p, {"action": "approve"}, token="wrong")[0], 401)
@@ -457,6 +458,28 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(json.loads(evs[0]["data"]), {"action": "reply"})
         self.assertFalse(any(e["kind"] == "decision" for e in self.srv.db.task_events("D1")))  # the timeline shows the note, not a second row
         self.assertIn("D1", [x["key"] for x in self.state(1)["tasks"]])
+
+    def test_reply_without_a_brief(self):
+        self.cli("task", "N1", "--title", "no card", "--status", "blocked", "--waiting", "me", "--next", "need an answer", "--worktree", "/work/n1")
+        self.assertTrue(self.srv.db.get_task("N1")["needs_you"])
+        p = "/api/task/N1/decision"
+        for body in ({"action": "approve"}, {"action": "option", "option": "go"}):
+            self.assertEqual(self.post(p, body)[0], 400, body)  # options and approve answer a card
+        self.assertEqual(self.srv.db.q("SELECT COUNT(*) n FROM decisions WHERE task_key='N1'")[0]["n"], 0)  # the refused calls store nothing
+        st, t = self.post(p, {"action": "reply", "text": "use the flag"})
+        self.assertEqual((st, t["waiting"], t["status"], t["needs_you"]), (200, "agent", "building", False))
+        got = self.api_get("/api/decisions/wait?cwd=/work/n1&timeout=0")[1]  # delivered to the worktree
+        self.assertEqual([(d["label"], d["text"]) for d in got], [("Reply", "use the flag")])
+        # no worktree: the folder `sheepdog task` ran in carries it, and an empty or relative value never overwrites that
+        self.post("/api/task", {"key": "N2", "title": "no card", "status": "blocked", "waiting": "me", "cwd": "/work/root"})
+        self.post("/api/task", {"key": "N2", "cwd": ""})
+        self.post("/api/task", {"key": "N2", "cwd": "rel"})
+        self.assertNotIn("task_cwd", self.srv.db.get_task("N2"))  # delivery plumbing, not part of the API task
+        self.assertEqual(self.post("/api/task/N2/decision", {"action": "reply", "text": "hi"})[0], 200)
+        self.assertEqual(self.api_get("/api/decisions/wait?cwd=/work/other&timeout=0")[1], [])
+        self.assertEqual(len(self.api_get("/api/decisions/wait?cwd=/work/root&timeout=0")[1]), 1)
+        self.cli("task", "N3", "--title", "via cli", "--status", "blocked", "--waiting", "me")  # the CLI sends its own folder
+        self.assertTrue(self.srv.db.q("SELECT task_cwd FROM tasks WHERE key='N3'")[0]["task_cwd"])
 
     def api_get(self, path):
         st, body, _ = self.get(path)
@@ -1235,6 +1258,7 @@ class PrivacyTest(unittest.TestCase):
 
     def test_nothing_identifying_is_stored_or_served(self):
         home, a, tmp = "/Users/jdoe", "/Users/jdoe/dev/alpha", "/private/var/folders/xy/abc123/T"
+        self.env["PWD"] = a + "/cli"  # the folder `sheepdog task` sends: stored rewritten like every other folder
         self.cli("task", "P1", "--title", "fix %s/x.go for jdoe" % a, "--project", "jdoes-mbp", "--branch", "jdoe/fix", "--worktree", a + "/wt",
                  "--next", "ask jdoe@example.com about %s/.ssh" % home, "--note", "ran in %s/run1 on jdoes-mbp.local" % tmp)
         self.cli("agent", "ag-1", "--task", "P1", "--name", "jdoe's helper in %s" % a, "--model", "model-jdoe")

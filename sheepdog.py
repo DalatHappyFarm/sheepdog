@@ -439,7 +439,7 @@ def parse_options(opts, primary=None):
 BODY_MAX, HOOK_MAX, WAIT_MAX = 1 << 20, 8 << 20, 55  # request body caps (a failed Write can carry a whole file) and the longest long-poll
 # The router: (method, path regex, handler Handler.r_<name>, what it does). /architecture is generated from this table.
 ROUTES = [
-    ("GET", r"/", "page", "the board page, one HTML document: the same for everyone, it holds no board data (the page signs in by itself)"),
+    ("GET", r"/", "page", "the board page: the same for everyone, it holds no board data (the page signs in by itself)"),
     ("GET", r"/architecture", "arch", "this page (public: routes, tables and numbers, no board data)"),
     ("GET", r"/api/state", "state", "tasks, agents and events changed since ?since=rev; the page polls it every 3 s"),
     ("GET", r"/api/standup", "standup", "plain-text standup (Copy standup)"),
@@ -448,7 +448,7 @@ ROUTES = [
     ("POST", r"/api/hook", "hook", "the raw Claude Code hook payload; empty reply, or the hook JSON when decisions wait"),
     ("POST", r"/api/task", "task", "create or update a task"),
     ("POST", r"/api/task/(?P<key>[^/]+)/brief", "brief", "post a review card (markdown + option buttons)"),
-    ("POST", r"/api/task/(?P<key>[^/]+)/decision", "decision", "the developer's answer: option, reply or approve"),
+    ("POST", r"/api/task/(?P<key>[^/]+)/decision", "decision", "the developer's answer: option, reply or approve (a reply needs no card)"),
     ("POST", r"/api/decision/(?P<id>\d+)/done", "done", "Claude acknowledges a decision"),
     ("POST", r"/api/agent", "agent", "create or update an agent row"),
     ("POST", r"/api/archive", "archive", "hide a task from the board"),
@@ -635,7 +635,7 @@ class DB:
         have = {r["name"] for r in self.q("PRAGMA table_info(tasks)")}
         for col, typ in (("next", "TEXT NOT NULL DEFAULT ''"), ("waiting", "TEXT NOT NULL DEFAULT ''"), ("done_at", "INTEGER"),
                          ("brief", "TEXT NOT NULL DEFAULT ''"), ("brief_options", "TEXT NOT NULL DEFAULT '[]'"), ("brief_at", "INTEGER"),
-                         ("brief_cwd", "TEXT NOT NULL DEFAULT ''"), ("parent", "TEXT")):
+                         ("brief_cwd", "TEXT NOT NULL DEFAULT ''"), ("parent", "TEXT"), ("task_cwd", "TEXT")):
             if col not in have:  # old DB: add the column, backfill done_at from the last update
                 self.c.execute("ALTER TABLE tasks ADD COLUMN %s %s" % (col, typ))
                 if col == "done_at":
@@ -715,6 +715,7 @@ class DB:
 
     # -- tasks
     def task_out(self, t):
+        t.pop("task_cwd", None)  # delivery plumbing, not part of the task the API shows
         t["notes"] = json.loads(t["notes"] or "[]")
         t["brief_options"] = json.loads(t.get("brief_options") or "[]")
         with self.lock:  # the developer's latest answer, so the page can say pending / delivered / done
@@ -771,6 +772,8 @@ class DB:
             raise ValueError("mr_url must be http(s)")
         if f.get("worktree"):
             f["worktree"] = self.scrub.cwd(f["worktree"])[:500]
+        if d.get("cwd") and str(d["cwd"]).startswith("/"):  # where the caller works: never overwritten by an empty or relative value
+            f["task_cwd"] = self.scrub.cwd(str(d["cwd"]))[:500]
         status = d.get("status")
         status = "building" if status == "running" else status  # alias
         if status is not None and status not in STATUSES:
@@ -854,7 +857,7 @@ class DB:
 
     def decide(self, key, d):
         """the developer's answer to a needs-you task: a timeline note, the ball goes back to the agent, and (when the task has a
-        review brief with a cwd) a pending decision row for the Claude session that owns it. Runs nothing."""
+        review brief with a cwd, or a worktree; a reply needs neither a brief) a pending decision row for the Claude session that owns it. Runs nothing."""
         act, text = d.get("action"), redact(str(d.get("text") or "").strip())  # a reply goes to the agent as written (a path in it must stay a path); the copies shown on the board are rewritten
         if len(text) > TEXT_MAX:
             raise ValueError("Too long: %d / %d characters" % (len(text), TEXT_MAX))
@@ -865,6 +868,8 @@ class DB:
         now = int(time.time())
         with self.tx():
             t = self.get_task(key)
+            if act != "reply" and not t["brief"]:
+                raise ValueError("brief required")  # options and approve answer a review card; only a reply works without one
             now = max(now, t["brief_at"] or 0)  # never before its card, or the board would not see the answer as this card's (see set_brief)
             oid = label = ""
             if act == "option":
@@ -882,13 +887,18 @@ class DB:
                            " status=CASE WHEN status IN ('done','dropped') THEN status ELSE 'building' END,"
                            " next=CASE WHEN status IN ('done','dropped') THEN next ELSE ? END WHERE key=?",
                            (json.dumps(t["notes"] + [{"ts": now, "text": note}]), now, self.bump(), "Acting on: " + what, key))
-            if act != "approve" and t["brief_cwd"]:
+            cwd = self.decision_cwd(t)
+            if act != "approve" and cwd:
                 self.c.execute("INSERT INTO decisions(task_key,option_id,label,text,cwd,created_at,rev) VALUES(?,?,?,?,?,?,?)",
-                               (key, oid, label, text if act == "reply" else "", t["brief_cwd"], now, self.bump()))
+                               (key, oid, label, text if act == "reply" else "", cwd, now, self.bump()))
             self.event("decision", clip(note), task=key, ts=now, data=dict(action=act, **({"option": oid} if oid else {})))
         t = self.get_task(key)
-        t["waiter"] = self.waiter_for(t["brief_cwd"])
+        t["waiter"] = self.waiter_for(self.decision_cwd(t))
         return t
+
+    def decision_cwd(self, t):
+        """the folder a decision is delivered to: the review card's, else the task's worktree, else where `sheepdog task` last ran"""
+        return t["brief_cwd"] or t["worktree"] or (self.q1("SELECT task_cwd FROM tasks WHERE key=?", (t["key"],)) or {})["task_cwd"] or ""
 
     def waiter_for(self, cwd):
         """is a `sheepdog.py wait` for this folder alive (a long-poll runs up to 55 s; 70 s of silence = gone)?"""
@@ -1861,7 +1871,8 @@ def main():
     if a.cmd == "task":
         out = call("/api/task", {"key": a.key, "title": a.title, "status": a.status, "project": a.project, "branch": a.branch,
                                  "worktree": a.worktree, "mr_url": a.mr, "note": a.note,
-                                 "next": a.next, "waiting": a.waiting, "parent": a.parent})
+                                 "next": a.next, "waiting": a.waiting, "parent": a.parent,
+                                 "cwd": os.environ.get("PWD") or os.getcwd()})  # lets a reply on a task with no review card find this folder's `sheepdog wait`
     elif a.cmd == "agent":
         out = call("/api/agent", {"id": a.id, "task": a.task, "name": a.name, "model": a.model, "status": a.status})
     else:
